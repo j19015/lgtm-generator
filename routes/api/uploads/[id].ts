@@ -16,7 +16,7 @@ export const DELETE = defineHandler(async (c) => {
     .where(and(eq(images.id, id), eq(images.uploaderId, user.id)))
     .get();
   if (!row) return c.json({ error: "見つかりません" }, 404);
-  await storage.delete(row.r2Key);
+  if (row.r2Key) await storage.delete(row.r2Key);
   await db.delete(reports).where(eq(reports.imageId, id));
   await db.delete(images).where(eq(images.id, id));
   return { ok: true };

@@ -16,6 +16,7 @@ PR のレビューに貼る LGTM 画像を、クリック1回で Markdown とし
 | ログイン | Void の Better Auth（GitHub だけ、`auth.ts`） |
 | 画像の本体（WebP） | R2 `lgtm-generator-images`（公開せず `/i/:id.webp` から配る） |
 | 文字の焼き込み | Images binding の `text()` / `draw()` |
+| 投稿の自動チェック | Workers AI（Clef、無料枠の中で使う） |
 | 自動収集 | Cron Trigger（`crons/collect.ts`。300 枚までは毎時 6 枚、その後は毎日 04:00 JST に 8 枚） |
 | デプロイ | GitHub Actions（`.github/workflows/deploy.yml`） |
 
@@ -24,6 +25,7 @@ pages/      画面（ギャラリー / つくる / 詳細 / 使い方）。*.ser
 routes/     API と画像の配信
 src/        生成処理・Commons との通信など、画面と API で共有するもの
 crons/      定期実行
+extension/  Chrome 拡張（Manifest V3、ビルドなし。extension/README.md）
 db/         Drizzle のスキーマとマイグレーション
 public/     フォント（Anton、OFL）など
 ```
@@ -48,6 +50,10 @@ Chrome 拡張（計画のステップ3）からも使う前提の JSON API で�
 | `GET /i/:id.webp` | 画像（公開中以外は投稿者と管理者だけ） |
 
 各画像には `markdown`（`[![LGTM](画像)](詳細ページ)`）が付いています。
+
+## Chrome 拡張
+
+`extension/` にあります。GitHub のコメント欄のボタン、右クリック、`Alt+Shift+L` から LGTM の Markdown を貼れます。使う人向けの説明はサイトの [/extension](https://lgtm-generator.koki-weben-main.workers.dev/extension)、開発と公開の手順は [extension/README.md](extension/README.md) です。
 
 ## 開発
 
@@ -78,6 +84,7 @@ Worker の Secret に入れるもの（deploy.yml が GitHub の secrets から�
 
 ## 投稿と審査
 
+- 投稿は保存の前に Workers AI（`@cf/cloudflare/clef-flash`、`src/moderation.ts`）で自動チェックする。性的・暴力・差別の確率が高いものは保存せずに断り、気になる点（人の顔・キャラクター・個人情報・透かしなど）があるものは「要注意」として審査画面の先頭に出す。要注意の画像は報告 1 件で非公開になる。ローカル開発では AI を呼ばない。
 - 投稿は審査待ち（`pending`）で保存し、管理者が `/admin` で公開する。管理者は `void.config.ts` の `ADMIN_GITHUB_IDS`（GitHub の数字の ID）で決める。
 - 元の画像は保存せず、800×500 の WebP に作り直したものだけを R2 に置く。
 - 報告が 3 件で自動で非公開（`hidden`）になり、`/admin` に出る。

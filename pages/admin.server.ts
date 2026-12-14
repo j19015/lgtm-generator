@@ -3,7 +3,8 @@ import { HTTPException } from "hono/http-exception";
 import { defineHandler, defineHead } from "void";
 import type { InferProps } from "void";
 import { requireAuth } from "void/auth";
-import { and, asc, db, desc, eq, gt, inArray, or } from "void/db";
+import { and, asc, count, db, desc, eq, gt, inArray, or, sql } from "void/db";
+import type { Moderation } from "../src/moderation-labels";
 import { originOf, presentOwn } from "../src/present";
 import { isAdminUser } from "../src/viewer";
 
@@ -15,7 +16,18 @@ export const loader = defineHandler(async (c) => {
   if (!(await isAdminUser(user.id))) throw new HTTPException(404, { message: "見つかりません" });
 
   const origin = originOf(c.req.url);
-  const pending = await db.select().from(images).where(eq(images.status, "pending")).orderBy(asc(images.createdAt)).limit(100);
+  // 自動チェックで要注意・失敗だったものを先に出す
+  const pending = await db
+    .select()
+    .from(images)
+    .where(eq(images.status, "pending"))
+    .orderBy(sql`CASE ${images.aiStatus} WHEN 'flagged' THEN 0 WHEN 'error' THEN 1 ELSE 2 END`, asc(images.createdAt))
+    .limit(100);
+  const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const [{ n: autoBlocked }] = await db
+    .select({ n: count() })
+    .from(images)
+    .where(and(eq(images.aiStatus, "blocked"), gt(images.createdAt, weekAgo)));
   // 非公開になったものと、公開中でも報告が来ているもの
   const flagged = await db
     .select()
@@ -31,15 +43,26 @@ export const loader = defineHandler(async (c) => {
         .orderBy(desc(reports.createdAt))
     : [];
   return {
-    pending: pending.map((r) => ({ ...presentOwn(r, origin), uploaderName: r.uploaderName, source: r.source })),
+    autoBlocked,
+    pending: pending.map((r) => ({ ...presentOwn(r, origin), uploaderName: r.uploaderName, source: r.source, ai: parseAi(r.aiResult) })),
     flagged: flagged.map((r) => ({
       ...presentOwn(r, origin),
       uploaderName: r.uploaderName,
       source: r.source,
+      ai: parseAi(r.aiResult),
       reasons: reasons.filter((x) => x.imageId === r.id && x.reason).map((x) => x.reason as string),
     })),
   };
 });
+
+function parseAi(raw: string | null): Moderation | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as Moderation;
+  } catch {
+    return null;
+  }
+}
 
 export const head = defineHead(() => ({
   title: "審査",

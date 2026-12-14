@@ -1,0 +1,192 @@
+// service worker。右クリックのメニュー、ショートカット、GitHub の画面からの頼みごとを受ける
+import { countCopy, randomImage, urlsOf } from "./lib/api.js";
+import { ORIGIN } from "./lib/config.js";
+import { getFavorites, getRecent, pushRecent } from "./lib/store.js";
+
+const MENU_ITEMS_PER_GROUP = 6;
+const EVERYWHERE = ["page", "selection", "link", "image", "editable"];
+
+// ---- 右クリックのメニュー ----
+
+let rebuilding = Promise.resolve();
+
+function rebuildMenus() {
+  rebuilding = rebuilding.then(buildMenus).catch((err) => console.warn("[lgtm] menu", err));
+  return rebuilding;
+}
+
+async function buildMenus() {
+  await chrome.contextMenus.removeAll();
+  const [favorites, recent] = await Promise.all([getFavorites(), getRecent()]);
+  const add = (props) => chrome.contextMenus.create(props);
+
+  add({ id: "root", title: "LGTM", contexts: EVERYWHERE });
+  add({ id: "random:insert", parentId: "root", title: "おまかせで貼る", contexts: ["editable"] });
+  add({ id: "random:copy", parentId: "root", title: "おまかせでコピー", contexts: ["page", "selection", "link", "image"] });
+
+  add({ id: "sep1", parentId: "root", type: "separator", contexts: EVERYWHERE });
+  addGroup(add, "fav", "お気に入り", favorites, "画像を選ぶ画面で ☆ を押すと、ここに出ます");
+  addGroup(add, "recent", "最近使った", recent, "まだありません");
+
+  add({ id: "sep2", parentId: "root", type: "separator", contexts: EVERYWHERE });
+  add({ id: "pick", parentId: "root", title: "画像を選ぶ…", contexts: EVERYWHERE });
+}
+
+function addGroup(add, key, title, items, emptyText) {
+  add({ id: key, parentId: "root", title, contexts: EVERYWHERE });
+  if (items.length === 0) {
+    add({ id: `${key}:empty`, parentId: key, title: emptyText, enabled: false, contexts: EVERYWHERE });
+    return;
+  }
+  for (const item of items.slice(0, MENU_ITEMS_PER_GROUP)) {
+    add({ id: `${key}:${item.id}`, parentId: key, title: item.title || item.caption, contexts: EVERYWHERE });
+  }
+}
+
+chrome.runtime.onInstalled.addListener((details) => {
+  rebuildMenus();
+  // 入れた直後に、使い方（3つの使い道）を見せる
+  if (details.reason === "install") chrome.tabs.create({ url: `${ORIGIN}/extension?installed=1` });
+});
+chrome.runtime.onStartup.addListener(rebuildMenus);
+chrome.storage.onChanged.addListener((changes) => {
+  if (changes.favorites || changes.recent) rebuildMenus();
+});
+
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  const id = String(info.menuItemId);
+  if (id === "pick") return openPicker();
+  const item = await resolveMenuItem(id);
+  if (!item || !tab?.id) return;
+  await deliver(tab.id, item, info.frameId);
+});
+
+async function resolveMenuItem(menuId) {
+  if (menuId.startsWith("random:")) return randomImage().catch(() => null);
+  const [group, imageId] = menuId.split(":");
+  const list = group === "fav" ? await getFavorites() : group === "recent" ? await getRecent() : [];
+  return list.find((x) => x.id === imageId) ?? null;
+}
+
+async function openPicker() {
+  try {
+    await chrome.action.openPopup();
+  } catch {
+    // ポップアップを開けない画面（ほかのウインドウが前にあるときなど）は、小さなウインドウで開く
+    chrome.windows.create({ url: chrome.runtime.getURL("picker/picker.html?window=1"), type: "popup", width: 400, height: 600 });
+  }
+}
+
+// ---- ショートカット（Alt+Shift+L） ----
+
+chrome.commands.onCommand.addListener(async (command, tab) => {
+  if (command !== "insert-random" || !tab?.id) return;
+  const item = await randomImage().catch(() => null);
+  if (item) await deliver(tab.id, item);
+});
+
+// ---- 貼る・コピーする ----
+
+// 入力欄にカーソルがあれば貼り、なければクリップボードに入れる
+async function deliver(tabId, item, frameId) {
+  const { markdown } = urlsOf(item);
+  try {
+    const results = await chrome.scripting.executeScript({
+      target: frameId === undefined ? { tabId, allFrames: true } : { tabId, frameIds: [frameId] },
+      func: insertOrCopy,
+      args: [markdown],
+    });
+    const done = results.map((r) => r.result).find(Boolean);
+    if (done) await markUsed(item);
+    else flashBadge(tabId);
+  } catch (err) {
+    // chrome:// やウェブストアのページには入れない
+    console.warn("[lgtm] cannot run on this page", err?.message);
+    flashBadge(tabId);
+  }
+}
+
+async function markUsed(item) {
+  countCopy(item.id);
+  await pushRecent(item);
+}
+
+function flashBadge(tabId) {
+  chrome.action.setBadgeBackgroundColor({ color: "#b3261e", tabId });
+  chrome.action.setBadgeText({ text: "!", tabId });
+  chrome.action.setTitle({ title: "このページでは貼れません。アイコンから画像を選んでコピーしてください", tabId });
+  setTimeout(() => {
+    chrome.action.setBadgeText({ text: "", tabId });
+    chrome.action.setTitle({ title: "LGTM 画像を選ぶ", tabId });
+  }, 4000);
+}
+
+// ページの中で動く関数。外の変数は使えない（chrome.scripting が文字列にして送る）
+async function insertOrCopy(markdown) {
+  if (!document.hasFocus()) return null;
+  let el = document.activeElement;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+
+  const isTextField =
+    el instanceof HTMLTextAreaElement ||
+    (el instanceof HTMLInputElement && ["text", "search", "url", ""].includes(el.type));
+  if (isTextField || el?.isContentEditable) {
+    let text = markdown;
+    if (isTextField) {
+      const before = el.value.slice(0, el.selectionStart ?? 0);
+      if (before && !before.endsWith("\n") && el instanceof HTMLTextAreaElement) text = `\n\n${text}`;
+    }
+    el.focus();
+    // execCommand なら GitHub（React）にも入力が伝わり、Ctrl+Z で戻せる
+    const ok = document.execCommand("insertText", false, text);
+    if (!ok && isTextField) {
+      el.setRangeText(text, el.selectionStart ?? el.value.length, el.selectionEnd ?? el.value.length, "end");
+      el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: text }));
+    }
+    return "inserted";
+  }
+
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(markdown);
+    copied = true;
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = markdown;
+    ta.style.cssText = "position:fixed;opacity:0;pointer-events:none";
+    document.documentElement.appendChild(ta);
+    ta.select();
+    copied = document.execCommand("copy");
+    ta.remove();
+  }
+  if (!copied) return null;
+
+  const note = document.createElement("div");
+  note.textContent = "LGTM の Markdown をコピーしました";
+  note.setAttribute("role", "status");
+  note.style.cssText = [
+    "position:fixed", "left:50%", "bottom:24px", "transform:translateX(-50%)", "z-index:2147483647",
+    "padding:10px 16px", "border-radius:6px", "background:#141413", "color:#f4f2ec",
+    "font:13px/1.5 system-ui,sans-serif", "pointer-events:none", "transition:opacity .2s",
+  ].join(";");
+  document.documentElement.appendChild(note);
+  setTimeout(() => (note.style.opacity = "0"), 1800);
+  setTimeout(() => note.remove(), 2100);
+  return "copied";
+}
+
+// ---- GitHub の画面（content/github.js）とポップアップからの頼みごと ----
+
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (msg?.type === "random") {
+    randomImage()
+      .then((item) => sendResponse({ ok: true, item, ...urlsOf(item) }))
+      .catch(() => sendResponse({ ok: false }));
+    return true;
+  }
+  if (msg?.type === "used" && msg.item?.id) {
+    markUsed(msg.item).then(() => sendResponse({ ok: true }));
+    return true;
+  }
+  return false;
+});
