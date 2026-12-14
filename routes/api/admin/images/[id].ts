@@ -28,7 +28,7 @@ export const POST = defineHandler(async (c) => {
 
   if (action === "reject" || action === "delete") {
     // 断った画像や消した画像は R2 から消す。行は「rejected」で残し、同じ投稿の繰り返しを追えるようにする
-    await storage.delete(row.r2Key);
+    if (row.r2Key) await storage.delete(row.r2Key);
     await db.update(images).set({ status: "rejected", reviewedAt: now }).where(eq(images.id, id));
   } else if (action === "approve") {
     await db.update(images).set({ status: "published", reviewedAt: now }).where(eq(images.id, id));
