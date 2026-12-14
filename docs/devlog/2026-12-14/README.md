@@ -36,6 +36,7 @@
 - [検索と SNS の土台、独自ドメイン、収益化の調べもの](seo-and-monetization.md): PR #10。lgtmkit.com を取得
 - [Chrome 拡張を作る](chrome-extension.md): PR #12。浮かぶボタン、右クリック、ショートカット、入れ方のページ
 - [ストアに出す準備とアイコンの作り直し](store-publishing.md): PR #14・#16・#17。2 回目からはストアへ自動で提出
+- [README とリポジトリの見た目を整える](repo-readme.md): PR #26。英日の README、MIT、CONTRIBUTING・SECURITY、ソーシャルプレビュー
 
 ## この日に決まった方針
 
