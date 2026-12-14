@@ -25,8 +25,9 @@ export const POST = defineHandler(async (c) => {
   const action = body?.action as Action;
   if (!ACTIONS.includes(action)) return c.json({ error: "操作が正しくありません" }, 400);
 
-  const row = await db.select({ r2Key: images.r2Key }).from(images).where(eq(images.id, id)).get();
-  if (!row) return c.json({ error: "見つかりません" }, 404);
+  const row = await db.select({ r2Key: images.r2Key, status: images.status }).from(images).where(eq(images.id, id)).get();
+  // 投稿者が消したものは画像が無いので、公開には戻せない
+  if (!row || row.status === "deleted") return c.json({ error: "見つかりません" }, 404);
   const now = new Date().toISOString();
 
   if (action === "reject" || action === "delete") {

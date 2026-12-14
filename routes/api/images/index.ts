@@ -4,7 +4,7 @@
 import { images } from "@schema";
 import { defineHandler } from "void";
 import { env } from "void/env";
-import { and, count, db, eq, gt } from "void/db";
+import { and, count, db, eq, gt, ne } from "void/db";
 import { parseFilter } from "../../../src/filter";
 import { whereFor } from "../../../src/gallery";
 import { isCaption } from "../../../src/captions";
@@ -17,6 +17,11 @@ import { originOf, present } from "../../../src/present";
 const PAGE_SIZE = 24;
 // 1人（IP のハッシュ）あたり1時間に作れる枚数
 const CREATES_PER_HOUR = 20;
+// 全員あわせて 24 時間に新しく作れる枚数（自動で集める cron は除く）。
+// Images の無料枠（月 5,000 変換）を使い切って、cron や投稿まで止まらないようにするため。
+// 30 日で 2,400 枚。cron（最初の約 300 枚と毎日 8 枚）と投稿（1 日 50 枚まで）を足しても枠に収まる。
+// 数えてから保存するまでの間に同時に来たぶんは少し超えうる（IP ごとの制限があるので数枚）
+const NEW_PER_DAY = 80;
 
 export const GET = defineHandler(async (c) => {
   // 公開中の画像は誰が読んでもよい。ほかのサイトや道具からも呼べるようにする（Cookie は送らせない）。
@@ -63,6 +68,14 @@ export const POST = defineHandler(async (c) => {
       caption: body.caption,
       createdBy: who,
       origin: originOf(c.req.url),
+      canCreate: async () => {
+        const day = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+        const [{ n: made }] = await db
+          .select({ n: count() })
+          .from(images)
+          .where(and(eq(images.source, "wikimedia"), ne(images.createdBy, "cron"), gt(images.createdAt, day)));
+        return made < NEW_PER_DAY;
+      },
     });
     const row = await db.select().from(images).where(eq(images.id, created.id)).get();
     return c.json({ image: present(row!, originOf(c.req.url)), existed: created.existed }, created.existed ? 200 : 201);

@@ -22,10 +22,10 @@ export function present(r: Row, origin: string) {
         ? {
             title: r.sourceTitle,
             creator: r.sourceCreator,
-            creatorUrl: r.sourceCreatorUrl,
-            sourceUrl: r.sourceUrl,
+            creatorUrl: httpsOnly(r.sourceCreatorUrl),
+            sourceUrl: httpsOnly(r.sourceUrl),
             license: r.license,
-            licenseUrl: r.licenseUrl,
+            licenseUrl: httpsOnly(r.licenseUrl),
           }
         : null,
     // 投稿された画像なら、投稿した人の表示名
@@ -33,6 +33,16 @@ export function present(r: Row, origin: string) {
     copyCount: r.copyCount,
     createdAt: r.createdAt,
   };
+}
+
+// 画面でリンクにする URL は https のものだけ（Commons の値に javascript: などが入っても実行させない）
+function httpsOnly(url: string | null): string | null {
+  if (!url) return null;
+  try {
+    return new URL(url).protocol === "https:" ? url : null;
+  } catch {
+    return null;
+  }
 }
 
 export function originOf(url: string): string {
@@ -44,4 +54,5 @@ export function presentOwn(r: Row, origin: string) {
   return { ...present(r, origin), status: r.status as ImageStatus, reportCount: r.reportCount };
 }
 
-export type ImageStatus = "pending" | "published" | "hidden" | "rejected";
+// deleted: 投稿者が消したもの（画像は無く、1 日の枚数を数えるために行だけ残す）
+export type ImageStatus = "pending" | "published" | "hidden" | "rejected" | "deleted";

@@ -113,7 +113,8 @@ export default function ApiDocs() {
           </li>
           <li>
             <strong>短い間に何度も呼ばない。</strong>
-            今は回数の上限を設けていません。一覧はなるべくキャッシュしてください。
+            1 つの IP あたり、読み取りは 1 分に 120 回までです。超えると <code>429</code> を返すので、<code>Retry-After</code> の秒数だけ待ってください。
+            一覧はなるべくキャッシュしてください。
           </li>
         </ol>
         <DocsNote>
@@ -201,6 +202,7 @@ export default function ApiDocs() {
         <CodeBlock label="404 のとき" code={ERROR_BODY} />
         <DocsTable head={["ステータス", "起きるとき"]}>
           <DocsRow name="404">ID が無い、非公開になった、まだ画像が1枚も無い（おまかせ）</DocsRow>
+          <DocsRow name="429">短い間に呼びすぎた。<code>Retry-After</code> の秒数だけ待ってからもう一度どうぞ</DocsRow>
           <DocsRow name="500">サーバーの問題。本文が JSON でないこともあります。少し待ってからもう一度どうぞ</DocsRow>
         </DocsTable>
         <DocsNote>

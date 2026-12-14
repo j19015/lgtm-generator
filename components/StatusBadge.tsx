@@ -5,6 +5,7 @@ const LABELS: Record<ImageStatus, string> = {
   published: "公開中",
   hidden: "非公開",
   rejected: "見送り",
+  deleted: "削除済み",
 };
 
 export function StatusBadge({ status }: { status: ImageStatus }) {

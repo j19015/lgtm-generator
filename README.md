@@ -51,6 +51,20 @@ Chrome 拡張からも使う JSON API です。公開している読み取りの
 
 各画像には `markdown`（`[![LGTM](画像)](詳細ページ)`）が付いています。
 
+### 回数の制限
+
+1 つの IP（IPv6 は /64）あたりの回数です。超えると `429` と `Retry-After`（秒）を返します。数えるのは Cloudflare の Rate Limiting binding で、拠点ごとのおおよその数です（`void.config.ts` の `ratelimits`、`src/limits.ts`）。
+
+| 対象 | 上限 |
+| --- | --- |
+| `GET /api/*`、`POST /mcp`（MCP サーバー） | 1 分 120 回 |
+| `POST /api/images`、`POST /api/uploads` | 1 分 6 回 |
+| ほかの `POST`・`DELETE`（コピーの記録、通報、審査など） | 1 分 30 回 |
+| `POST /api/images` で新しく作る枚数 | 1 人 1 時間 20 枚、全員で 1 日 80 枚 |
+| `POST /api/uploads` | 1 人 1 日 10 枚、全員で 1 日 50 枚 |
+
+ログイン（`/api/auth/*`）も同じ決まりで数えます。画像（`/i/`）は数えません（GitHub の camo がまとめて取りに来るため）。全員での上限は、Images（月 5,000 変換）と Workers AI（1 日 10,000 ニューロン）の無料枠を使い切らないためのものです。
+
 ## Chrome 拡張
 
 `extension/` にあります。GitHub のコメント欄のボタン、右クリック、`Alt+Shift+L` から LGTM の Markdown を貼れます。使う人向けの説明はサイトの [/extension](https://lgtmkit.com/extension)、開発と公開の手順は [extension/README.md](extension/README.md) です。
