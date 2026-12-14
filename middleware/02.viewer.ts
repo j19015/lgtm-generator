@@ -11,10 +11,11 @@ declare module "void" {
 }
 
 export default defineMiddleware(async (c, next) => {
-  const viewer = await getViewer();
-  // 管理者のナビに出す審査の件数は、ページを描くときだけ数える（API や画像の取得のたびには数えない）
+  // shared を使うのはページだけ。API と画像では、管理者かどうかも審査の件数も調べない（D1 を読まない）
   const path = new URL(c.req.url).pathname;
-  if (viewer?.isAdmin && !path.startsWith("/api/") && !path.startsWith("/i/")) viewer.reviewCount = await countReviews();
+  const isPage = !path.startsWith("/api/") && !path.startsWith("/i/");
+  const viewer = isPage ? await getViewer() : null;
+  if (viewer?.isAdmin) viewer.reviewCount = await countReviews();
   c.set("shared", {
     viewer,
     sponsorsUrl: siteVars().SPONSORS_URL || null,

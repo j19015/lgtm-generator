@@ -10,7 +10,7 @@ import { isImageId } from "../../../../src/ids";
 import { originOf } from "../../../../src/present";
 import { siteUrl } from "../../../../src/site";
 import { deleteImageFiles } from "../../../../src/thumbs";
-import { isAdminUser } from "../../../../src/viewer";
+import { forgetReviewCount, isAdminUser } from "../../../../src/viewer";
 
 const ACTIONS = ["approve", "reject", "hide", "restore", "delete"] as const;
 type Action = (typeof ACTIONS)[number];
@@ -44,5 +44,7 @@ export const POST = defineHandler(async (c) => {
   }
   // 公開をやめた画像は、このデータセンターのキャッシュからも消す（ほかは最長1日で消える）
   if (action !== "approve" && action !== "restore") await forgetImage(id, [siteUrl(), originOf(c.req.url)]);
+  // ナビの審査の件数を数え直させる
+  forgetReviewCount();
   return { ok: true };
 });
