@@ -8,7 +8,6 @@
   const PICKER_W = 380;
   const PICKER_H = 470;
   let enabled = true;
-  let themeSetting = "system"; // 設定の「画面の色」。system なら GitHub の画面に合わせる
   let target = null; // いま対象にしているコメント欄
   let saved = null; // ピッカーを開いたときのカーソル位置
   let pickerOpen = false;
@@ -43,7 +42,9 @@
       .wrap {
         --bg: #faf9f5; --fg: #141413; --line: #d0d7de; --hover: #f0eee6; --accent: #17794a;
       }
-      .wrap[data-theme="dark"] { --bg: #191917; --fg: #edebe4; --line: #3d444d; --hover: #26261f; --accent: #4cc38a; }
+      @media (prefers-color-scheme: dark) {
+        .wrap { --bg: #191917; --fg: #edebe4; --line: #3d444d; --hover: #26261f; --accent: #4cc38a; }
+      }
     </style>
     <div class="wrap">
       <div class="btn" part="button">
@@ -62,9 +63,7 @@
   const mainBtn = root.querySelector(".main");
   const moreBtn = root.querySelector(".more");
   const panel = root.querySelector(".panel");
-  const wrap = root.querySelector(".wrap");
   let iframe = null;
-  let iframeScheme = null;
 
   // ボタンを押してもコメント欄からカーソルが外れないように
   btn.addEventListener("mousedown", (e) => e.preventDefault());
@@ -73,27 +72,12 @@
 
   chrome.storage.sync.get("settings").then(({ settings }) => {
     enabled = settings?.githubButton !== false;
-    themeSetting = settings?.theme ?? "system";
   });
   chrome.storage.onChanged.addListener((changes) => {
     if (!changes.settings) return;
     enabled = changes.settings.newValue?.githubButton !== false;
-    themeSetting = changes.settings.newValue?.theme ?? "system";
     if (!enabled) hide();
-    else wrap.dataset.theme = scheme();
   });
-  // GitHub の Appearance を切り替えたときも、出ているボタンの色を合わせる
-  new MutationObserver(() => {
-    wrap.dataset.theme = scheme();
-  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-color-mode"] });
-
-  // 明るい・暗いのどちらで描くか。設定が「自動」なら、OS ではなく GitHub の画面の色（Appearance）に合わせる
-  function scheme() {
-    if (themeSetting === "light" || themeSetting === "dark") return themeSetting;
-    const mode = document.documentElement.dataset.colorMode;
-    if (mode === "light" || mode === "dark") return mode;
-    return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  }
 
   document.addEventListener("focusin", (e) => {
     const el = e.composedPath()[0];
@@ -119,7 +103,6 @@
 
   function show(el) {
     target = el;
-    wrap.dataset.theme = scheme();
     if (!host.isConnected) document.documentElement.appendChild(host);
     host.style.display = "block";
     cancelAnimationFrame(rafId);
@@ -162,17 +145,9 @@
   function openPicker() {
     if (!target) return;
     saved = { start: target.selectionStart, end: target.selectionEnd };
-    const s = scheme();
-    wrap.dataset.theme = s;
-    // 前に開いたときから色が変わっていたら、ピッカーを作り直す
-    if (iframe && iframeScheme !== s) {
-      iframe.remove();
-      iframe = null;
-    }
     if (!iframe) {
       iframe = document.createElement("iframe");
-      iframeScheme = s;
-      iframe.src = chrome.runtime.getURL(`picker/picker.html?embed=1&scheme=${s}`);
+      iframe.src = chrome.runtime.getURL("picker/picker.html?embed=1");
       iframe.title = "LGTM 画像を選ぶ";
       iframe.allow = "clipboard-write";
       panel.append(iframe);

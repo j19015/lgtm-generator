@@ -6,8 +6,7 @@ const SETTINGS = "settings";
 const MAX_FAVORITES = 60;
 const MAX_RECENT = 12;
 
-// theme: 画面の色。system（OS に合わせる、GitHub の中では GitHub の画面に合わせる）・light・dark
-export const DEFAULT_SETTINGS = { githubButton: true, theme: "system" };
+export const DEFAULT_SETTINGS = { githubButton: true };
 
 export async function getFavorites() {
   const { [FAVORITES]: list = [] } = await chrome.storage.sync.get(FAVORITES);

@@ -1,13 +1,10 @@
 import { getFavorites, getRecent, getSettings, setSettings } from "../lib/store.js";
-import { applyTheme } from "../lib/theme.js";
 
 const githubButton = document.getElementById("githubButton");
 
 async function render() {
   const settings = await getSettings();
   githubButton.checked = settings.githubButton;
-  applyTheme(settings.theme);
-  for (const r of document.querySelectorAll('input[name="theme"]')) r.checked = r.value === settings.theme;
 
   const keys = document.getElementById("keys");
   keys.replaceChildren();
@@ -24,12 +21,6 @@ async function render() {
 }
 
 githubButton.addEventListener("change", () => setSettings({ githubButton: githubButton.checked }));
-for (const r of document.querySelectorAll('input[name="theme"]')) {
-  r.addEventListener("change", () => {
-    applyTheme(r.value);
-    setSettings({ theme: r.value });
-  });
-}
 document.getElementById("shortcuts").addEventListener("click", () => {
   chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
 });
