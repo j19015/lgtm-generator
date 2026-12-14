@@ -1708,6 +1708,15 @@ button {
   font-weight: 600;
 }
 
+/* 古い版が入っているとき。承認の緑ではなくインクで、更新へ案内する */
+.ext__status--old {
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 8px 8px 8px 14px;
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
 .ext__uses {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));

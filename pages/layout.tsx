@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ThemeSwitch } from "../components/ThemeSwitch";
 import { Toaster } from "../components/Toast";
 import "./style.css";
+import "./transitions.css";
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { viewer, sponsorsUrl } = useShared();

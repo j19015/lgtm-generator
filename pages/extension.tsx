@@ -1,6 +1,8 @@
 import { Link } from "@void/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { CopyButton } from "../components/CopyButton";
+// いちばん新しい版。main の manifest の version を上げると Releases に同じ版が出るので、ここを正とする
+import { version as LATEST } from "../extension/manifest.json";
 
 // ストアに出るまでは、GitHub Releases の ZIP を「パッケージ化されていない拡張機能」として読み込んでもらう
 const ZIP_URL = "https://github.com/j19015/lgtmkit/releases/latest/download/lgtm-extension.zip";
@@ -17,6 +19,17 @@ function useInstalledVersion() {
     return () => mo.disconnect();
   }, []);
   return version;
+}
+
+// "0.10.0" と "0.9.1" のような版を数として比べる。a が古ければ true
+function isOlder(a: string, b: string) {
+  const pa = a.split(".").map(Number);
+  const pb = b.split(".").map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d !== 0) return d < 0;
+  }
+  return false;
 }
 
 function useJustInstalled() {
@@ -37,10 +50,22 @@ export default function Extension() {
         <p className="lede">
           コメント欄のボタン、右クリック、ショートカットの3つから使えます。ログインはいりません。
         </p>
-        {version ? (
+        {version && isOlder(version, LATEST) ? (
+          // 誰の何に入っているかを主語で言う。古い版のままなら、更新の手順へ案内する
+          <div className="ext__status ext__status--old" role="status">
+            <span>
+              このブラウザの拡張はバージョン {version} です。新しいバージョン {LATEST} があります
+            </span>
+            <a href="#update" className="btn btn--small">
+              更新のしかた
+            </a>
+          </div>
+        ) : version ? (
           <p className="ext__status" role="status">
             <CheckIcon />
-            {justInstalled ? "入りました。下の3つの使い方を試してみてください" : `入っています（v${version}）`}
+            {justInstalled
+              ? "このブラウザに入りました。下の3つの使い方を試してみてください"
+              : `このブラウザに入っています。最新のバージョン ${version} です`}
           </p>
         ) : (
           <div className="ext__actions">
@@ -93,8 +118,20 @@ export default function Extension() {
           <li>「パッケージ化されていない拡張機能を読み込む」を押し、展開したフォルダを選びます。</li>
         </ol>
         <p>
-          入れるとこのページが開き、「入っています」と表示されます。Edge・Arc・Brave など Chromium 系のブラウザでも同じ手順で使えます。
+          入れるとこのページが開き、「このブラウザに入りました」と表示されます。Edge・Arc・Brave など Chromium 系のブラウザでも同じ手順で使えます。
         </p>
+
+        <h2 id="update">更新のしかた</h2>
+        <p>ZIP から入れた拡張は、自動では新しくなりません。新しいバージョンが出たら、次の手順で入れ替えてください。前と同じフォルダの中身を入れ替えれば、お気に入りや設定はそのまま残ります。</p>
+        <ol className="ext__steps">
+          <li>
+            新しい <a href={ZIP_URL}>lgtm-extension.zip</a> をダウンロードして展開し、前に読み込んだフォルダの中身と入れ替えます。
+          </li>
+          <li>
+            <code>chrome://extensions</code> を開き、LGTM の欄の更新ボタン（丸い矢印）を押します。
+          </li>
+          <li>このページを開き直し、「最新のバージョン」と出れば完了です。</li>
+        </ol>
       </section>
 
       <section className="prose ext__section" id="privacy">
