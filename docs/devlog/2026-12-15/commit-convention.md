@@ -29,7 +29,30 @@ main のコミットに `feat:` や `fix:` などの種類を付ける決まり�
 - 設定を API（`PATCH /repos/j19015/lgtmkit`）で変えようとしたら、作業環境の自動モードに止められた。リポジトリ設定は以前からプロキシでも 403 になるので、Koki さんの Chrome で変えてもらう。
 - 外部の Action のリポジトリは `gh api` では読めなかった（この環境で許可されたリポジトリではないため）。`git ls-remote --tags` でタグの SHA を、`raw.githubusercontent.com` で README を読んだ。
 
+## リポジトリの設定（Koki さんの Chrome で設定）
+
+Koki さんの OK をもらい、Koki さんの Chrome で設定しました。ルールセットの作成では GitHub が2段階認証を求めたので、そこは Koki さんに入力してもらいました。あわせて「公開リポジトリとして気をつけられる設定」も見直しました。
+
+| 場所 | 設定 | 前 → 後 |
+| --- | --- | --- |
+| General → Pull Requests | マージの方法 | 3つとも許可 → squash だけ |
+| General → Pull Requests | squash の既定 | Default message → Pull request title（本文なし） |
+| General → Pull Requests | マージ後にブランチを消す | オフ → オン |
+| Rules → Rulesets | Protect main（main が対象） | なし → PR 経由だけ、必須チェック（Conventional Commits・check）、一直線、削除と force push を禁止 |
+| Advanced Security | Dependency graph・Dependabot alerts・security updates | オフ → オン |
+| Advanced Security | Malware alerts | オフ → オン |
+| Actions → General | 外部の action を SHA 固定に限る | オフ → オン（すべての workflow は SHA 固定済み） |
+| Actions → General | fork からの PR の workflow 実行 | 初めての人だけ承認 → 外部の人はすべて承認 |
+
+そのままにしたもの:
+
+- Secret Protection と push protection は、もともとオン。
+- GITHUB_TOKEN の既定は、もともと読み取りだけ。Actions が PR を作ったり承認したりする設定も、もともとオフ。
+- 非公開の脆弱性報告と SECURITY.md は、もともとあり。
+- CodeQL と dependabot.yml は、別の PR（#54）で入れる。
+- CODEOWNERS は置かない。持ち主が1人で、レビューも必須にしていないため、置いても効き目がない。
+- 「Require branches to be up to date」はオフのまま。並行して動く PR が多く、マージのたびに更新が要るとかえって詰まるため。
+
 ## 次にやること
 
-- Koki さんに、Settings → General の「Pull Requests」で、squash だけを許し、既定のメッセージを「Pull request title」にしてもらう。
-- CI は赤くなるだけでマージは止めないので、ルールセットで main への「Conventional Commits」のチェックを必須にしてもらう。
+- CodeQL（#54）が入ったら、その結果もルールセットの必須チェックに足すかを決める。

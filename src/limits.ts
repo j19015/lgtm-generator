@@ -34,6 +34,8 @@ export async function overLimit(name: LimitName, key: string): Promise<boolean> 
 export function limitFor(method: string, path: string): LimitName | null {
   if (path === "/mcp") return method === "POST" ? "LIMIT_READ" : null;
   if (!path.startsWith("/api/")) return null;
+  // CSP 違反の報告はブラウザが自動で送る。コピーや報告の回数（LIMIT_WRITE）を使い切らないよう、読み取りの枠で数える
+  if (path === "/api/csp-report") return "LIMIT_READ";
   // ログインまわり（/api/auth/*）も数える。Better Auth の制限は Worker のインスタンスごとのメモリで、弱いため
   if (method === "GET" || method === "HEAD" || method === "OPTIONS") return "LIMIT_READ";
   // 新しく画像を作るもの（Images の変換と、投稿なら Workers AI も使う）

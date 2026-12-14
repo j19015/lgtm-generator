@@ -80,6 +80,8 @@ claude mcp add --transport http --scope user lgtm https://lgtmkit.com/mcp
 
 プロトコルは 2026-07-28（`initialize` なし、毎回 `_meta` で版を送る）と、2025-03-26〜2025-11-25（`initialize` あり）の両方に答えます。セッションも SSE も使わないので、Durable Objects などは要りません。公開中の画像の一覧は Worker のメモリに5分持ち（`src/mcp-tools.ts`）、呼ぶたびに D1 を読まないようにしています。
 
+公式の [MCP Registry](https://registry.modelcontextprotocol.io) に `io.github.j19015/lgtmkit` として載せています。中身はリポジトリ直下の `server.json` で、変えたら `version` を上げて main に入れると `.github/workflows/mcp-registry.yml` が出し直します。中身が同じなら飛ばして成功になり、version を上げずに中身を変えると失敗します。認証は GitHub の OIDC なので secrets は要りません。
+
 ## Chrome 拡張
 
 `extension/` にあります。GitHub のコメント欄のボタン、右クリック、`Alt+Shift+L` から LGTM の Markdown を貼れます。使う人向けの説明はサイトの [/extension](https://lgtmkit.com/extension)、開発と公開の手順は [extension/README.md](../extension/README.md) です。
@@ -111,6 +113,10 @@ Worker の Secret に入れるもの（deploy.yml が GitHub の secrets から�
 - `HASH_SALT`
 - `AUTH_GITHUB_CLIENT_ID` / `AUTH_GITHUB_CLIENT_SECRET`: GitHub の OAuth App。Redirect URI は `https://lgtmkit.com/api/auth/callback/github`（旧 workers.dev のものも残してある）。無いあいだはログインできないだけで、他は動く
 
+## 運用（監視・セキュリティ・検索）
+
+稼働監視、CSP、依存の更新、IndexNow、D1 の戻し方などは [docs/operations.md](operations.md) にまとめています。項目の状態が変わったら、そこを直します。
+
 ## 投稿と審査
 
 - 投稿は保存の前に Workers AI（`@cf/cloudflare/clef-flash`、`src/moderation.ts`）で自動チェックする。性的・暴力・差別の確率が高いものは保存せずに断り、気になる点（人の顔・キャラクター・個人情報・透かしなど）があるものは「要注意」として審査画面の先頭に出す。要注意の画像は報告 1 件で非公開になる。ローカル開発では AI を呼ばない。
@@ -137,6 +143,7 @@ main の履歴は公開されるので、[Conventional Commits](https://www.conv
     -f commit_message="<任意: 1〜3 行の補足と Co-Authored-By などの trailer>"
   ```
 
+- main はルールセット「Protect main」で守ります。PR 経由だけ（承認は 0 人）、必須チェックは `Conventional Commits` と `check`、履歴は一直線、削除と force push は禁止です。管理者も例外にしていません。ほかのチェック（CodeQL など）を必須にするときは、Settings → Rules → Rulesets で足します。
 - 2026-12-15 より前のコミットは prefix なしの日本語です。公開済みの履歴は書き換えません（force push しない）。
 
 ## 開発ログ
