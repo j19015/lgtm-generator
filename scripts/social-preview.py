@@ -6,7 +6,7 @@
 
 必要なもの: Pillow、Inter と JetBrains Mono のフォント（Debian/Ubuntu なら fonts-inter と fonts-jetbrains-mono）。
 フォントの場所は環境変数 INTER_BOLD・JETBRAINS_MONO で変えられる。Anton は public/fonts のもの（OFL）を使う。
-見た目はサイトの /og.png にそろえる（紙とインクの2色に、承認の緑）。
+色はサイトにそろえる（紙とインクの2色に、承認の緑）。サイトの OGP 画像は scripts/og-image.py。
 """
 
 import os
