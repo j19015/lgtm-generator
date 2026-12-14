@@ -4,10 +4,10 @@ const description = "自分で撮った写真や描いた絵から LGTM 画像�
 
 export const head = defineHead(() => ({
   title: "画像を投稿する",
-  titleTemplate: "%s — lgtm",
+  titleTemplate: "%s — lgtmkit",
   meta: [
     { name: "description", content: description },
-    { property: "og:title", content: "画像を投稿する — lgtm" },
+    { property: "og:title", content: "画像を投稿する — lgtmkit" },
     { property: "og:description", content: description },
   ],
 }));

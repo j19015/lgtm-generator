@@ -65,7 +65,7 @@ export default defineConfig({
     ],
   },
   head: {
-    titleTemplate: "%s — lgtm",
+    titleTemplate: "%s — lgtmkit",
     htmlAttrs: { lang: "ja" },
     meta: [
       { charset: "utf-8" },
@@ -73,13 +73,13 @@ export default defineConfig({
       { name: "theme-color", content: "#f4f2ec" },
       { name: "description", content: "クリックするだけで、LGTM 画像の Markdown がコピーされます。コードレビュー用の LGTM 画像ギャラリーです。" },
       // SNS で共有されたときの見え方。og:image は相対パスでも Void がリクエストの origin で絶対 URL にする
-      { property: "og:site_name", content: "lgtm" },
+      { property: "og:site_name", content: "lgtmkit" },
       { property: "og:locale", content: "ja_JP" },
       { property: "og:type", content: "website" },
       { property: "og:image", content: "/og.png" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: "LGTM — PR に貼る LGTM 画像" },
+      { property: "og:image:alt", content: "lgtmkit のロゴ。PR に貼る LGTM 画像" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     link: [

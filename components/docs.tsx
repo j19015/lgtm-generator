@@ -6,7 +6,7 @@ import { CopyButton } from "./CopyButton";
 
 // 左のナビに並べるページ。ページを足したら、ここに1行足す（/docs の一覧にも出る）
 export const DOCS_NAV: { href: ComponentProps<typeof Link>["href"]; label: string; summary: string }[] = [
-  { href: "/docs", label: "概要", summary: "lgtm を自分の道具から使う方法の一覧です。" },
+  { href: "/docs", label: "概要", summary: "lgtmkit を自分の道具から使う方法の一覧です。" },
   {
     href: "/docs/api",
     label: "API",
@@ -134,7 +134,7 @@ export function CodeBlock({ label, code }: { label: string; code: string }) {
     <figure className="docs-code">
       <figcaption>
         <span>{label}</span>
-        <CopyButton text={code} label={`${label}のコードをコピー`} />
+        <CopyButton text={code} label={`「${label}」のコードをコピー`} />
       </figcaption>
       <pre>
         <code>{code}</code>

@@ -323,7 +323,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
           <p className="finder__result">
             {filter.q && <span className="finder__term">「{filter.q}」</span>}
             {filter.caption && <span className="finder__term finder__term--display">{CAPTION_GROUPS[filter.caption].label}</span>}
-            <span>{total ?? 0} 枚</span>
+            <span>{total ?? 0}枚</span>
             <Link href={galleryHref(sort, seed, { q: "", caption: null })} preserveScroll className="linkish">
               絞り込みを外す
             </Link>

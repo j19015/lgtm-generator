@@ -169,7 +169,7 @@ export default function Detail({ image, others }: Props) {
         )}
 
         <p className="detail__foot">
-          <span>{image.copyCount} 回コピーされました</span>
+          <span>{image.copyCount}回コピーされました</span>
           <button
             type="button"
             className="linkish"

@@ -4,10 +4,10 @@ const description = "CC ライセンスの写真を探して、LGTM の文字を
 
 export const head = defineHead(() => ({
   title: "写真から LGTM を作る",
-  titleTemplate: "%s — lgtm",
+  titleTemplate: "%s — lgtmkit",
   meta: [
     { name: "description", content: description },
-    { property: "og:title", content: "写真から LGTM を作る — lgtm" },
+    { property: "og:title", content: "写真から LGTM を作る — lgtmkit" },
     { property: "og:description", content: description },
   ],
 }));

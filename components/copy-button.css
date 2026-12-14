@@ -3,9 +3,10 @@
 .copy-btn {
   display: inline-grid;
   place-items: center;
-  height: 26px;
-  padding: 0 9px;
-  border: 1px solid var(--line);
+  /* 指でも押しやすい高さ。押せることが分かるよう、枠は濃いほうの線 */
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--line-strong);
   border-radius: 5px;
   background: var(--paper);
   color: var(--ink-soft);
@@ -60,4 +61,10 @@
 .ext__copy {
   margin-left: 8px;
   vertical-align: middle;
+}
+
+@media (pointer: coarse) {
+  .copy-btn {
+    height: 36px;
+  }
 }

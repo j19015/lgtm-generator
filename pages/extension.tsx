@@ -1,4 +1,3 @@
-import { Link } from "@void/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { CopyButton } from "../components/CopyButton";
 // いちばん新しい版。main の manifest の version を上げると Releases に同じ版が出るので、ここを正とする
@@ -7,6 +6,7 @@ import { version as LATEST } from "../extension/manifest.json";
 // ストアに出るまでは、GitHub Releases の ZIP を「パッケージ化されていない拡張機能」として読み込んでもらう
 const ZIP_URL = "https://github.com/j19015/lgtmkit/releases/latest/download/lgtm-extension.zip";
 const SOURCE_URL = "https://github.com/j19015/lgtmkit/tree/main/extension";
+const ISSUES_URL = "https://github.com/j19015/lgtmkit/issues";
 
 // 拡張の content/site.js が <html data-lgtm-extension="0.1.0"> を付ける
 function useInstalledVersion() {
@@ -48,7 +48,7 @@ export default function Extension() {
         <p className="eyebrow">Chrome 拡張</p>
         <h1 className="page-title">GitHub を離れずに、LGTM を貼る。</h1>
         <p className="lede">
-          コメント欄のボタン、右クリック、ショートカットの3つから使えます。ログインはいりません。
+          コメント欄のボタン、右クリック、ショートカットの3つから使えます。ログインはいりません。パソコンの Chrome・Edge などで使えます。
         </p>
         {/* 入っているかは表示の後に分かる。どの表示でも同じ高さの枠に入れ、切り替わっても下が動かないようにする */}
         <div className="ext__slot">
@@ -71,11 +71,11 @@ export default function Extension() {
           </p>
         ) : (
           <div className="ext__actions">
-            <a className="btn btn--ink" href="#install">
-              入れ方を見る
+            <a className="btn btn--ink" href={ZIP_URL}>
+              ZIP をダウンロード（{LATEST}）
             </a>
-            <a className="btn btn--line" href={ZIP_URL}>
-              ZIP をダウンロード
+            <a className="btn btn--line" href="#install">
+              入れ方を見る
             </a>
           </div>
         )}
@@ -83,22 +83,22 @@ export default function Extension() {
       </header>
 
       <section className="ext__uses" aria-label="使い方">
-        <Use n="1" title="コメント欄のボタン">
+        <Use title="コメント欄のボタン">
           <p>
             GitHub のコメント欄にカーソルを置くと、右下に <span className="ext__chip">✓ LGTM ▾</span> が出ます。{""}
             左を押すとおまかせの1枚を、▾ から選んだ1枚をカーソルの位置に貼ります。
           </p>
         </Use>
-        <Use n="2" title="右クリック">
+        <Use title="右クリック">
           <p>
             入力欄で右クリックして「LGTM」から貼れます。GitHub 以外の、Slack や GitLab の入力欄でも使えます。{""}
             入力欄の外ではクリップボードにコピーします。
           </p>
         </Use>
-        <Use n="3" title="ショートカット">
+        <Use title="ショートカット">
           <p>
             <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> でおまかせの1枚を貼ります。<kbd>Alt</kbd> + <kbd>Shift</kbd> +{" "}
-            <kbd>K</kbd> で選ぶ画面を開きます。キーは <code>chrome://extensions/shortcuts</code> で変えられます。
+            <kbd>K</kbd> で選ぶ画面を開きます。Mac では Alt の代わりに <kbd>⌥ Option</kbd> を押します。キーは <code>chrome://extensions/shortcuts</code> で変えられます。
           </p>
         </Use>
       </section>
@@ -131,7 +131,8 @@ export default function Extension() {
             新しい <a href={ZIP_URL}>lgtm-extension.zip</a> をダウンロードして展開し、前に読み込んだフォルダの中身と入れ替えます。
           </li>
           <li>
-            <code>chrome://extensions</code> を開き、LGTM の欄の更新ボタン（丸い矢印）を押します。
+            アドレスバーに <code>chrome://extensions</code> を入れて開き、LGTM の欄の更新ボタン（丸い矢印）を押します。
+            <CopyButton text="chrome://extensions" label="chrome://extensions をコピー" className="ext__copy" done="コピーしました。アドレスバーに貼ってください" />
           </li>
           <li>このページを開き直し、「最新のバージョン」と出れば完了です。</li>
         </ol>
@@ -172,20 +173,17 @@ export default function Extension() {
           </tbody>
         </table>
         <p>
-          拡張のコードは <a href={SOURCE_URL}>GitHub</a> で公開しています。気になる点は <Link href="/about">使い方</Link>{" "}
-          のページから、または GitHub の Issue でお知らせください。
+          拡張のコードは <a href={SOURCE_URL}>GitHub</a> で公開しています。気になる点は <a href={ISSUES_URL}>GitHub の Issues</a> でお知らせください。
         </p>
       </section>
     </article>
   );
 }
 
-function Use({ n, title, children }: { n: string; title: string; children: ReactNode }) {
+// 3つの使い方は順番ではないので、番号を付けない（すぐ下の「入れ方」の手順と紛らわしい）
+function Use({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="ext__use">
-      <span className="ext__num" aria-hidden="true">
-        {n}
-      </span>
       <h2 className="ext__use-title">{title}</h2>
       {children}
     </div>

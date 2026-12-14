@@ -6,8 +6,9 @@ export default function Terms() {
   return (
     <article className="prose">
       <h1 className="page-title">利用規約</h1>
+      <p className="terms__updated">最終更新: {updatedLabel(TERMS_VERSION)}</p>
       <p>
-        lgtm（以下「このサービス」）は、コードレビューに貼る LGTM 画像を共有するための個人運営のサービスです。使う前にお読みください。
+        lgtmkit（以下「このサービス」）は、コードレビューに貼る LGTM 画像を共有するための個人運営のサービスです。使う前にお読みください。
       </p>
 
       <h2>画像を使う</h2>
@@ -39,7 +40,7 @@ export default function Terms() {
 
       <h2>報告と削除</h2>
       <ul>
-        <li>問題のある画像は、詳細ページの「問題を報告」から知らせてください。報告が 3 件集まると自動で非公開になり、運営者が確認します。</li>
+        <li>問題のある画像は、詳細ページの「問題を報告」から知らせてください。報告が3件集まると自動で非公開になり、運営者が確認します。</li>
         <li>
           自分の作品が無断で使われている場合も、同じく報告からご連絡ください。確認のうえ削除します。
         </li>
@@ -56,7 +57,10 @@ export default function Terms() {
         </li>
         <li>投稿された画像は 800×500 の WebP に作り直して保存し、元の画像と位置情報などのメタデータは残しません。</li>
         <li>
-          ページの閲覧数を数えるために Cloudflare Web Analytics を使います。Cookie は使わず、IP アドレスなど個人を特定できる情報は集めません。
+          ページの閲覧数を数えるために Cloudflare Web Analytics を使います。この計測は Cookie を使わず、IP アドレスなど個人を特定できる情報は集めません。
+        </li>
+        <li>
+          Cookie は、ログインの状態、画面の色の設定、最近コピーした画像（画像の ID だけ）を覚えるために使います。広告や計測には使いません。
         </li>
       </ul>
 
@@ -65,8 +69,18 @@ export default function Terms() {
         <li>このサービスは予告なく内容を変えたり、止めたりすることがあります。</li>
         <li>このサービスを使ったことで生じた損害について、運営者は責任を負いません。</li>
         <li>規約を変えたときは、このページで知らせます。</li>
+        <li>
+          問い合わせは <a href="https://github.com/j19015/lgtmkit/issues">GitHub の Issues</a> へどうぞ。
+        </li>
       </ul>
-      <p className="panel__note">{TERMS_VERSION} 版</p>
     </article>
   );
+}
+
+// "2026-12-14.3" を「2026年12月14日（第3版）」にする
+function updatedLabel(version: string) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:\.(\d+))?$/.exec(version);
+  if (!m) return version;
+  const date = `${Number(m[1])}年${Number(m[2])}月${Number(m[3])}日`;
+  return m[4] ? `${date}（第${m[4]}版）` : date;
 }

@@ -14,4 +14,4 @@ export const loader = defineHandler(async (c) => {
   return { images: rows.map((r) => presentOwn(r, origin)) };
 });
 
-export const head = defineHead(() => ({ title: "自分の投稿", titleTemplate: "%s — lgtm" }));
+export const head = defineHead(() => ({ title: "自分の投稿", titleTemplate: "%s — lgtmkit" }));

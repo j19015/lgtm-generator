@@ -4,6 +4,7 @@ import { toast } from "../components/clipboard";
 import { StatusBadge } from "../components/StatusBadge";
 import { type Moderation, reasonLabel } from "../src/moderation-labels";
 import type { Props } from "./admin.server";
+import { jstDateTime } from "../src/jst";
 
 type Action = "approve" | "reject" | "hide" | "restore" | "delete";
 
@@ -70,7 +71,7 @@ export default function Admin({ pending, flagged, autoBlocked }: Props) {
       <div>
         <h1 className="page-title">審査</h1>
         <p className="lede">
-          投稿は Workers AI で自動チェックしてから並べています。明らかに規約に反するものは保存せずに断っています（この 7 日で {autoBlocked} 件）。
+          投稿は Workers AI で自動チェックしてから並べています。明らかに規約に反するものは保存せずに断っています（この7日で{autoBlocked}件）。
         </p>
       </div>
 
@@ -90,7 +91,7 @@ export default function Admin({ pending, flagged, autoBlocked }: Props) {
                     <span>{img.caption}</span>
                   </p>
                   <p className="row__meta">
-                    {img.uploaderName ?? "不明"} · {img.createdAt.slice(0, 16).replace("T", " ")} UTC
+                    {img.uploaderName ?? "不明"} · {jstDateTime(img.createdAt)}
                   </p>
                   <AiNote ai={img.ai} />
                   <p className="row__note">本人の写真か、人の顔・キャラクター・ロゴ・個人情報が写っていないかを見てください。</p>
@@ -126,7 +127,7 @@ export default function Admin({ pending, flagged, autoBlocked }: Props) {
                     <Link href={`/p/${img.id}`}>{img.caption}</Link>
                   </p>
                   <p className="row__meta">
-                    報告 {img.reportCount} 件 · {img.source === "upload" ? `投稿: ${img.uploaderName ?? "不明"}` : "Wikimedia Commons"}
+                    報告{img.reportCount}件 · {img.source === "upload" ? `投稿: ${img.uploaderName ?? "不明"}` : "Wikimedia Commons"}
                   </p>
                   {img.source === "upload" && <AiNote ai={img.ai} />}
                   {img.reasons.length > 0 && (

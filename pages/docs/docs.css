@@ -329,3 +329,10 @@
     width: auto;
   }
 }
+
+/* とても狭い画面では 1 列にする。2 列だと「https://lgtmkit.com」が「lgtmkit.c / om」のように割れる */
+@media (max-width: 359px) {
+  .docs-facts {
+    grid-template-columns: 1fr;
+  }
+}

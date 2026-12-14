@@ -22,10 +22,10 @@ const description =
 
 export const head = defineHead(() => ({
   title: "MCP",
-  titleTemplate: "%s — lgtm",
+  titleTemplate: "%s — lgtmkit",
   meta: [
     { name: "description", content: description },
-    { property: "og:title", content: "MCP — lgtm" },
+    { property: "og:title", content: "MCP — lgtmkit" },
     { property: "og:description", content: description },
   ],
 }));

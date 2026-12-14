@@ -66,6 +66,6 @@ function parseAi(raw: string | null): Moderation | null {
 
 export const head = defineHead(() => ({
   title: "審査",
-  titleTemplate: "%s — lgtm",
+  titleTemplate: "%s — lgtmkit",
   meta: [{ name: "robots", content: "noindex" }],
 }));
