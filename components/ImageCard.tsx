@@ -26,7 +26,7 @@ export function ImageCard({ image, priority = false }: { image: PublicImage; pri
       </button>
       <figcaption className="card__meta">
         <span className="card__credit">
-          {image.credit?.creator ? `Photo: ${image.credit.creator}` : "—"}
+          {image.uploader ? `by ${image.uploader.name ?? "—"}` : image.credit?.creator ? `Photo: ${image.credit.creator}` : "—"}
           {image.credit?.license && <span className="card__license">{image.credit.license}</span>}
         </span>
         <Link href={`/p/${image.id}`} className="card__more">

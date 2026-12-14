@@ -3,8 +3,17 @@ import { useState } from "react";
 import { copyText, countCopy, toast } from "../../components/clipboard";
 import type { Props } from "./[id].server";
 
+const REASONS = [
+  "他の人の作品を無断で使っている",
+  "人の顔や個人情報が写っている",
+  "不快・不適切な内容",
+  "その他",
+];
+
 export default function Detail({ image }: Props) {
   const [reported, setReported] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [reason, setReason] = useState(REASONS[0]);
   const formats = [
     { key: "md", label: "Markdown", hint: "画像を押すとこのページへ", value: image.markdown },
     { key: "md-img", label: "Markdown（画像だけ）", hint: "", value: `![${image.caption}](${image.imageUrl})` },
@@ -22,14 +31,14 @@ export default function Detail({ image }: Props) {
   }
 
   async function report() {
-    if (!window.confirm("この画像を問題があるとして報告しますか？")) return;
     const res = await fetch(`/api/images/${image.id}/report`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({}),
+      body: JSON.stringify({ reason }),
     });
     if (res.ok) {
       setReported(true);
+      setReporting(false);
       toast("報告を受け付けました。ありがとうございます");
     } else {
       toast("報告できませんでした", "error");
@@ -84,12 +93,45 @@ export default function Detail({ image }: Props) {
           </section>
         )}
 
+        {image.uploader && (
+          <section className="credit-block" aria-labelledby="credit-title">
+            <h2 id="credit-title" className="section-title">
+              投稿
+            </h2>
+            <dl className="credit">
+              <dt>投稿者</dt>
+              <dd>{image.uploader.name ?? "不明"}</dd>
+              <dt>変更</dt>
+              <dd>800×500 に切り抜き、明るさを下げて「{image.caption}」の文字を加えました</dd>
+            </dl>
+          </section>
+        )}
+
         <p className="detail__foot">
           <span>{image.copyCount} 回コピーされました</span>
-          <button type="button" className="linkish" onClick={report} disabled={reported}>
+          <button type="button" className="linkish" onClick={() => setReporting((v) => !v)} disabled={reported}>
             {reported ? "報告済み" : "問題を報告"}
           </button>
         </p>
+        {reporting && !reported && (
+          <fieldset className="report">
+            <legend>報告の理由</legend>
+            {REASONS.map((r) => (
+              <label key={r} className="report__item">
+                <input type="radio" name="reason" value={r} checked={reason === r} onChange={() => setReason(r)} />
+                <span>{r}</span>
+              </label>
+            ))}
+            <div className="report__actions">
+              <button type="button" className="btn btn--small" onClick={report}>
+                報告する
+              </button>
+              <button type="button" className="linkish" onClick={() => setReporting(false)}>
+                やめる
+              </button>
+            </div>
+          </fieldset>
+        )}
       </div>
     </article>
   );

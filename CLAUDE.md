@@ -23,6 +23,8 @@ PR のレビューに貼る LGTM 画像を、誰でもクリック1回で Markdo
 - Node.js 24.22 以上が必要。古い Node だと `npm install` の postinstall（`void prepare`）が失敗する。
 - ローカルの Images シミュレーターは `text()` / `draw()` を持たないので、文字なしの画像で保存される（`src/lgtm.ts`）。文字の位置や大きさを変えたら、本番で実物を開いて確かめる。
 - `routes/` で `_` から始まるファイルはルートにならない。開発用のルートは `xxx.dev.ts` にする。
+- `void.config.ts` の `auth.providers` に `github` を書かない。Secret が無いと全ページが 500 になる。GitHub は `auth.ts` で、値があるときだけ足している（`auth.providers: []` は設定エラーになる）。
+- ローカルで投稿や審査を試すときは、`auth.ts` の `emailAndPassword` を一時的に有効にして `/api/auth/sign-up/email` でユーザーを作り、`npx void db execute` で `account` に `providerId='github'`・`accountId='51984968'` の行を足すと管理者になれる。
 
 ## 計画
 

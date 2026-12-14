@@ -12,7 +12,8 @@ PR のレビューに貼る LGTM 画像を、クリック1回で Markdown とし
 | 役割 | 使うもの |
 | --- | --- |
 | アプリ（画面と API） | [Void](https://void.cloud)（Vite + Hono + React）を Workers にデプロイ |
-| 画像のメタデータ・通報 | D1 `lgtm-generator` |
+| 画像のメタデータ・通報・ログイン | D1 `lgtm-generator` |
+| ログイン | Void の Better Auth（GitHub だけ、`auth.ts`） |
 | 画像の本体（WebP） | R2 `lgtm-generator-images`（公開せず `/i/:id.webp` から配る） |
 | 文字の焼き込み | Images binding の `text()` / `draw()` |
 | 自動収集 | Cron Trigger（`crons/collect.ts`。300 枚までは毎時 6 枚、その後は毎日 04:00 JST に 8 枚） |
@@ -40,7 +41,11 @@ Chrome 拡張（計画のステップ3）からも使う前提の JSON API で�
 | `POST /api/images/:id/copy` | コピー回数を数える |
 | `POST /api/images/:id/report` | 通報（別々の人から3件で非公開） |
 | `GET /api/photos/search?q=cat` | 使える写真を探す |
-| `GET /i/:id.webp` | 画像 |
+| `GET /api/uploads` | 自分の投稿（要ログイン） |
+| `POST /api/uploads` | 画像を投稿（multipart: `file`, `caption`, `agree`。審査待ちで保存、1日10枚まで） |
+| `DELETE /api/uploads/:id` | 自分の投稿を消す |
+| `POST /api/admin/images/:id` | 審査（`{ action: approve\|reject\|hide\|restore\|delete }`、管理者だけ） |
+| `GET /i/:id.webp` | 画像（公開中以外は投稿者と管理者だけ） |
 
 各画像には `markdown`（`[![LGTM](画像)](詳細ページ)`）が付いています。
 
@@ -55,6 +60,7 @@ npm run dev          # http://localhost:5173
 npm run typecheck
 ```
 
+- ローカルで GitHub ログインを試すには、`.env` に `AUTH_GITHUB_CLIENT_ID` / `AUTH_GITHUB_CLIENT_SECRET`（Callback が `http://localhost:5173/api/auth/callback/github` の OAuth App）を入れます。
 - ローカルの Images シミュレーターは `text()` / `draw()` を持たないため、開発中は文字なしの画像で保存されます。文字の仕上がりは本番で確かめます。
 - スキーマを変えたら `npx void db generate` でマイグレーションを作り、コミットします。本番には `void deploy` が当てます。
 
@@ -64,6 +70,18 @@ main に入ると GitHub Actions が `void deploy` を実行します。リポ�
 
 - `CLOUDFLARE_API_TOKEN`: Workers Scripts Edit（初回は Workers Admin 相当）、D1 Edit、Workers R2 Storage Edit を持つトークン
 - `CLOUDFLARE_ACCOUNT_ID`
+
+Worker の Secret に入れるもの（deploy.yml が GitHub の secrets から入れる。無いものは飛ばす）:
+
+- `HASH_SALT`
+- `AUTH_GITHUB_CLIENT_ID` / `AUTH_GITHUB_CLIENT_SECRET`: GitHub の OAuth App。Callback URL は `https://lgtm-generator.koki-weben-main.workers.dev/api/auth/callback/github`。無いあいだはログインできないだけで、他は動く
+
+## 投稿と審査
+
+- 投稿は審査待ち（`pending`）で保存し、管理者が `/admin` で公開する。管理者は `void.config.ts` の `ADMIN_GITHUB_IDS`（GitHub の数字の ID）で決める。
+- 元の画像は保存せず、800×500 の WebP に作り直したものだけを R2 に置く。
+- 報告が 3 件で自動で非公開（`hidden`）になり、`/admin` に出る。
+- 利用規約は `pages/terms.tsx`。中身を変えたら `src/terms.ts` の `TERMS_VERSION` を上げる。
 
 秘密の値は Worker の Secret に入れます（`npx void secret put HASH_SALT`）。
 

@@ -23,18 +23,26 @@ export const images = sqliteTable(
     // 表示用のライセンス名（CC BY 4.0 など）
     license: text("license"),
     licenseUrl: text("license_url"),
-    // published: 一覧に出る / hidden: 通報が重なった、または管理者が隠した
+    // pending: 投稿の審査待ち（投稿者と管理者だけが見られる）
+    // published: 一覧に出る / hidden: 通報が重なった、または管理者が隠した / rejected: 審査で断った
     status: text("status").notNull().default("published"),
     copyCount: integer("copy_count").notNull().default(0),
     reportCount: integer("report_count").notNull().default(0),
-    // 作った人。IP をソルト付きでハッシュした値か、cron（自動で集めたもの）
+    // 作った人。IP をソルト付きでハッシュした値、cron（自動で集めたもの）、user:<ユーザー ID>（投稿）
     createdBy: text("created_by").notNull(),
+    // 投稿した人（source が upload のとき）。名前は投稿した時点の GitHub の表示名を写しておく
+    uploaderId: text("uploader_id"),
+    uploaderName: text("uploader_name"),
+    // 投稿時に同意した利用規約の版（src/terms.ts の TERMS_VERSION）
+    termsVersion: text("terms_version"),
+    reviewedAt: text("reviewed_at"),
     createdAt: text("created_at").notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
   },
   (t) => [
     index("images_status_created").on(t.status, t.createdAt),
     index("images_status_copies").on(t.status, t.copyCount),
     index("images_created_by").on(t.createdBy, t.createdAt),
+    index("images_uploader").on(t.uploaderId, t.createdAt),
     // 同じ元画像・同じ文字の LGTM を二重に作らない
     uniqueIndex("images_source_caption").on(t.source, t.sourceId, t.caption),
   ],
