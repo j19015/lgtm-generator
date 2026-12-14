@@ -1,4 +1,4 @@
-# lgtm
+# lgtmkit
 
 PR のレビューに貼る LGTM 画像を、クリック1回で Markdown としてコピーできる Web アプリです。
 写真は [Wikimedia Commons](https://commons.wikimedia.org/) の CC0・CC BY・パブリックドメインの作品を使い、Cloudflare の Images binding で「LGTM」の文字を焼き込みます。

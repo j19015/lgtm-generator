@@ -147,7 +147,7 @@ export async function createFromPhoto(opts: {
   if (!photo) throw new GenerateError(400, "この写真はライセンスの都合で使えません");
 
   const src = await fetch(photo.downloadUrl, {
-    headers: { "User-Agent": "lgtm-generator/1.0 (https://github.com/j19015/lgtm-generator)" },
+    headers: { "User-Agent": "lgtm-generator/1.0 (https://github.com/j19015/lgtmkit)" },
   });
   const type = src.headers.get("Content-Type") ?? "";
   if (!src.ok || !src.body || !type.startsWith("image/")) {
