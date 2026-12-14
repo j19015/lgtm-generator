@@ -112,10 +112,10 @@ def draw(c: dict) -> Image.Image:
 
     # 右半分に薄い方眼（レビュー画面の見本の下地）
     step = 40
-    for x in range(640, W + 1, step):
+    for x in range(660, W + 1, step):
         d.line(px(x, 0, x, H), fill=c["grid"], width=S)
     for y in range(0, H + 1, step):
-        d.line(px(640, y, W, y), fill=c["grid"], width=S)
+        d.line(px(660, y, W, y), fill=c["grid"], width=S)
 
     # 左: ロゴ、見出し、入口
     pad = 88
@@ -139,8 +139,8 @@ def draw(c: dict) -> Image.Image:
         x += tw + 24 + 10
 
     # 右: 後ろに重ねた別の画像
-    paste(img, tile(c, 180, 112, "SHIP IT", c["accent"], c["on_accent"], -8), 1146, 196)
-    paste(img, tile(c, 168, 104, "LGTM!!", c["card"], c["ink"], 6, outline=c["line"]), 1156, 360)
+    paste(img, tile(c, 180, 112, "SHIP IT", c["accent"], c["on_accent"], -8), 1132, 196)
+    paste(img, tile(c, 168, 104, "LGTM!!", c["card"], c["ink"], 6, outline=c["line"]), 1140, 360)
 
     # 右: レビューの画面
     x0, y0, x1, y1 = 700, 112, 1080, 548
