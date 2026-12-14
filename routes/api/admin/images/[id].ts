@@ -6,7 +6,10 @@ import { defineHandler } from "void";
 import { requireAuth } from "void/auth";
 import { db, eq } from "void/db";
 import { storage } from "void/storage";
+import { forgetImage } from "../../../../src/edge-cache";
 import { isImageId } from "../../../../src/ids";
+import { originOf } from "../../../../src/present";
+import { siteUrl } from "../../../../src/site";
 import { isAdminUser } from "../../../../src/viewer";
 
 const ACTIONS = ["approve", "reject", "hide", "restore", "delete"] as const;
@@ -38,5 +41,7 @@ export const POST = defineHandler(async (c) => {
     await db.delete(reports).where(eq(reports.imageId, id));
     await db.update(images).set({ status: "published", reportCount: 0, reviewedAt: now }).where(eq(images.id, id));
   }
+  // 公開をやめた画像は、このデータセンターのキャッシュからも消す（ほかは最長1日で消える）
+  if (action !== "approve" && action !== "restore") await forgetImage(id, [siteUrl(), originOf(c.req.url)]);
   return { ok: true };
 });

@@ -1,16 +1,24 @@
 import { Link } from "@void/react";
+import { useState } from "react";
 import type { PublicImage } from "../src/present";
 import { copyMarkdown } from "./clipboard";
+import { CopyStamp } from "./CopyStamp";
 
 // ギャラリーの1枚。画像を押すと Markdown がコピーされる。詳細は下の行から
 export function ImageCard({ image, priority = false }: { image: PublicImage; priority?: boolean }) {
+  // コピーできた回数。変わるたびにスタンプを押し直す
+  const [shot, setShot] = useState(0);
+  async function copy() {
+    if (await copyMarkdown(image)) setShot((n) => n + 1);
+  }
   return (
     <figure className="card">
       <button
         type="button"
         className="card__hit"
-        onClick={() => copyMarkdown(image)}
+        onClick={copy}
         aria-label={`${image.caption} の Markdown をコピー`}
+        data-stamping={shot > 0 || undefined}
       >
         <img
           src={image.imageUrl}
@@ -23,6 +31,7 @@ export function ImageCard({ image, priority = false }: { image: PublicImage; pri
         <span className="card__cta" aria-hidden="true">
           押すとコピー
         </span>
+        <CopyStamp shot={shot} onDone={() => setShot(0)} />
       </button>
       <figcaption className="card__meta">
         <span className="card__credit">

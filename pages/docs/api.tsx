@@ -170,7 +170,7 @@ export default function ApiDocs() {
         <CodeBlock label="レスポンス" code={LIST_RESPONSE} />
         <p>
           おかしな値はエラーにせず、既定の値に読み替えます（知らない <code>sort</code> は <code>new</code>、<code>page</code> は 1〜500 に収める、知らない{" "}
-          <code>caption</code> は無視）。ページ送りは <code>nextPage</code> を次の <code>page</code> に渡します。<code>null</code> なら最後のページです。
+          <code>caption</code> は無視）。ページ送りは <code>nextPage</code> を次の <code>page</code> に渡します。<code>null</code> なら最後のページです。応答はサーバー側で 1 分キャッシュするので、新しい画像やコピー数は少し遅れて出ます。
         </p>
         <CodeBlock label="例" code={LIST_CURL} copyable />
       </DocsEndpoint>
@@ -183,7 +183,7 @@ export default function ApiDocs() {
 
       <DocsEndpoint id="one" method="GET" path="/api/images/:id" summary="1枚を返します。">
         <p>
-          <code>{`{ "image": 画像 }`}</code> を返します。
+          <code>{`{ "image": 画像 }`}</code> を返します。サーバー側で 5 分キャッシュします。
         </p>
       </DocsEndpoint>
 
