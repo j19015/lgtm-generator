@@ -33,4 +33,4 @@ GitHub のコメント欄・右クリック・ショートカットから LGTM �
 ## 公開
 
 - `manifest.json` の `version` を上げて main に入れると、GitHub Actions（`.github/workflows/extension.yml`）が `extension-v<version>` のリリースを作り、`lgtm-extension.zip` を付ける。サイトの「ZIP をダウンロード」はいつも最新のリリースを指す。
-- Chrome ウェブストアには同じ ZIP を上げる。掲載文と審査で聞かれることの下書きは `STORE.md`。
+- Chrome ウェブストアには同じ ZIP を上げる。掲載文と審査で聞かれることの下書きは `STORE.md`。初回の提出のあとは、version を上げて main に入れると Actions がストアにも提出する（設定は `PUBLISHING.md`）。

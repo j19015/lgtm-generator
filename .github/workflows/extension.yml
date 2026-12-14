@@ -2,7 +2,7 @@ name: Chrome extension
 
 # extension/ を ZIP にして GitHub Releases に置く（サイトの /extension からダウンロードされる）。
 # manifest.json の version を上げて main に入れると、extension-v<version> のリリースができる。
-# 同じ ZIP をそのまま Chrome ウェブストアに上げられる。
+# ストアの設定（extension/PUBLISHING.md）が済んでいれば、同じ ZIP を Chrome ウェブストアに上げて審査に出す。
 on:
   pull_request:
     paths: ["extension/**", ".github/workflows/extension.yml"]
@@ -36,7 +36,7 @@ jobs:
           done
 
       - name: Zip
-        run: cd extension && zip -r -X ../lgtm-extension.zip . -x 'README.md' -x 'STORE.md' -x '*.DS_Store'
+        run: cd extension && zip -r -X ../lgtm-extension.zip . -x 'README.md' -x 'STORE.md' -x 'PUBLISHING.md' -x '*.DS_Store'
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -50,6 +50,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
+    outputs:
+      created: ${{ steps.release.outputs.created }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,6 +60,7 @@ jobs:
         with:
           name: lgtm-extension
       - name: Release
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -70,3 +73,51 @@ jobs:
           gh release create "$tag" lgtm-extension.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Chrome 拡張 v$version" \
             --notes "lgtm-extension.zip を展開し、chrome://extensions の「パッケージ化されていない拡張機能を読み込む」で読み込みます。手順: https://lgtmkit.com/extension"
+          echo "created=true" >> "$GITHUB_OUTPUT"
+
+  # 新しいリリースを Chrome ウェブストアへ。鍵は持たず、Workload Identity 連携で毎回短い token をもらう。
+  # 変数（Settings > Secrets and variables > Actions > Variables）が無いあいだは何もしない。
+  store:
+    needs: release
+    if: needs.release.outputs.created == 'true' && vars.CWS_ITEM_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lgtm-extension
+      - id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.CWS_WIF_PROVIDER }}
+          service_account: ${{ vars.CWS_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          create_credentials_file: false
+      - name: Upload and publish
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+          ITEM: publishers/${{ vars.CWS_PUBLISHER_ID }}/items/${{ vars.CWS_ITEM_ID }}
+        run: |
+          api=https://chromewebstore.googleapis.com
+          auth=(-H "Authorization: Bearer $TOKEN")
+          res=$(curl -sS --fail-with-body "${auth[@]}" -X POST -T lgtm-extension.zip "$api/upload/v2/$ITEM:upload")
+          echo "$res"
+          state=$(jq -r .uploadState <<< "$res")
+          for _ in $(seq 20); do
+            [ "$state" = IN_PROGRESS ] || break
+            sleep 6
+            state=$(curl -sS --fail-with-body "${auth[@]}" "$api/v2/$ITEM:fetchStatus" | jq -r .lastAsyncUploadState)
+          done
+          if [ "$state" != SUCCEEDED ]; then
+            echo "::error::アップロードに失敗しました（$state）"
+            exit 1
+          fi
+          # 審査が通ったら自動で公開される
+          curl -sS --fail-with-body "${auth[@]}" -X POST -H "Content-Type: application/json" \
+            -d '{"publishType":"DEFAULT_PUBLISH"}' "$api/v2/$ITEM:publish" | tee publish.json
+          echo "### Chrome ウェブストアに提出しました" >> "$GITHUB_STEP_SUMMARY"
+          echo "状態: $(jq -r .state publish.json)" >> "$GITHUB_STEP_SUMMARY"
