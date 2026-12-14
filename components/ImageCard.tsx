@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { PublicImage } from "../src/present";
 import { copyMarkdown } from "./clipboard";
 import { CopyStamp } from "./CopyStamp";
+import { FavoriteButton } from "./FavoriteButton";
 
 // ギャラリーの1枚。画像を押すと Markdown がコピーされる。詳細は下の行から
 export function ImageCard({ image, priority = false }: { image: PublicImage; priority?: boolean }) {
@@ -45,9 +46,12 @@ export function ImageCard({ image, priority = false }: { image: PublicImage; pri
           </span>
           {image.credit?.license && <span className="card__license">{image.credit.license}</span>}
         </span>
-        <Link href={`/p/${image.id}`} className="card__more" aria-label={`${image.caption}（${who(image)}）の詳細`}>
-          詳細
-        </Link>
+        <span className="card__actions">
+          <FavoriteButton image={image} variant="card" />
+          <Link href={`/p/${image.id}`} className="card__more" aria-label={`${image.caption}（${who(image)}）の詳細`}>
+            詳細
+          </Link>
+        </span>
       </figcaption>
     </figure>
   );

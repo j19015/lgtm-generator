@@ -2,6 +2,8 @@ import { Link, useNavigation, useRouter } from "@void/react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { copyMarkdown, thumbOf, toast } from "../components/clipboard";
 import { CopyStamp } from "../components/CopyStamp";
+import { FavoriteButton } from "../components/FavoriteButton";
+import { useFavoriteRow } from "../components/favorites";
 import { ImageCard } from "../components/ImageCard";
 import { markFromGallery } from "../components/from-gallery";
 import { clearRecent, restoreRecent, snapshotRecent, useRecent } from "../components/recent";
@@ -21,7 +23,7 @@ function galleryHref(sort: string, seed: number | null, filter: Filter): "/" | `
 }
 
 
-export default function Gallery({ sort, seed, filter, total, images, hasMore, recent: initialRecent }: Props) {
+export default function Gallery({ sort, seed, filter, total, images, hasMore, recent: initialRecent, favorites: initialFavorites }: Props) {
   const router = useRouter();
   const [list, setList] = useState<PublicImage[]>(images);
   const [page, setPage] = useState(1);
@@ -156,8 +158,19 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   const [stamped, setStamped] = useState<{ id: string; n: number } | null>(null);
   // 説明を畳むかは開いた時点で決め、並べ替えやシャッフルで読み直しても変えない（変えると上の段組みが動く）。
   // 変わるのは、Cookie を使う前の履歴を一度だけ写したときだけ
-  const [returning, setReturning] = useState(() => recent.length > 0);
-  if (!returning && recent.length > 0) setReturning(true);
+  // お気に入りの列も同じく、サーバーが Cookie から描く。外したものはすぐ消え、入れたものは列が出ているときだけ末尾に足す
+  const favorites = useFavoriteRow(initialFavorites);
+  // 列の ☆ で外すと押したボタンが消えるので、フォーカスを次（なければ前）の ☆ へ移す。最後の 1 枚なら並び順のタブへ
+  const favListRef = useRef<HTMLUListElement>(null);
+  function focusAfterRemove(id: string) {
+    const i = favorites.findIndex((x) => x.id === id);
+    const next = favorites[i + 1] ?? favorites[i - 1];
+    const stars = favListRef.current?.querySelectorAll<HTMLElement>(".fav--row");
+    const target = next ? stars?.[favorites.indexOf(next)] : document.querySelector<HTMLElement>(".tabs a");
+    target?.focus();
+  }
+  const [returning, setReturning] = useState(() => recent.length > 0 || favorites.length > 0);
+  if (!returning && (recent.length > 0 || favorites.length > 0)) setReturning(true);
   function forgetAll() {
     // 戻すときは、画面の列ではなく保存していた中身（この訪問でコピーした分も含む）を戻す
     const shown = recent;
@@ -215,6 +228,38 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
               </Link>
             </div>
           </div>
+        </section>
+      )}
+
+      {favorites.length > 0 && (
+        <section className="recent recent--fav" aria-labelledby="fav-title">
+          <div className="recent__head">
+            <h2 id="fav-title" className="recent__title">
+              お気に入り
+            </h2>
+            <span className="recent__count">
+              {favorites.length}枚
+            </span>
+          </div>
+          <ul className="recent__list" ref={favListRef}>
+            {favorites.map((img) => (
+              <li key={img.id} className="recent__cell">
+                <button
+                  type="button"
+                  className="recent__item"
+                  onClick={async () => {
+                    if (await copyMarkdown(img)) setStamped((s) => ({ id: `fav:${img.id}`, n: (s?.n ?? 0) + 1 }));
+                  }}
+                  data-stamping={stamped?.id === `fav:${img.id}` || undefined}
+                  aria-label={`${img.caption} の Markdown をコピー`}
+                >
+                  <img src={thumbOf(img.imageUrl)} alt="" width={160} height={100} loading="lazy" />
+                  {stamped?.id === `fav:${img.id}` && <CopyStamp shot={stamped.n} onDone={() => setStamped(null)} />}
+                </button>
+                <FavoriteButton image={img} variant="row" beforeRemove={() => focusAfterRemove(img.id)} />
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

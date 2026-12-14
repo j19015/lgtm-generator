@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { copyText, countCopy, toast } from "../../components/clipboard";
 import { CopyStamp } from "../../components/CopyStamp";
 import { rememberCopy } from "../../components/recent";
+import { FavoriteButton } from "../../components/FavoriteButton";
 import { ImageCard } from "../../components/ImageCard";
 import { takeFromGallery } from "../../components/from-gallery";
 import type { Props } from "./[id].server";
@@ -160,6 +161,10 @@ export default function Detail({ image, others }: Props) {
         ) : image.uploader?.name ? (
           <p className="detail__sub">投稿: {image.uploader.name}</p>
         ) : null}
+
+        <div className="detail__actions">
+          <FavoriteButton image={image} variant="detail" />
+        </div>
 
         <ul className="snippets">
           {formats.map((f) => (

@@ -61,3 +61,10 @@
     transform: none;
   }
 }
+
+/* 見出しの下の ☆（お気に入り） */
+.detail__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
