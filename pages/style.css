@@ -329,6 +329,33 @@ button {
   color: var(--ink);
 }
 
+/* 並び順のタブと並べて置くボタン。押すたびに並びが変わる */
+.tab--shuffle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab--shuffle svg {
+  transition: transform 0.3s ease;
+}
+
+.tab--shuffle:active svg {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab--shuffle svg {
+    transition: none;
+  }
+}
+
 .tab[aria-current="page"] {
   color: var(--ink);
 }
@@ -1552,6 +1579,19 @@ button {
 
   .nav::-webkit-scrollbar {
     display: none;
+  }
+
+  /* 並び順のタブも折り返さず、入りきらなければ横にずらす */
+  .tabs {
+    gap: 18px;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .tab {
+    flex: none;
+    white-space: nowrap;
   }
 
   /* 最初の画像が1画面目に入るよう、見出しを詰める */
