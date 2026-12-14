@@ -1,6 +1,7 @@
 import { Link, useLinkStatus, useShared } from "@void/react";
 import { signInWithGitHub } from "../components/auth";
 import type { ReactNode } from "react";
+import { ThemeSwitch } from "../components/ThemeSwitch";
 import { Toaster } from "../components/Toast";
 import "./style.css";
 
@@ -40,6 +41,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       </header>
       <main className="main">{children}</main>
       <footer className="colophon">
+        <ThemeSwitch />
         <p>
           写真は <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a> の CC0・CC BY・パブリックドメインの作品と、利用者の投稿です。
           クレジットは各画像の詳細ページにあります。

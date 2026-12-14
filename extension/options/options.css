@@ -3,13 +3,14 @@
   --muted: #747066;
   --line: #d8d4c8;
   --accent: #17794a;
-  color-scheme: light dark;
+  color-scheme: light;
   font: 13px/1.6 "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
   color: var(--ink);
 }
 @media (prefers-color-scheme: dark) {
-  :root { --ink: #edebe4; --muted: #8d897e; --line: #2d2c28; --accent: #4cc38a; }
+  :root:not([data-theme="light"]) { --ink: #edebe4; --muted: #8d897e; --line: #2d2c28; --accent: #4cc38a; color-scheme: dark; }
 }
+:root[data-theme="dark"] { --ink: #edebe4; --muted: #8d897e; --line: #2d2c28; --accent: #4cc38a; color-scheme: dark; }
 body { margin: 0; padding: 8px 4px 16px; min-width: 360px; }
 section { padding: 12px 0; border-bottom: 1px solid var(--line); }
 section:last-child { border-bottom: 0; }
@@ -23,4 +24,8 @@ h2 { margin: 0 0 8px; font-size: 13px; }
 .note { margin: 0 0 6px; color: var(--muted); }
 .link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .danger { color: #b3261e; }
-@media (prefers-color-scheme: dark) { .danger { color: #f2827a; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .danger { color: #f2827a; } }
+:root[data-theme="dark"] .danger { color: #f2827a; }
+.themes { display: flex; gap: 16px; }
+.themes label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.themes input { margin: 0; accent-color: var(--accent); }
