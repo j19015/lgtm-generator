@@ -6,6 +6,7 @@ import { isFiltered, parseFilter } from "../src/filter";
 import { whereFor } from "../src/gallery";
 import { orderFor, parseSeed, parseSort } from "../src/order";
 import { originOf, present } from "../src/present";
+import { EARLY_COPY_SCRIPT } from "../src/early-copy";
 import { favoriteIdsFromCookie } from "../src/favorites";
 import { recentIdsFromCookie } from "../src/recent";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, jsonLd, siteUrl } from "../src/site";
@@ -79,6 +80,7 @@ export const head = defineHead((c) => {
       ...(filtered ? [{ name: "robots", content: "noindex, follow" }] : []),
     ],
     script: [
+      { innerHTML: EARLY_COPY_SCRIPT },
       jsonLd({
         "@context": "https://schema.org",
         "@type": "WebSite",

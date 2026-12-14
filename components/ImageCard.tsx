@@ -20,6 +20,8 @@ export function ImageCard({ image, priority = false }: { image: PublicImage; pri
         onClick={copy}
         // 同じ文字の画像が多いので、読み上げで区別できるよう撮った人・投稿した人も名前に入れる
         aria-label={`${image.caption}（${who(image)}）の Markdown をコピー`}
+        // JS が動く前に押されたときは、ページの頭の小さなスクリプト（src/early-copy.ts）がこの値をコピーする
+        data-md={image.markdown}
         data-stamping={shot > 0 || undefined}
       >
         <img

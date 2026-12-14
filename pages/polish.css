@@ -632,3 +632,15 @@ h2.docs-card__title {
     text-decoration: underline 2px;
   }
 }
+
+/* ---- 待っているあいだのボタン（第2期 A6・A7・A8） ---- */
+/* disabled にするとフォーカスが body に落ちるので、待つあいだは aria-disabled にしてフォーカスを残す。見た目は disabled と同じ */
+.btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+/* 受け付けた見出しなど、読み上げのためにフォーカスを移す見出しは、マウスでは枠を出さない */
+.page-title[tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
+}
