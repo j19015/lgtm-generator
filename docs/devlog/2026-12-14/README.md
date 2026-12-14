@@ -37,6 +37,7 @@
 - [Chrome 拡張を作る](chrome-extension.md): PR #12。浮かぶボタン、右クリック、ショートカット、入れ方のページ
 - [ストアに出す準備とアイコンの作り直し](store-publishing.md): PR #14・#16・#17。2 回目からはストアへ自動で提出
 - [GitHub Sponsors で支援を受け付ける準備](sponsors.md): PR #19。支援リンクは設定に URL を入れたときだけ出す
+- [リポジトリ名を lgtmkit に変える](rename-repo.md): PR #22
 
 ## この日に決まった方針
 
