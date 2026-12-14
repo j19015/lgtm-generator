@@ -13,10 +13,13 @@ export function FavoriteButton({
   image,
   variant,
   beforeRemove,
+  label,
 }: {
   image: FavoriteImage;
   variant: "card" | "detail" | "row";
   beforeRemove?: () => void;
+  // 読み上げの名前。同じ文字の画像が多いので、カードでは撮った人も入れる（第2期 N13）
+  label?: string;
 }) {
   // トップの列に並ぶものは、サーバーで描いた時点でお気に入りと分かっている
   const on = useIsFavorite(image.id, variant === "row");
@@ -44,16 +47,23 @@ export function FavoriteButton({
       type="button"
       className={`fav fav--${variant}`}
       onClick={press}
-      // 状態は aria-pressed が伝えるので、名前は変えない。同じ文字の画像が多いので、カードと列では文字も入れる
+      // 状態は aria-pressed が伝えるので、読み上げの名前は変えない。同じ文字の画像が多いので、カードと列では文字も入れる
       aria-pressed={on}
-      aria-label={variant === "detail" ? undefined : `${image.caption} をお気に入り`}
+      // 詳細では見えている文字がそのまま名前になる（音声で操作する人が、見えている言葉で押せるように）
+      aria-label={variant === "detail" ? undefined : (label ?? `${image.caption} をお気に入り`)}
       title={on ? "お気に入りから外す" : "お気に入りに入れる"}
       data-on={on || undefined}
     >
       <svg key={pop} viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" data-pop={pop > 0 || undefined}>
         <path d="M8 1.9l1.8 3.7 4.1.6-3 2.9.7 4.1L8 11.3l-3.6 1.9.7-4.1-3-2.9 4.1-.6z" strokeWidth="1.3" strokeLinejoin="round" />
       </svg>
-      {variant === "detail" && <span>お気に入り</span>}
+      {variant === "detail" && (
+        // 2 つの文字を重ねて置き、長い方の幅をいつも取っておく（開いた後に塗り直しても、横のボタンが動かない）
+        <span className="fav__label">
+          <span data-show={!on || undefined}>お気に入り</span>
+          <span data-show={on || undefined}>お気に入り済み</span>
+        </span>
+      )}
     </button>
   );
 }

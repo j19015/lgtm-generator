@@ -28,6 +28,8 @@ function galleryHref(sort: string, seed: number | null, filter: Filter): "/" | `
 let extended: { view: string; list: PublicImage[]; page: number; more: boolean } | null = null;
 // 最後に開いた詳細へのリンク。戻ってきたとき、フォーカスをそのカードへ返す（body に落ちると、キーボードで居場所を失う）
 let openedDetail: string | null = null;
+// 最近の列から外すお気に入り（この読み込みで最初に列に出したもの。第2期 N15）
+let favAtLoad: Set<string> | null = null;
 const SORT_SAID: Record<string, string> = { new: "新着順に並べました", popular: "よく使われている順に並べました", random: "シャッフルしました" };
 // ブラウザの「戻る・進む」でトップに来たか。足した分とフォーカスを戻すのは、このときだけ
 // （ロゴやメニューから来たときは、新しい 1 ページ目を見せる。作った・投稿した画像も出るように）
@@ -189,12 +191,16 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
     nextRandom.current = null;
     // 何が入ったか見えるよう、トーストに画像の見本と「別の1枚」を出す
     const opts = { thumb: true, action: { label: "別の1枚", run: copyRandom } };
-    const done = picked ? copyMarkdown(picked, opts) : null;
-    pickRandom();
-    if (done) return done;
+    if (picked) {
+      await copyMarkdown(picked, opts);
+      // コピーで最近の Cookie が書き変わった後に次を選ぶ（いまの1枚を次でまた引かないように）
+      pickRandom();
+      return;
+    }
     const image = await fetchRandom();
     if (!image) return toast("まだ画像がありません", "error");
     await copyMarkdown(image, opts);
+    pickRandom();
   }
 
   // 最近コピーした画像があれば「2回目以降の人」とみなす。サーバーが Cookie から描くので、開いた後に段組みが変わらない。
@@ -204,8 +210,15 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   const [stamped, setStamped] = useState<{ id: string; n: number } | null>(null);
   // 説明を畳むかは開いた時点で決め、並べ替えやシャッフルで読み直しても変えない（変えると上の段組みが動く）。
   // 変わるのは、Cookie を使う前の履歴を一度だけ写したときだけ
-  // お気に入りの列も同じく、サーバーが Cookie から描く。外したものはすぐ消え、入れたものは列が出ているときだけ末尾に足す
+  // お気に入りの列も同じく、サーバーが Cookie から描く。外したものはすぐ消え、入れたものは列が出ているときだけ先頭に足す
   const favorites = useFavoriteRow(initialFavorites, goneFavorites);
+  // お気に入りの列に出ている画像は、最近の列から外す（同じ 1 枚が 2 列に並んでギャラリーが下がるため、第2期 N15）。
+  // 外すのは、この読み込みで最初にお気に入りの列に出したものだけ（列と同じく次のリロードまで変えない。ほかのページで ☆ を
+  // 押して戻っても、どちらの列からも消えることがないように）。全部がお気に入りなら、「履歴を消す」を残すため外さない
+  // サーバーではリクエストごとに作る（モジュールの変数はほかの人のリクエストと共有になるため）
+  const hideInRecent = typeof window === "undefined" ? new Set(favorites.map((x) => x.id)) : (favAtLoad ??= new Set(favorites.map((x) => x.id)));
+  const notFav = recent.filter((x) => !hideInRecent.has(x.id));
+  const recentShown = notFav.length > 0 ? notFav : recent;
   // 列の ☆ で外すと押したボタンが消えるので、フォーカスを次（なければ前）の ☆ へ移す。最後の 1 枚なら並び順のタブへ
   const favListRef = useRef<HTMLUListElement>(null);
   const recentListRef = useRef<HTMLUListElement>(null);
@@ -284,7 +297,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
         </section>
       )}
 
-      {(favorites.length > 0 || recent.length > 0) && (
+      {(favorites.length > 0 || recentShown.length > 0) && (
         <p id="row-keys" className="sr-only">
           列の中は左右の矢印キーで移動できます
         </p>
@@ -319,7 +332,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
         </section>
       )}
 
-      {recent.length > 0 && (
+      {recentShown.length > 0 && (
         <section className="recent" aria-labelledby="recent-title">
           <div className="recent__head">
             <h2 id="recent-title" className="recent__title">
@@ -330,7 +343,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
             </button>
           </div>
           <ul className="recent__list" ref={recentListRef}>
-            {recent.map((img) => (
+            {recentShown.map((img) => (
               <li key={img.id}>
                 <button
                   type="button"
@@ -401,6 +414,13 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
               name="q"
               value={q}
               onChange={(e) => setQ(e.target.value)}
+              // Esc は入力欄を、いま絞り込んでいる言葉に戻す（ブラウザの既定だと欄だけ空になり、一覧とずれる。第2期 H18）
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && q !== filter.q) {
+                  e.preventDefault();
+                  setQ(filter.q);
+                }
+              }}
               placeholder="ねこ、cat、作者名"
               aria-label="画像を探す"
               maxLength={60}
@@ -445,8 +465,14 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
         </div>
       </div>
 
-      {/* 読み上げで件数が伝わるよう、入れ物はいつも置いておき、絞り込んだときだけ中身を出す */}
-      <div aria-live="polite">
+      {/* 読み上げで件数が伝わるよう、入れ物はいつも置いておき、絞り込んだときだけ中身を入れる。
+          読ませるのは件数の文だけ（リンクの名前まで続けて読まれないように。第2期 A20） */}
+      <p className="sr-only" aria-live="polite">
+        {filtered
+          ? `${filter.q ? `「${filter.q}」` : ""}${filter.caption ? `${filter.q ? "、" : ""}${CAPTION_GROUPS[filter.caption].label}` : ""}で ${total ?? 0}枚`
+          : ""}
+      </p>
+      <div>
         {filtered && (
           <p className="finder__result">
             {filter.q && <span className="finder__term">「{filter.q}」</span>}

@@ -288,6 +288,8 @@ async function callTool(params: Json, deps: SearchDeps): Promise<Outcome> {
     if (query === false) return invalid("query must be a string of up to 60 characters");
     let found = await deps.find({ query, caption: caption as string | undefined, limit: 1 });
     let note = "";
+    // 記号だけの言葉は絞り込みに使えない（API の q と同じく無視する）。黙って無視せず、そう伝える（第2期 V13）
+    if (query && !parseFilter(query, undefined).q) note = `"${query}" has no searchable words, so it was ignored.\n\n`;
     // 合うものが無くても、承認コメントには何か貼れるようにする。文字（caption）の指定は守り、言葉の条件だけを外す（第2期 V5）
     if (found.length === 0 && query && caption) {
       found = await deps.find({ caption: caption as string, limit: 1 });

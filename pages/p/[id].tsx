@@ -46,8 +46,8 @@ export default function Detail({ image, unreviewed, others }: Props) {
   }, [reporting]);
   const [reason, setReason] = useState(REASONS[0]);
   const [note, setNote] = useState("");
-  // ギャラリーの一覧から来たか（開いた時点で一度だけ読む）
-  const [backToGallery, setBackToGallery] = useState(() => typeof window !== "undefined" && takeFromGallery(`/p/${image.id}`));
+  // ギャラリーの一覧から来たか（開いた時点で一度だけ読む）。来たときは一覧の URL（並び順・絞り込みつき）
+  const [backToGallery, setBackToGallery] = useState<string | null>(() => (typeof window !== "undefined" ? takeFromGallery(`/p/${image.id}`) : null));
   const formats = [
     { key: "md", label: "Markdown", hint: "おすすめ。貼った画像からこのページに戻れます", value: image.markdown },
     { key: "md-img", label: "Markdown（画像だけ）", hint: "", value: `![${image.caption}](${image.imageUrl})` },
@@ -58,6 +58,8 @@ export default function Detail({ image, unreviewed, others }: Props) {
   // 押したボタンだけを少しのあいだ「コピーしました」にする。通知は画面の下に出るので、押した場所でも分かるように
   const [copied, setCopied] = useState<string | null>(null);
   const [shot, setShot] = useState(0);
+  // この画面で数えたコピーの回数（表示の数に足す）
+  const [copiedHere, setCopiedHere] = useState(0);
   const copiedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(copiedTimer.current), []);
   // ページを移っても（ほかの画像へ）押した印を持ち越さない
@@ -66,6 +68,7 @@ export default function Detail({ image, unreviewed, others }: Props) {
     setShownId(image.id);
     setCopied(null);
     setShot(0);
+    setCopiedHere(0);
     // 報告の状態も、戻る道も、画像ごとに決め直す（「ほかの画像」へ移ると同じ画面のまま中身だけ変わる）
     setReported(false);
     setReporting(false);
@@ -83,6 +86,7 @@ export default function Detail({ image, unreviewed, others }: Props) {
   async function copy(value: string, label: string, key: string, stamp = false) {
     if (await copyText(value)) {
       countCopy(image.id);
+      setCopiedHere((n) => n + 1);
       // 確認前の画像は「最近コピーした画像」に入れない（ギャラリーに出ないものなので、枠だけ使ってしまう）
       if (!unreviewed) rememberCopy(image);
       toast(`${label} をコピーしました`);
@@ -130,7 +134,8 @@ export default function Detail({ image, unreviewed, others }: Props) {
           aria-label={`${image.caption} の Markdown をコピー`}
           data-stamping={shot > 0 || undefined}
         >
-          <img src={image.imageUrl} width={image.width} height={image.height} alt={image.caption} />
+          {/* 名前は外のボタンが持つので、画像は読み上げない（二重に読まれるため。第2期 A17） */}
+          <img src={image.imageUrl} width={image.width} height={image.height} alt="" />
           <span className="card__cta" aria-hidden="true">
             押すとコピー
           </span>
@@ -142,7 +147,7 @@ export default function Detail({ image, unreviewed, others }: Props) {
         <p className="eyebrow">
           {/* ギャラリーから来たときは履歴で戻る。絞り込みと見ていた位置がそのまま残る */}
           <Link
-            href="/"
+            href={(backToGallery ?? "/") as "/"}
             className="detail__back"
             onClick={(e) => {
               if (backToGallery) {
@@ -244,7 +249,8 @@ export default function Detail({ image, unreviewed, others }: Props) {
         )}
 
         <p className="detail__foot">
-          <span>{image.copyCount}回コピーされました</span>
+          {/* コピーしたら、この画面の数も 1 足す（サーバーでは数えている。第2期 N17） */}
+          <span>{image.copyCount + copiedHere}回コピーされました</span>
           <button
             type="button"
             className="linkish"

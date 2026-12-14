@@ -78,3 +78,11 @@
   font-size: 13px;
   color: var(--ink-soft);
 }
+
+/* 広い画面では、右の欄（コピーの形・クレジット）を下まで読むあいだ、画像を画面に残す（第2期 N18） */
+@media (min-width: 1040px) {
+  .detail__media {
+    position: sticky;
+    top: 24px;
+  }
+}

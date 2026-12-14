@@ -19,7 +19,9 @@ export const loader = defineHandler(async (c) => {
   // 自動チェックで要注意・失敗だったものを先に出す
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   // 互いに関係しない読み取りは同時に投げる
-  const [pending, [{ n: autoBlocked }], flagged] = await Promise.all([
+  // 一覧は 100 件で切るので、見出しには全体の件数も出す（第2期 U25）
+  const flaggedWhere = or(eq(images.status, "hidden"), and(eq(images.status, "published"), gt(images.reportCount, 0)));
+  const [pending, [{ n: autoBlocked }], flagged, [{ n: pendingTotal }], [{ n: flaggedTotal }]] = await Promise.all([
     db
       .select()
       .from(images)
@@ -34,9 +36,11 @@ export const loader = defineHandler(async (c) => {
     db
       .select()
       .from(images)
-      .where(or(eq(images.status, "hidden"), and(eq(images.status, "published"), gt(images.reportCount, 0))))
+      .where(flaggedWhere)
       .orderBy(desc(images.reportCount), desc(images.createdAt))
       .limit(100),
+    db.select({ n: count() }).from(images).where(eq(images.status, "pending")),
+    db.select({ n: count() }).from(images).where(flaggedWhere),
   ]);
   const reasons = flagged.length
     ? await db
@@ -47,6 +51,8 @@ export const loader = defineHandler(async (c) => {
     : [];
   return {
     autoBlocked,
+    pendingTotal,
+    flaggedTotal,
     pending: pending.map((r) => ({ ...presentOwn(r, origin), uploaderName: r.uploaderName, source: r.source, ai: parseAi(r.aiResult) })),
     flagged: flagged.map((r) => ({
       ...presentOwn(r, origin),

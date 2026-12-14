@@ -119,3 +119,14 @@
 .recent--fav + .recent {
   margin-top: -8px;
 }
+
+/* 詳細の文字（第2期 N12）。入れた後は「お気に入り済み」。幅は長い方で固定する */
+.fav__label {
+  display: inline-grid;
+}
+.fav__label > span {
+  grid-area: 1 / 1;
+}
+.fav__label > span:not([data-show]) {
+  visibility: hidden;
+}

@@ -40,11 +40,21 @@ export async function copyMarkdown(
   if (ok) {
     countCopy(image.id);
     if (remember) rememberCopy(image);
-    toast("Markdown をコピーしました", "ok", { thumb: thumb ? thumbOf(image.imageUrl) : undefined, action });
+    // 見本を出すとき（おまかせ）は、画面では見えていない画像なので、読み上げで文字と撮った人を伝える
+    const who = thumb ? creditOf(image) : null;
+    const spoken = thumb ? `${image.caption}${who ? `（${who}）` : ""}の Markdown をコピーしました` : undefined;
+    toast("Markdown をコピーしました", "ok", { thumb: thumb ? thumbOf(image.imageUrl) : undefined, action, spoken });
   } else {
     toast("コピーできませんでした", "error");
   }
   return ok;
+}
+
+// 撮った人・投稿した人（一覧の画像なら持っている。最近の列の画像は持っていない）
+function creditOf(image: RecentImage): string | null {
+  const x = image as RecentImage & { credit?: { creator?: string | null } | null; uploader?: { name?: string | null } | null };
+  const name = x.credit?.creator ?? x.uploader?.name;
+  return name ? `${x.credit?.creator ? "写真" : "投稿"}: ${name}` : null;
 }
 
 // 小さく出すときのサムネイル（/i/:id.thumb.webp）。保存した imageUrl しか持たないので、そこから作る

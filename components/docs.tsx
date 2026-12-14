@@ -104,20 +104,21 @@ export function DocsToc({ items }: { items: { id: string; label: string }[] }) {
 export function DocsSection({ id, title, children }: { id: string; title: ReactNode; children: ReactNode }) {
   return (
     <section id={id} className="docs-section">
-      <h2>
-        {title}
-        <HeadingAnchor id={id} />
-      </h2>
+      <div className="docs-heading">
+        <h2>{title}</h2>
+        <HeadingAnchor id={id} label={typeof title === "string" ? `「${title}」へのリンク` : "この節へのリンク"} />
+      </div>
       {children}
     </section>
   );
 }
 
 // O22: 見出しへのリンク（#random などを共有しやすく）。見た目は控えめな「#」。
-// マウスで URL を取るための飾りなので、読み上げと Tab からは外す（見出しの名前を長くしない。目次が同じ役をする）
-function HeadingAnchor({ id }: { id: string }) {
+// キーボードと読み上げからも節の URL を取れるよう、ふつうのリンクにする（第2期 A21）。
+// 見出しの名前が長くならないよう、h2 の中ではなく横に置く（GitHub の見出しと同じ）
+function HeadingAnchor({ id, label }: { id: string; label: string }) {
   return (
-    <a className="docs-anchor" href={`#${id}`} aria-hidden="true" tabIndex={-1}>
+    <a className="docs-anchor" href={`#${id}`} aria-label={label}>
       #
     </a>
   );
@@ -139,11 +140,13 @@ export function DocsEndpoint({
 }) {
   return (
     <section id={id} className="docs-section">
-      <h2 className="docs-endpoint">
-        <MethodBadge method={method} />
-        <code>{path}</code>
-        <HeadingAnchor id={id} />
-      </h2>
+      <div className="docs-heading docs-heading--endpoint">
+        <h2 className="docs-endpoint">
+          <MethodBadge method={method} />
+          <code>{path}</code>
+        </h2>
+        <HeadingAnchor id={id} label={`${method} ${path} へのリンク`} />
+      </div>
       <p className="docs-summary">{summary}</p>
       {children}
     </section>

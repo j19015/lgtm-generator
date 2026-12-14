@@ -98,7 +98,13 @@ export default function Extension() {
         <Use title="ショートカット">
           <p>
             <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> でおまかせの1枚を貼ります。<kbd>Alt</kbd> + <kbd>Shift</kbd> +{" "}
-            <kbd>K</kbd> で選ぶ画面を開きます。Mac では Alt の代わりに <kbd>⌥ Option</kbd> を押します。キーは <code>chrome://extensions/shortcuts</code> で変えられます。
+            <kbd>K</kbd> で選ぶ画面を開きます。Mac では Alt の代わりに <kbd>⌥ Option</kbd> を押します。キーは <code>chrome://extensions/shortcuts</code> で変えられます（アドレスバーに貼って開きます）。{" "}
+            <CopyButton
+              text="chrome://extensions/shortcuts"
+              label="chrome://extensions/shortcuts をコピー"
+              className="ext__copy"
+              done="コピーしました。アドレスバーに貼ってください"
+            />
           </p>
         </Use>
       </section>

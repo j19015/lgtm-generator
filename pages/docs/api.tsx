@@ -21,7 +21,13 @@ const QUICK_CURL = `curl ${ORIGIN}/api/images/random`;
 
 const QUICK_FETCH = `const res = await fetch("${ORIGIN}/api/images/random");
 const { image } = await res.json();
-await navigator.clipboard.writeText(image.markdown);`;
+console.log(image.markdown);`;
+
+const QUICK_NODE = `// Node.js 18 以上。lgtm.mjs として保存し、node lgtm.mjs で動かします
+const res = await fetch("${ORIGIN}/api/images/random");
+if (!res.ok) throw new Error(\`\${res.status}: \${await res.text()}\`);
+const { image } = await res.json();
+console.log(image.markdown); // PR のコメントにそのまま貼れます`;
 
 const SAMPLE_IMAGE = `{
   "id": "s7hrFK5XLP",
@@ -46,7 +52,14 @@ const SAMPLE_IMAGE = `{
 }`;
 
 const LIST_RESPONSE = `{
-  "images": [ /* 上の形の画像が最大24件 */ ],
+  "images": [
+    {
+      "id": "s7hrFK5XLP",
+      "caption": "LGTM",
+      "imageUrl": "${ORIGIN}/i/s7hrFK5XLP.webp",
+      "markdown": "[![LGTM](${ORIGIN}/i/s7hrFK5XLP.webp)](${ORIGIN}/p/s7hrFK5XLP)"
+    }
+  ],
   "nextPage": 2,
   "seed": null
 }`;
@@ -103,6 +116,10 @@ export default function ApiDocs() {
         <p>おまかせの1枚を取ります。返ってきた <code>markdown</code> を PR のコメントに貼れば、そのまま画像が出ます。</p>
         <CodeBlock label="ターミナル" code={QUICK_CURL} />
         <CodeBlock label="ブラウザの JavaScript" code={QUICK_FETCH} />
+        <CodeBlock label="サーバー（Node.js）" code={QUICK_NODE} />
+        <p className="docs-hint">
+          ブラウザでクリップボードに入れるときは、<code>navigator.clipboard.writeText()</code> をボタンのクリックの中で呼んでください。ページを開いただけでは書き込めません。
+        </p>
       </DocsSection>
 
       <DocsSection id="rules" title="使うときの決まり">
@@ -168,16 +185,23 @@ export default function ApiDocs() {
           <DocsRow name="q">
             言葉で絞り込みます。写真の名前・作者・投稿者・文字のどれかに当たるものを返します。英数字は語の頭から比べ（<code>otter</code> は
             Sea-otter に当たり、<code>cat</code> は Bobcat に当たりません）、日本語は部分一致です。記号（<code>_ - ( ) , . ' /</code>
-            ）は空白として扱い、空白で区切ると、すべてに当たるものだけを返します。全角の英数字は半角として扱います。「ねこ」「犬」など、よく使う日本語は英語にも広げて探します（60文字・5語まで）
+            ）は空白として扱い、空白で区切ると、すべてに当たるものだけを返します。全角の英数字は半角として扱います。「ねこ」「犬」など、よく使う日本語は英語にも広げて探します（60文字・5語まで）。広げた英語は語の終わりまで比べるので、英語で探すほうが広く当たることがあります。記号だけの値は、絞り込まずに全件を返します
           </DocsRow>
           <DocsRow name="caption">
-            文字で絞り込みます。{joined(captionKeys)}。<code>lgtm</code> は LGTM・LGTM!・LGTM!! をまとめて返します
+            文字で絞り込みます。{joined(captionKeys)}。画像の <code>caption</code> の値とは書き方が違います（
+            {captionKeys.map((k, i) => (
+              <span key={k}>
+                {i > 0 && "、"}
+                <code>{k}</code> → {CAPTION_GROUPS[k].captions.join("・")}
+              </span>
+            ))}
+            ）
           </DocsRow>
         </DocsTable>
-        <CodeBlock label="レスポンス" code={LIST_RESPONSE} />
+        <CodeBlock label="レスポンス（画像は項目を一部だけ載せています）" code={LIST_RESPONSE} />
         <p>
           おかしな値はエラーにせず、既定の値に読み替えます（知らない <code>sort</code> は <code>new</code>、<code>page</code> は 1〜500 に収める、知らない{" "}
-          <code>caption</code> は無視）。ページ送りは <code>nextPage</code> を次の <code>page</code> に渡します。<code>null</code> なら最後のページです。応答はサーバー側で1分キャッシュするので、新しい画像やコピー数は少し遅れて出ます。
+          <code>caption</code> は無視）。件数は 24 件で固定で、<code>limit</code> は受け付けません。ページ送りは <code>nextPage</code> を次の <code>page</code> に渡します。<code>null</code> なら最後のページです。応答はサーバー側で1分キャッシュするので、新しい画像やコピー数は少し遅れて出ます。
         </p>
         <CodeBlock label="例" code={LIST_CURL} />
       </DocsEndpoint>
@@ -196,18 +220,21 @@ export default function ApiDocs() {
 
       <DocsEndpoint id="file" method="GET" path="/i/:id.webp" summary="画像そのもの（WebP）です。">
         <p>
-          1日キャッシュでき、<code>ETag</code> に対応しています。GitHub はこの URL を自前の画像プロキシ（camo）経由で表示します。無い画像や非公開の画像は、本文の無い
-          404 を返します。
+          1日キャッシュでき、<code>ETag</code> に対応しています。GitHub はこの URL を自前の画像プロキシ（camo）経由で表示します。無い画像や非公開の画像は 404
+          を返します。本文は JSON ではなく、決まった形もありません。
         </p>
       </DocsEndpoint>
 
       <DocsSection id="errors" title="エラー">
         <p>
-          <code>/api/images</code> で始まる API は、失敗したときに HTTP のステータスと <code>error</code>（日本語の説明）を返します。エラーにも CORS の値が付くので、ほかのサイトからも中身を読めます。
+          <code>/api/images</code> で始まる API は、失敗したときに HTTP のステータスと <code>error</code>（日本語の説明）を返します。エラーにも CORS の値が付くので、ほかのサイトからも中身を読めます。末尾にスラッシュを付けた URL は、外した URL へ 308 で移ります。
         </p>
         <CodeBlock label="404 のとき" code={ERROR_BODY} />
         <DocsTable head={["ステータス", "起きるとき"]}>
           <DocsRow name="404">ID が無い、非公開になった、まだ画像が1枚も無い（おまかせ）</DocsRow>
+          <DocsRow name="405">
+            GET 以外で呼んだ。<code>Allow</code> に使えるメソッドが入ります（ブラウザの事前確認の <code>OPTIONS</code> には 204 を返します）
+          </DocsRow>
           <DocsRow name="429">短い間に呼びすぎた。<code>Retry-After</code> の秒数だけ待ってからもう一度どうぞ</DocsRow>
           <DocsRow name="500">サーバーの問題。本文が JSON でないこともあります。少し待ってからもう一度どうぞ</DocsRow>
         </DocsTable>
@@ -215,6 +242,9 @@ export default function ApiDocs() {
           画像を作る、コピーを数える、通報する、投稿する API もありますが、このサイトの画面と拡張のためのものです。ほかのサイトから呼ぶことは想定しておらず、仕様は予告なく変わります。{""}
           不具合や要望は <a href="https://github.com/j19015/lgtmkit/issues" rel="noopener">GitHub の Issues</a> へどうぞ。
         </DocsNote>
+        <p className="docs-next">
+          次に読む: <Link href="/docs/mcp">AI レビューから使う（MCP）</Link>・<a href="/llms.txt">AI 向けのまとめ（/llms.txt）</a>
+        </p>
       </DocsSection>
     </>
   );
