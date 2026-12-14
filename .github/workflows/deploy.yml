@@ -65,7 +65,20 @@ jobs:
           BASE: https://lgtmkit.com
         run: |
           set -euo pipefail
-          id=$(curl -sf "$BASE/api/photos/search?q=otter" | jq -er '.results[0].id')
+          # Commons の全文検索は混むと「Search is currently too busy」を返す（こちらの不具合ではない）。
+          # 少し待って 4 回まで試し、それでも駄目なら、既に作ってある写真（Sea-otter-morro-bay 13、
+          # pageid 3101074）で続ける。作成の API は同じ写真・同じ文字なら既存のものを返すので、Images も使わない
+          id=""
+          for i in 1 2 3 4; do
+            if id=$(curl -sf "$BASE/api/photos/search?q=otter" | jq -er '.results[0].id'); then break; fi
+            id=""
+            echo "::warning::Commons search failed (try $i/4)"
+            if [ "$i" -lt 4 ]; then sleep 15; fi
+          done
+          if [ -z "$id" ]; then
+            echo "::warning::Commons search is busy; using a known photo instead"
+            id=3101074
+          fi
           echo "photo: $id"
           res=$(curl -sf -X POST "$BASE/api/images" -H 'Content-Type: application/json' -d "{\"photoId\":\"$id\",\"caption\":\"LGTM\"}")
           echo "$res" | jq '{id: .image.id, markdown: .image.markdown, credit: .image.credit, existed}'
