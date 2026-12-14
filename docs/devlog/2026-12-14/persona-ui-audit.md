@@ -48,4 +48,4 @@
 
 ## 関連（PR・コミット）
 
-- この作業の PR: （作成後に追記）
+- PR #11 スマホのメニュー崩れなど、UI の小さな課題を直す: https://github.com/j19015/lgtm-generator/pull/11
