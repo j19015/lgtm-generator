@@ -66,18 +66,31 @@ function UploadForm() {
     if (preview) URL.revokeObjectURL(preview);
   }, [preview]);
 
+  // 選んだ画像を縮めているあいだ（大きな写真ではスマホで数秒かかる）。続けて選んだときは、最後に選んだものだけを使う
+  const [preparing, setPreparing] = useState(false);
+  const pickToken = useRef(0);
+
   async function pick(f: File | undefined) {
     if (!f || sending) return;
+    const token = ++pickToken.current;
     if (!TYPES.includes(f.type)) return toast("JPEG・PNG・WebP の画像を選んでください", "error");
-    if (f.size > MAX_BYTES) return toast("画像は 8MB までです", "error");
-    // 小さすぎる画像は、送る前にここで断る（サーバーでも確かめるが、8MB 送ってから断られるのを避ける）
-    const url = URL.createObjectURL(f);
-    const size = await imageSize(url);
+    // 小さすぎる画像は、送る前にここで断る（サーバーでも確かめるが、送ってから断られるのを避ける）
+    const original = URL.createObjectURL(f);
+    const size = await imageSize(original);
+    URL.revokeObjectURL(original);
     if (size && (size.width < MIN_WIDTH || size.height < MIN_HEIGHT)) {
-      URL.revokeObjectURL(url);
       return toast(`${MIN_WIDTH}×${MIN_HEIGHT} 以上の画像を選んでください`, "error");
     }
-    setFile(f);
+    // 仕上がりと同じ 8:5 に中央で切り、長辺 1600px までに縮めてから送る（第2期 U2・U3）。
+    // スマホの 48MP の写真でも 8MB に収まり、見本と仕上がりの切り方がそろう（サーバーは同じ形なので切らない）。
+    // 写真の位置情報（EXIF）も送らずに済む。縮められないブラウザでは元のまま送る
+    setPreparing(true);
+    const ready = (await fitForUpload(f)) ?? f;
+    if (token !== pickToken.current) return;
+    setPreparing(false);
+    if (ready.size > MAX_BYTES) return toast("画像は 8MB までです", "error");
+    const url = URL.createObjectURL(ready);
+    setFile(ready);
     setPreview(url);
     setDone(null);
     revealPanel(panelRef.current);
@@ -105,9 +118,17 @@ function UploadForm() {
     pick(e.dataTransfer.files[0]);
   }
 
+  // 受け付けたら見出しへフォーカスを移し、画面の頭を見せる（スマホでは送信ボタンの位置のままだと何も見えない）
+  const doneRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!done) return;
+    doneRef.current?.focus({ preventScroll: true });
+    doneRef.current?.scrollIntoView({ block: "start" });
+  }, [done]);
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!file || !agree) return;
+    if (!file || !agree || sending || preparing) return;
     setSending(true);
     try {
       const body = new FormData();
@@ -134,7 +155,10 @@ function UploadForm() {
   if (done) {
     return (
       <div className="gate">
-        <h1 className="page-title">受け付けました</h1>
+        {/* 表示したらここへフォーカスを移す（フォームが入れ替わって、読み上げでは何が起きたか分からないため） */}
+        <h1 className="page-title" tabIndex={-1} ref={doneRef}>
+          受け付けました
+        </h1>
         <img className="panel__result" src={done.imageUrl} alt={caption} width={800} height={500} />
         {done.shareable ? (
           <p className="lede">確認前でも、コピーして PR に貼れます。ギャラリーに出るのは確認が済んでからです。状況は「自分の投稿」で見られます。</p>
@@ -185,11 +209,12 @@ function UploadForm() {
             onChange={(e: ChangeEvent<HTMLInputElement>) => pick(e.target.files?.[0])}
           />
           {preview ? (
-            <span className="drop__name">{file?.name} — 別の画像にするには、ここを押すかドロップ</span>
+            <span className="drop__name">{preparing ? "画像を整えています…" : `${file?.name} — 別の画像にするには、ここを押す`}</span>
           ) : (
             <>
-              <span className="drop__title">画像をここにドロップ</span>
-              <span className="drop__hint">または押して選ぶ。JPEG・PNG・WebP、8MB まで、400×250 以上</span>
+              {/* スマホではドロップできないので、「選ぶ」を先に書く（第2期 S） */}
+              <span className="drop__title">{preparing ? "画像を整えています…" : "押して画像を選ぶ"}</span>
+              <span className="drop__hint">ここへのドロップや貼り付けもできます。JPEG・PNG・WebP、400×250 以上。8:5 に切って、大きな写真は縮めてから送ります</span>
             </>
           )}
         </label>
@@ -245,7 +270,14 @@ function UploadForm() {
             </span>
           </label>
 
-          <button type="submit" className="btn btn--ink btn--block" disabled={!file || !agree || sending} aria-describedby="send-hint">
+          {/* 送っているあいだも disabled にしない（フォーカスが body に落ちるため）。二度押しは onSubmit が止める */}
+          <button
+            type="submit"
+            className="btn btn--ink btn--block"
+            disabled={!file || !agree}
+            aria-disabled={sending || undefined}
+            aria-describedby="send-hint"
+          >
             {sending ? "送っています…" : "確認に送る"}
           </button>
           {/* 押せない理由を、押せないあいだだけ出す */}
@@ -269,4 +301,42 @@ function imageSize(url: string): Promise<{ width: number; height: number } | nul
     img.onerror = () => resolve(null);
     img.src = url;
   });
+}
+
+// 仕上がり（800×500）と同じ 8:5 に中央で切り、幅 1600px までの JPEG にする。できなければ null
+async function fitForUpload(f: File): Promise<File | null> {
+  try {
+    // imageOrientation の "from-image" を知らない古いブラウザでは例外になるので、指定なしで読み直す（いまのブラウザは既定で向きを直す）
+    const bitmap = await createImageBitmap(f, { imageOrientation: "from-image" }).catch(() => createImageBitmap(f));
+    try {
+    const ratio = 8 / 5;
+    let sw = bitmap.width;
+    let sh = Math.round(sw / ratio);
+    if (sh > bitmap.height) {
+      sh = bitmap.height;
+      sw = Math.round(sh * ratio);
+    }
+    const sx = Math.round((bitmap.width - sw) / 2);
+    const sy = Math.round((bitmap.height - sh) / 2);
+    const w = Math.min(1600, sw);
+    const h = Math.round(w / ratio);
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    // 透明な所は白にする（JPEG は透明を持てず、黒くなるため）
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, w, h);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+    if (!blob) return null;
+    return new File([blob], f.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+    } finally {
+      bitmap.close();
+    }
+  } catch {
+    return null;
+  }
 }

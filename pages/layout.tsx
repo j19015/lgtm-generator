@@ -27,6 +27,10 @@ export default function Layout({ children }: { children: ReactNode }) {
   // 同じページの中の並べ替えや絞り込み（パスが同じ）では動かさない
   // 戻る・進むのときと、ページが自分で入力欄などにフォーカスしたとき（/create の検索欄）は動かさない
   const lastPath = useRef<string | null>(null);
+  // React が動いた。ページの頭の「動く前のコピー」（src/early-copy.ts）はここから何もしない
+  useEffect(() => {
+    (window as Window & { __lgtmReady?: boolean }).__lgtmReady = true;
+  }, []);
   const popped = useRef(false);
   useEffect(() => {
     const onPop = () => {

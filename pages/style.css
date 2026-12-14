@@ -238,7 +238,7 @@ button {
   transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.08s;
 }
 
-.btn:active:not(:disabled) {
+.btn:active:not(:disabled):not([aria-disabled="true"]) {
   transform: translateY(1px);
 }
 
@@ -252,7 +252,7 @@ button {
   color: var(--paper);
 }
 
-.btn--ink:hover:not(:disabled) {
+.btn--ink:hover:not(:disabled):not([aria-disabled="true"]) {
   background: var(--ink-soft);
 }
 
@@ -261,7 +261,7 @@ button {
   background: transparent;
 }
 
-.btn--line:hover:not(:disabled) {
+.btn--line:hover:not(:disabled):not([aria-disabled="true"]) {
   border-color: var(--ink);
 }
 

@@ -4,6 +4,7 @@ import { copyMarkdown, thumbOf, toast } from "../components/clipboard";
 import { CopyStamp } from "../components/CopyStamp";
 import { FavoriteButton } from "../components/FavoriteButton";
 import { useFavoriteRow } from "../components/favorites";
+import { useRovingRow } from "../components/roving";
 import { ImageCard } from "../components/ImageCard";
 import { markFromGallery } from "../components/from-gallery";
 import { clearRecent, restoreRecent, snapshotRecent, useRecent } from "../components/recent";
@@ -23,11 +24,30 @@ function galleryHref(sort: string, seed: number | null, filter: Filter): "/" | `
 }
 
 
+// 「もっと見る」で足した分。詳細を開いて戻ったときに、同じ枚数まで並べ直すために覚えておく（H1）。
+// この読み込みのあいだだけ持つ（再読み込みで消える）。並び順や絞り込みが違えば使わない
+let extended: { view: string; list: PublicImage[]; page: number; more: boolean } | null = null;
+// 最後に開いた詳細へのリンク。戻ってきたとき、フォーカスをそのカードへ返す（body に落ちると、キーボードで居場所を失う）
+let openedDetail: string | null = null;
+// ブラウザの「戻る・進む」でトップに来たか。足した分とフォーカスを戻すのは、このときだけ
+// （ロゴやメニューから来たときは、新しい 1 ページ目を見せる。作った・投稿した画像も出るように）
+let cameBack = false;
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", () => {
+    cameBack = location.pathname === "/";
+  });
+}
+
 export default function Gallery({ sort, seed, filter, total, images, hasMore, recent: initialRecent, favorites: initialFavorites, goneFavorites }: Props) {
   const router = useRouter();
-  const [list, setList] = useState<PublicImage[]>(images);
-  const [page, setPage] = useState(1);
-  const [more, setMore] = useState(hasMore);
+  const view = `${sort}:${seed ?? ""}:${filter.q}:${filter.caption ?? ""}`;
+  // 戻ってきたときは、足した分まで最初から描く（描き始める前にそろえるので、スクロール位置も合う）
+  // 戻ってきたときだけ使う。サーバーの 1 ページ目と頭がそろわないとき（並びが変わった）は使わない
+  const kept =
+    typeof window !== "undefined" && cameBack && extended?.view === view && extended.list[0]?.id === images[0]?.id ? extended : null;
+  const [list, setList] = useState<PublicImage[]>(kept?.list ?? images);
+  const [page, setPage] = useState(kept?.page ?? 1);
+  const [more, setMore] = useState(kept?.more ?? hasMore);
   const [loading, setLoading] = useState(false);
 
   // 並び順を切り替えたとき・シャッフルし直したとき（ページの props が変わったとき）に一覧を差し替える
@@ -40,11 +60,12 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   // スマホでは検索の行を畳んでおき、虫眼鏡で開く。絞り込んでいるときは開いたまま
   const [finderOpen, setFinderOpen] = useState(filtered);
   const inputRef = useRef<HTMLInputElement>(null);
-  const view = `${sort}:${seed ?? ""}:${filter.q}:${filter.caption ?? ""}`;
   const [shownView, setShownView] = useState(view);
   const [q, setQ] = useState(filter.q);
   if (shownView !== view) {
     setShownView(view);
+    // 並びや絞り込みを替えたら、足した分は捨てる（戻ったとき、離れた並びの古い分を出さない）
+    extended = null;
     setList(images);
     setPage(1);
     setMore(hasMore);
@@ -76,6 +97,19 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   useEffect(pickRandom, []);
 
   const gridRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const href = openedDetail;
+    const back = cameBack;
+    openedDetail = null;
+    cameBack = false;
+    if (!href || !back) return;
+    // レイアウトの「ページが替わったら本文へ」より後に動かすため、次のフレームで
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body && active.id !== "main") return;
+      gridRef.current?.querySelector<HTMLElement>(`.card__more[href="${CSS.escape(href)}"]`)?.focus({ preventScroll: true });
+    });
+  }, []);
   const firstNew = useRef<number | null>(null);
   const [announce, setAnnounce] = useState("");
   useEffect(() => {
@@ -96,9 +130,11 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
       // 読んでいるあいだに並びが動くと（新しい公開・コピー数の変化）、同じ画像が次のページにも来る。重ねて出さない
       const seen = new Set(list.map((i) => i.id));
       const added = data.images.filter((i) => !seen.has(i.id));
-      setList([...list, ...added]);
+      const nextList = [...list, ...added];
+      setList(nextList);
       setPage(page + 1);
       setMore(data.nextPage !== null);
+      extended = { view, list: nextList, page: page + 1, more: data.nextPage !== null };
       // 同じ文だと読み上げが変化に気づかないので、合計も入れる
       setAnnounce(`${added.length}枚を追加しました（全${list.length + added.length}枚）`);
     } catch {
@@ -127,6 +163,8 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   // 言葉は Enter（または「探す」）で確定する。打つたびに読み直すと、日本語の変換中に画面が動く
   function submitSearch(e: FormEvent) {
     e.preventDefault();
+    // 指で使う画面では、キーボードを閉じて結果を見せる
+    if (window.matchMedia("(pointer: coarse)").matches) inputRef.current?.blur();
     router.visit(galleryHref(sort, seed, { ...filter, q: q.replace(/\s+/g, " ").trim() }), { preserveScroll: true });
   }
   // 文字を切り替えるときは、入力欄に打ってまだ確定していない言葉も引き継ぐ
@@ -162,6 +200,9 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   const favorites = useFavoriteRow(initialFavorites, goneFavorites);
   // 列の ☆ で外すと押したボタンが消えるので、フォーカスを次（なければ前）の ☆ へ移す。最後の 1 枚なら並び順のタブへ
   const favListRef = useRef<HTMLUListElement>(null);
+  const recentListRef = useRef<HTMLUListElement>(null);
+  useRovingRow(favListRef, [favorites], "row-keys");
+  useRovingRow(recentListRef, [recent], "row-keys");
   function focusAfterRemove(id: string) {
     const i = favorites.findIndex((x) => x.id === id);
     const next = favorites[i + 1] ?? favorites[i - 1];
@@ -232,6 +273,11 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
         </section>
       )}
 
+      {(favorites.length > 0 || recent.length > 0) && (
+        <p id="row-keys" className="sr-only">
+          列の中は左右の矢印キーで移動できます
+        </p>
+      )}
       {favorites.length > 0 && (
         <section className="recent recent--fav" aria-labelledby="fav-title">
           <div className="recent__head">
@@ -274,7 +320,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
               履歴を消す
             </button>
           </div>
-          <ul className="recent__list">
+          <ul className="recent__list" ref={recentListRef}>
             {recent.map((img) => (
               <li key={img.id}>
                 <button
@@ -439,6 +485,12 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
       ) : (
         <div
           ref={gridRef}
+          onClick={(e) => {
+            // 新しいタブで開くとき（Cmd・Ctrl・Shift や中ボタン）は、このタブは移らないので覚えない
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="/p/"]');
+            if (a) openedDetail = a.getAttribute("href");
+          }}
           className="grid"
           data-busy={busy || undefined}
           aria-busy={busy || undefined}
@@ -458,7 +510,8 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
 
       {more ? (
         <div className="more">
-          <button type="button" className="btn btn--line" onClick={loadMore} disabled={loading}>
+          {/* 読み込み中も disabled にしない（フォーカスが body に落ちるため） */}
+          <button type="button" className="btn btn--line" onClick={() => !loading && loadMore()} aria-disabled={loading || undefined}>
             {loading ? "読み込み中…" : "もっと見る"}
           </button>
         </div>
