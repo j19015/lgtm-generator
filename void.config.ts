@@ -16,6 +16,9 @@ export default defineConfig({
   cloudflare: {
     name: "lgtm-generator",
     workers_dev: true,
+    // バージョンごとの確認用 URL（Void がデプロイ前の確認に使う）。今の Worker の設定と合わせる
+    preview_urls: true,
+    routes: [],
     observability: { enabled: true },
     d1_databases: [
       {
