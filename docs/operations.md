@@ -50,4 +50,5 @@ npx wrangler d1 time-travel restore lgtm-generator --timestamp=2026-12-14T12:00:
 | Bing Webmaster Tools | 未 | Search Console から取り込む（Koki さんのアカウント） |
 | Lighthouse（a11y・ベストプラクティス・SEO） | 済 | 2026-12-15 に主なページで 100（ローカル。トップは空の DB で 404 が出て 96） |
 | 表示の速さ | 済 | サムネイル（PR #30）、キャッシュ（PR #23）、D1 の往復を減らす（PR #41） |
-| 外部の掲載先 | 一部 | Chrome ウェブストアは審査中。ほかの候補（MCP Registry など）は Koki さんの判断待ち |
+| MCP Registry | 済 | `server.json` と `.github/workflows/mcp-registry.yml`（`io.github.j19015/lgtmkit`） |
+| 外部の掲載先 | 一部 | Chrome ウェブストアは審査中 |
