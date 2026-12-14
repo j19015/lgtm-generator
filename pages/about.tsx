@@ -19,6 +19,9 @@ export default function About() {
         </li>
       </ol>
       <p>
+        GitHub のコメント欄から直接貼りたいときは、<Link href="/extension">Chrome 拡張</Link>が便利です。
+      </p>
+      <p>
         コピーされる Markdown は <code>[![LGTM](画像)](詳細ページ)</code> の形です。画像を押した人は、元の写真のクレジットを確かめられます。
       </p>
 

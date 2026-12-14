@@ -1,0 +1,169 @@
+import { Link } from "@void/react";
+import { useEffect, useState, type ReactNode } from "react";
+import { copyText, toast } from "../components/clipboard";
+
+// ストアに出るまでは、GitHub Releases の ZIP を「パッケージ化されていない拡張機能」として読み込んでもらう
+const ZIP_URL = "https://github.com/j19015/lgtm-generator/releases/latest/download/lgtm-extension.zip";
+const SOURCE_URL = "https://github.com/j19015/lgtm-generator/tree/main/extension";
+
+// 拡張の content/site.js が <html data-lgtm-extension="0.1.0"> を付ける
+function useInstalledVersion() {
+  const [version, setVersion] = useState<string | null>(null);
+  useEffect(() => {
+    const read = () => setVersion(document.documentElement.dataset.lgtmExtension ?? null);
+    read();
+    const mo = new MutationObserver(read);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-lgtm-extension"] });
+    return () => mo.disconnect();
+  }, []);
+  return version;
+}
+
+function useJustInstalled() {
+  const [yes, setYes] = useState(false);
+  useEffect(() => setYes(new URLSearchParams(location.search).has("installed")), []);
+  return yes;
+}
+
+export default function Extension() {
+  const version = useInstalledVersion();
+  const justInstalled = useJustInstalled();
+
+  return (
+    <article className="ext">
+      <header className="ext__head">
+        <p className="eyebrow">Chrome 拡張</p>
+        <h1 className="page-title">GitHub を離れずに、LGTM を貼る。</h1>
+        <p className="lede">
+          コメント欄のボタン、右クリック、ショートカットの3つから使えます。ログインはいりません。
+        </p>
+        {version ? (
+          <p className="ext__status" role="status">
+            <CheckIcon />
+            {justInstalled ? "入りました。下の3つの使い方を試してみてください" : `入っています（v${version}）`}
+          </p>
+        ) : (
+          <div className="ext__actions">
+            <a className="btn btn--ink" href="#install">
+              入れ方を見る
+            </a>
+            <a className="btn btn--line" href={ZIP_URL}>
+              ZIP をダウンロード
+            </a>
+          </div>
+        )}
+      </header>
+
+      <section className="ext__uses" aria-label="使い方">
+        <Use n="1" title="コメント欄のボタン">
+          <p>
+            GitHub のコメント欄にカーソルを置くと、右下に <span className="ext__chip">✓ LGTM ▾</span> が出ます。
+            左を押すとおまかせの1枚を、▾ から選んだ1枚をカーソルの位置に貼ります。
+          </p>
+        </Use>
+        <Use n="2" title="右クリック">
+          <p>
+            入力欄で右クリックして「LGTM」から貼れます。GitHub 以外の、Slack や GitLab の入力欄でも使えます。
+            入力欄の外ではクリップボードにコピーします。
+          </p>
+        </Use>
+        <Use n="3" title="ショートカット">
+          <p>
+            <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> でおまかせの1枚を貼ります。<kbd>Alt</kbd> + <kbd>Shift</kbd> +{" "}
+            <kbd>K</kbd> で選ぶ画面を開きます。キーは <code>chrome://extensions/shortcuts</code> で変えられます。
+          </p>
+        </Use>
+      </section>
+      <p className="ext__note">
+        ツールバーのアイコンからも画像を選べます。☆ を押した画像はお気に入りになり、右クリックのメニューにも並びます。
+      </p>
+
+      <section className="prose ext__section" id="install">
+        <h2>入れ方</h2>
+        <p>Chrome ウェブストアへの公開を準備しています。それまでは ZIP から入れてください（1分ほどです）。</p>
+        <ol className="ext__steps">
+          <li>
+            <a href={ZIP_URL}>lgtm-extension.zip</a> をダウンロードして展開します。
+          </li>
+          <li>
+            アドレスバーに <code>chrome://extensions</code> を入れて開きます。
+            <button
+              type="button"
+              className="btn btn--small"
+              onClick={async () => {
+                if (await copyText("chrome://extensions")) toast("コピーしました。アドレスバーに貼ってください");
+              }}
+            >
+              コピー
+            </button>
+          </li>
+          <li>右上の「デベロッパー モード」をオンにします。</li>
+          <li>「パッケージ化されていない拡張機能を読み込む」を押し、展開したフォルダを選びます。</li>
+        </ol>
+        <p>
+          入れるとこのページが開き、「入っています」と表示されます。Edge・Arc・Brave など Chromium 系のブラウザでも同じ手順で使えます。
+        </p>
+      </section>
+
+      <section className="prose ext__section" id="privacy">
+        <h2>扱うデータ</h2>
+        <ul>
+          <li>お気に入りと最近使った画像は、ブラウザの中だけに保存します。お気に入りは Chrome の同期で、同じアカウントの別の端末にも届きます。</li>
+          <li>通信するのは、このサイトの画像と API だけです。使った画像の ID を送り、「よく使われている」の並びに数えます。</li>
+          <li>GitHub やほかのページの中身は読み取らず、どこにも送りません。貼るときに、カーソルのある入力欄へ文字を入れるだけです。</li>
+          <li>アクセス解析や広告のための仕組みは入れていません。</li>
+        </ul>
+
+        <h2>求める権限</h2>
+        <table className="ext__perms">
+          <tbody>
+            <tr>
+              <th scope="row">github.com での読み取りと変更</th>
+              <td>コメント欄にボタンを出し、選んだ画像の Markdown を入れるため</td>
+            </tr>
+            <tr>
+              <th scope="row">このサイトとの通信</th>
+              <td>画像の一覧を読み、使った回数を数えるため</td>
+            </tr>
+            <tr>
+              <th scope="row">右クリックのメニュー</th>
+              <td>「LGTM」のメニューを出すため</td>
+            </tr>
+            <tr>
+              <th scope="row">開いているタブ（activeTab・scripting）</th>
+              <td>右クリックやショートカットを押したときだけ、そのタブの入力欄に貼るため</td>
+            </tr>
+            <tr>
+              <th scope="row">保存（storage）</th>
+              <td>お気に入り・最近使ったもの・設定を残すため</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          拡張のコードは <a href={SOURCE_URL}>GitHub</a> で公開しています。気になる点は <Link href="/about">使い方</Link>{" "}
+          のページから、または GitHub の Issue でお知らせください。
+        </p>
+      </section>
+    </article>
+  );
+}
+
+function Use({ n, title, children }: { n: string; title: string; children: ReactNode }) {
+  return (
+    <div className="ext__use">
+      <span className="ext__num" aria-hidden="true">
+        {n}
+      </span>
+      <h2 className="ext__use-title">{title}</h2>
+      {children}
+    </div>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path d="M3 8.4l3.2 3.1L13 4.6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}

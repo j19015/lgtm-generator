@@ -1,0 +1,45 @@
+// lgtm の公開 API（README の「API」）を呼ぶ。拡張のページと service worker から使う
+import { ORIGIN } from "./config.js";
+
+async function getJson(path) {
+  const res = await fetch(`${ORIGIN}${path}`, { headers: { Accept: "application/json" }, cache: "no-store" });
+  if (!res.ok) throw new Error(`${res.status}`);
+  return res.json();
+}
+
+// sort: random | new | popular。random は seed ごとに決まった並び（ページ送りしても崩れない）
+export async function listImages({ sort = "random", seed, page = 1 } = {}) {
+  const q = new URLSearchParams({ sort, page: String(page) });
+  if (sort === "random" && seed) q.set("seed", String(seed));
+  const data = await getJson(`/api/images?${q}`);
+  return { images: data.images.map(compact), nextPage: data.nextPage };
+}
+
+export async function randomImage() {
+  const data = await getJson("/api/images/random");
+  return compact(data.image);
+}
+
+// 「よく使われている」の並びに数える。失敗しても使う側には関係ない
+export function countCopy(id) {
+  fetch(`${ORIGIN}/api/images/${encodeURIComponent(id)}/copy`, { method: "POST", keepalive: true }).catch(() => {});
+}
+
+// 保存と表示に要るものだけに縮める（chrome.storage.sync の容量が小さいため）
+export function compact(image) {
+  return { id: image.id, caption: image.caption, title: titleOf(image) };
+}
+
+export function urlsOf(item) {
+  const imageUrl = `${ORIGIN}/i/${item.id}.webp`;
+  const pageUrl = `${ORIGIN}/p/${item.id}`;
+  return { imageUrl, pageUrl, markdown: `[![${item.caption}](${imageUrl})](${pageUrl})` };
+}
+
+// 右クリックのメニューに出す短い名前。Commons の作品名（File:Cat on a wall.jpg）から作る
+function titleOf(image) {
+  const raw = image.credit?.title;
+  if (!raw) return image.uploader?.name ? `${image.uploader.name} さんの投稿` : image.caption;
+  const name = raw.replace(/^File:/i, "").replace(/\.[a-z0-9]+$/i, "").replace(/_/g, " ").trim();
+  return name.length > 32 ? `${name.slice(0, 31)}…` : name;
+}

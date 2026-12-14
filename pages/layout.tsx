@@ -17,6 +17,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           <Link href="/">ギャラリー</Link>
           <Link href="/create">つくる</Link>
           <Link href="/upload">投稿</Link>
+          <Link href="/extension">拡張</Link>
           <Link href="/about">使い方</Link>
           {viewer?.isAdmin && <Link href="/admin">審査</Link>}
           {viewer ? (
@@ -39,6 +40,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         </p>
         <p className="colophon__links">
           <Link href="/about">使い方</Link>
+          <Link href="/extension">Chrome 拡張</Link>
           <Link href="/terms">利用規約</Link>
           <a href="https://github.com/j19015/lgtm-generator" rel="noopener">GitHub</a>
         </p>

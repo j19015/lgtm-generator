@@ -1353,3 +1353,157 @@ button {
 .mine__head .lede {
   margin-top: 8px;
 }
+
+/* ---- Chrome 拡張（/extension） ---- */
+
+.ext {
+  max-width: 960px;
+  padding-top: clamp(32px, 5vw, 56px);
+}
+
+.ext__head .page-title {
+  max-width: 18em;
+}
+
+.ext__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.ext__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 6px 12px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.ext__uses {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  margin-top: 40px;
+  border-top: 1px solid var(--ink);
+}
+
+.ext__use {
+  padding: 20px 24px 24px 0;
+}
+
+.ext__use + .ext__use {
+  padding-left: 24px;
+  border-left: 1px solid var(--line);
+}
+
+@media (max-width: 760px) {
+  .ext__use + .ext__use {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+
+.ext__num {
+  font: 28px/1 var(--display);
+  color: var(--muted);
+}
+
+.ext__use-title {
+  margin: 10px 0 6px;
+  font-size: 16px;
+}
+
+.ext__use p,
+.ext__note {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.ext__note {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+}
+
+.ext__chip {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--paper-raised);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ext kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 5px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--paper-raised);
+  font: 12px/1.6 var(--mono);
+  text-align: center;
+}
+
+.ext__section {
+  padding-top: 8px;
+}
+
+.ext__steps li .btn {
+  margin-left: 8px;
+  vertical-align: 1px;
+}
+
+.ext__perms {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.ext__perms th,
+.ext__perms td {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ext__perms th {
+  width: 40%;
+  padding-right: 16px;
+  font-weight: 600;
+}
+
+.ext__perms td {
+  color: var(--ink-soft);
+}
+
+/* 項目が増えたので、狭い画面ではメニューを2段目に回し、横にスクロールさせる（縦に折れないように） */
+@media (max-width: 560px) {
+  .masthead {
+    flex-wrap: wrap;
+    row-gap: 10px;
+    padding-bottom: 10px;
+  }
+
+  .nav {
+    width: calc(100% + 12px);
+    margin-inline: -6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .nav a,
+  .nav__login {
+    flex: none;
+    white-space: nowrap;
+  }
+}
