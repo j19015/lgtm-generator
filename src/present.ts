@@ -52,9 +52,17 @@ export function originOf(url: string): string {
   return new URL(url).origin;
 }
 
-// 投稿者本人と管理者向け。審査の状態も出す
+// 投稿者本人と管理者向け。審査の状態と、確認前でも URL で貼れるか（linkShareable）も出す
 export function presentOwn(r: Row, origin: string) {
-  return { ...present(r, origin), status: r.status as ImageStatus, reportCount: r.reportCount };
+  return { ...present(r, origin), status: r.status as ImageStatus, reportCount: r.reportCount, shareable: linkShareable(r) };
+}
+
+// URL を知っている人に画像と詳細ページを見せてよいか。
+// 公開中のものに加えて、確認待ちでも自動チェックで気になる点が無かった（ai_status が ok）ものは、
+// 投稿した本人が PR に貼れるよう「限定公開」として配る。ギャラリー・検索・API・拡張・MCP・サイトマップには出さない。
+// 要注意（flagged）やチェックの失敗（error）は、運営者が確認するまで本人と管理者にだけ見せる
+export function linkShareable(r: { status: string; aiStatus: string | null }): boolean {
+  return r.status === "published" || (r.status === "pending" && r.aiStatus === "ok");
 }
 
 // deleted: 投稿者が消したもの（画像は無く、1 日の枚数を数えるために行だけ残す）

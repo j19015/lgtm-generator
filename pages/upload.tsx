@@ -1,7 +1,7 @@
 import { Link, useRouter, useShared } from "@void/react";
 import { type ChangeEvent, type DragEvent, type FormEvent, useEffect, useRef, useState } from "react";
 import { signInWithGitHub } from "../components/auth";
-import { toast } from "../components/clipboard";
+import { copyMarkdown, toast } from "../components/clipboard";
 import { CreateSwitch } from "../components/CreateSwitch";
 import { revealPanel } from "../components/reveal-panel";
 import { CAPTIONS, type Caption, subline } from "../src/captions";
@@ -54,7 +54,9 @@ function UploadForm() {
   const [caption, setCaption] = useState<Caption>("LGTM");
   const [agree, setAgree] = useState(false);
   const [sending, setSending] = useState(false);
-  const [done, setDone] = useState<{ imageUrl: string } | null>(null);
+  // shareable: 自動チェックで気になる点が無く、確認前でも PR に貼れる（src/present.ts の linkShareable）
+  type Done = { id: string; caption: string; imageUrl: string; markdown: string; shareable: boolean };
+  const [done, setDone] = useState<Done | null>(null);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -112,7 +114,7 @@ function UploadForm() {
       body.set("caption", caption);
       body.set("agree", TERMS_VERSION);
       const res = await fetch("/api/uploads", { method: "POST", body });
-      const data = (await res.json().catch(() => ({}))) as { image?: { imageUrl: string }; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { image?: Done; error?: string };
       if (!res.ok || !data.image) throw new Error(data.error);
       setDone(data.image);
       // 先読みしておいたページ（一覧・自分の投稿など）を捨てる。古い一覧を見せないため
@@ -133,9 +135,18 @@ function UploadForm() {
       <div className="gate">
         <h1 className="page-title">受け付けました</h1>
         <img className="panel__result" src={done.imageUrl} alt={caption} width={800} height={500} />
-        <p className="lede">確認が済むとギャラリーに公開されます。状況は「自分の投稿」で見られます。</p>
+        {done.shareable ? (
+          <p className="lede">確認前でも、コピーして PR に貼れます。ギャラリーに出るのは確認が済んでからです。</p>
+        ) : (
+          <p className="lede">確認が済むと、PR に貼れるようになり、ギャラリーにも公開されます。状況は「自分の投稿」で見られます。</p>
+        )}
         <div className="gate__actions">
-          <Link href="/me" className="btn btn--ink">
+          {done.shareable && (
+            <button type="button" className="btn btn--ink" onClick={() => copyMarkdown(done, { remember: false })}>
+              Markdown をコピー
+            </button>
+          )}
+          <Link href="/me" className={done.shareable ? "btn btn--line" : "btn btn--ink"}>
             自分の投稿
           </Link>
           <button type="button" className="btn btn--line" onClick={() => setDone(null)}>

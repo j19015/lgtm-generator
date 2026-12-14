@@ -115,6 +115,7 @@ Worker の Secret に入れるもの（deploy.yml が GitHub の secrets から�
 
 - 投稿は保存の前に Workers AI（`@cf/cloudflare/clef-flash`、`src/moderation.ts`）で自動チェックする。性的・暴力・差別の確率が高いものは保存せずに断り、気になる点（人の顔・キャラクター・個人情報・透かしなど）があるものは「要注意」として審査画面の先頭に出す。要注意の画像は報告 1 件で非公開になる。ローカル開発では AI を呼ばない。
 - 投稿は審査待ち（`pending`）で保存し、管理者が `/admin` で公開する。管理者は `void.config.ts` の `ADMIN_GITHUB_IDS`（GitHub の数字の ID）で決める。
+- 審査待ちでも、自動チェックが `ok` のものは「限定公開」にする（`src/present.ts` の `linkShareable`）。投稿した本人が `/me` や投稿直後の画面から Markdown をコピーして PR に貼れるよう、`/i/:id.webp` と `/p/:id` を URL を知っている人に見せる。ギャラリー・検索・`/api/images`・拡張・MCP・サイトマップには出さない。画像は `Cache-Control: public, no-cache` と `X-Robots-Tag: noindex` で返し、データセンターのキャッシュにも置かない（見送り・報告で隠したら、貼った先でもすぐ消えるように）。詳細ページは noindex。確認前の画像は報告 1 件で非公開になる。要注意（`flagged`）とチェック失敗（`error`）は、これまでどおり審査が済むまで本人と管理者だけが見られる。ローカルでは AI を呼ばないので、限定公開にはならない。
 - 元の画像は保存せず、800×500 の WebP に作り直したものだけを R2 に置く。
 - 報告が 3 件で自動で非公開（`hidden`）になり、`/admin` に出る。
 - 利用規約は `pages/terms.tsx`。中身を変えたら `src/terms.ts` の `TERMS_VERSION` を上げる。

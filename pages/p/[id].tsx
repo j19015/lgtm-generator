@@ -35,7 +35,7 @@ function rememberReported(id: string) {
   }
 }
 
-export default function Detail({ image, others }: Props) {
+export default function Detail({ image, unreviewed, others }: Props) {
   const router = useRouter();
   const [reported, setReported] = useState(false);
   const [reporting, setReporting] = useState(false);
@@ -162,9 +162,14 @@ export default function Detail({ image, others }: Props) {
           <p className="detail__sub">投稿: {image.uploader.name}</p>
         ) : null}
 
-        <div className="detail__actions">
-          <FavoriteButton image={image} variant="detail" />
-        </div>
+        {unreviewed ? (
+          // 限定公開（確認待ち）。投稿者が PR に貼った画像から来た人向け。お気に入りはギャラリーに出るものだけ
+          <p className="detail__note">確認前の画像です。ギャラリーには出ず、リンクを知っている人だけが見られます。</p>
+        ) : (
+          <div className="detail__actions">
+            <FavoriteButton image={image} variant="detail" />
+          </div>
+        )}
 
         <ul className="snippets">
           {formats.map((f) => (
