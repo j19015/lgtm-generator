@@ -16,7 +16,7 @@ export default defineConfig({
       SITE_URL: "https://lgtmkit.com",
       // 投稿を審査できる人の GitHub ユーザー ID（数字、カンマ区切り）。j19015
       ADMIN_GITHUB_IDS: "51984968",
-      // 以下はページに埋め込む公開の値（秘密ではない）。空のあいだはタグを出さない（middleware/02.seo.ts）
+      // 以下はページに埋め込む公開の値（秘密ではない）。空のあいだはタグを出さない（middleware/03.seo.ts）
       // Google Search Console の HTML タグ（URL プレフィックスのプロパティ）の content
       GOOGLE_SITE_VERIFICATION: "",
       // Bing Webmaster Tools の HTML タグ（msvalidate.01）の content
@@ -45,6 +45,13 @@ export default defineConfig({
     r2_buckets: [{ binding: "STORAGE", bucket_name: "lgtm-generator-images" }],
     // LGTM の文字は Images binding の text() / draw() でサーバー側で焼き込む
     images: { binding: "IMAGES" },
+    // API の回数の制限（src/limits.ts・middleware/01.security.ts）。1 つの IP（IPv6 は /64）あたり、period 秒に limit 回。
+    // 数えるのは拠点ごとのおおよその数。namespace_id はアカウントの中で重ねない（1001〜1006・2001 は uchinoko が使っている）
+    ratelimits: [
+      { name: "LIMIT_READ", namespace_id: "3001", simple: { limit: 120, period: 60 } },
+      { name: "LIMIT_WRITE", namespace_id: "3002", simple: { limit: 30, period: 60 } },
+      { name: "LIMIT_CREATE", namespace_id: "3003", simple: { limit: 6, period: 60 } },
+    ],
   },
   head: {
     titleTemplate: "%s — lgtm",

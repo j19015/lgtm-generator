@@ -128,6 +128,8 @@ export async function createFromPhoto(opts: {
   caption: Caption;
   createdBy: string;
   origin: string;
+  // 新しく作ってよいか（既にあるものを返すときは呼ばない）。全体の 1 日の上限を確かめるのに使う
+  canCreate?: () => Promise<boolean>;
 }): Promise<Created> {
   const existing = await db
     .select({ id: images.id })
@@ -135,6 +137,9 @@ export async function createFromPhoto(opts: {
     .where(and(eq(images.source, SOURCE), eq(images.sourceId, opts.photoId), eq(images.caption, opts.caption)))
     .get();
   if (existing) return { id: existing.id, existed: true };
+  if (opts.canCreate && !(await opts.canCreate())) {
+    throw new GenerateError(429, "今日はたくさん作られたため、新しく作るのを止めています。ギャラリーの画像を使うか、明日またどうぞ");
+  }
 
   // ライセンスとクレジットは、画面から送られた値ではなく Commons から取り直す。
   // getPhoto は使えないライセンスの写真には null を返す
