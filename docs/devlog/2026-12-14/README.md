@@ -42,6 +42,8 @@
 - [リポジトリ名を lgtmkit に変える](rename-repo.md): PR #22
 - [画像と API をキャッシュから返して、無料枠の消費を減らす](edge-cache-and-cost.md): PR #23。本番の利用量の見積もり、Cache API、`ORDER BY RANDOM()` をやめる
 - [ギャラリーを言葉と文字で探せるようにし、開発者向けのページを作る](search-and-api-docs.md): 日本語でも探せる検索、事例を調べて作った `/docs` と `/llms.txt`（PR #21）
+- [セキュリティを点検し、API に回数の制限を入れる](security-audit.md): PR #25。無料枠を使い切らせる穴を塞ぎ、ヘッダーを付ける
+- [AI の承認にも LGTM 画像を添える MCP サーバー](mcp-server.md): `/mcp` と説明のページ `/docs/mcp`。MCP 2026-07-28 と古い版の両対応、公開 MCP の事例を参考に構成（PR #20）
 - [README とリポジトリの見た目を整える](repo-readme.md): PR #26。英日の README、MIT、CONTRIBUTING・SECURITY、ソーシャルプレビュー
 
 ## この日に決まった方針

@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://lgtmkit.com"><b>lgtmkit.com</b></a> ·
   <a href="https://lgtmkit.com/extension">Chrome 拡張</a> ·
-  <a href="https://lgtmkit.com/ai">MCP サーバー</a> ·
+  <a href="https://lgtmkit.com/docs/mcp">MCP サーバー</a> ·
   <a href="https://lgtmkit.com/docs/api">API</a> ·
   <a href="README.md">English</a>
 </p>
@@ -78,7 +78,7 @@ claude mcp add --transport http --scope user lgtm https://lgtmkit.com/mcp
 codex mcp add lgtm --url https://lgtmkit.com/mcp
 ```
 
-あとは「この PR をレビューして、良ければ LGTM 画像つきで承認して」と頼むだけです。Streamable HTTP に対応したクライアントなら使えます。ほかのクライアントでの入れ方や、`CLAUDE.md`・`AGENTS.md` に書く1行は [lgtmkit.com/ai](https://lgtmkit.com/ai) にあります。
+あとは「この PR をレビューして、良ければ LGTM 画像つきで承認して」と頼むだけです。Streamable HTTP に対応したクライアントなら使えます。ほかのクライアントでの入れ方や、`CLAUDE.md`・`AGENTS.md` に書く1行は [lgtmkit.com/docs/mcp](https://lgtmkit.com/docs/mcp) にあります。
 
 ### 4. API とコマンドライン
 
@@ -113,7 +113,7 @@ curl -s 'https://lgtmkit.com/api/images?q=otter&caption=ship-it'
 <details>
 <summary><b>無料ですか。仕事やプライベートリポジトリでも使えますか。</b></summary>
 
-使えます。画像を使うのに、アカウントも回数の上限も有料プランもありません。プライベートリポジトリにも貼れます。画像は lgtmkit.com から配信され、GitHub では GitHub の画像プロキシを通して読み込まれます。
+使えます。画像を使うのに、アカウントも有料プランもいりません。回数の制限はありますが、ふだんのレビューで困らない量です。プライベートリポジトリにも貼れます。画像は lgtmkit.com から配信され、GitHub では GitHub の画像プロキシを通して読み込まれます。
 </details>
 
 <details>

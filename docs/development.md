@@ -51,9 +51,23 @@ Chrome 拡張からも使う JSON API です。公開している読み取りの
 
 各画像には `markdown`（`[![LGTM](画像)](詳細ページ)`）が付いています。
 
+### 回数の制限
+
+1 つの IP（IPv6 は /64）あたりの回数です。超えると `429` と `Retry-After`（秒）を返します。数えるのは Cloudflare の Rate Limiting binding で、拠点ごとのおおよその数です（`void.config.ts` の `ratelimits`、`src/limits.ts`）。
+
+| 対象 | 上限 |
+| --- | --- |
+| `GET /api/*`、`POST /mcp`（MCP サーバー） | 1 分 120 回 |
+| `POST /api/images`、`POST /api/uploads` | 1 分 6 回 |
+| ほかの `POST`・`DELETE`（コピーの記録、通報、審査など） | 1 分 30 回 |
+| `POST /api/images` で新しく作る枚数 | 1 人 1 時間 20 枚、全員で 1 日 80 枚 |
+| `POST /api/uploads` | 1 人 1 日 10 枚、全員で 1 日 50 枚 |
+
+ログイン（`/api/auth/*`）も同じ決まりで数えます。画像（`/i/`）は数えません（GitHub の camo がまとめて取りに来るため）。全員での上限は、Images（月 5,000 変換）と Workers AI（1 日 10,000 ニューロン）の無料枠を使い切らないためのものです。
+
 ## MCP サーバー
 
-`POST /mcp` は、AI エージェントが PR を承認するときに LGTM 画像を取るための MCP サーバーです（Streamable HTTP、状態なし、読み取り専用、ログイン不要）。本体は `src/mcp.ts`、使う人向けの説明はサイトの [/ai](https://lgtmkit.com/ai) です。
+`POST /mcp` は、AI エージェントが PR を承認するときに LGTM 画像を取るための MCP サーバーです（Streamable HTTP、状態なし、読み取り専用、ログイン不要）。本体は `src/mcp.ts`、使う人向けの説明はサイトの [/docs/mcp](https://lgtmkit.com/docs/mcp)（`/ai` からも転送）です。
 
 ```sh
 claude mcp add --transport http --scope user lgtm https://lgtmkit.com/mcp

@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://lgtmkit.com"><b>lgtmkit.com</b></a> ·
   <a href="https://lgtmkit.com/extension">Chrome extension</a> ·
-  <a href="https://lgtmkit.com/ai">MCP server</a> ·
+  <a href="https://lgtmkit.com/docs/mcp">MCP server</a> ·
   <a href="https://lgtmkit.com/docs/api">API</a> ·
   <a href="README.ja.md">日本語</a>
 </p>
@@ -78,7 +78,7 @@ claude mcp add --transport http --scope user lgtm https://lgtmkit.com/mcp
 codex mcp add lgtm --url https://lgtmkit.com/mcp
 ```
 
-Then ask: *"Review this PR and approve it with an LGTM image if it looks good."* Any client that supports Streamable HTTP works. See [lgtmkit.com/ai](https://lgtmkit.com/ai) for other clients and a one-line instruction for `CLAUDE.md` or `AGENTS.md`.
+Then ask: *"Review this PR and approve it with an LGTM image if it looks good."* Any client that supports Streamable HTTP works. See [lgtmkit.com/docs/mcp](https://lgtmkit.com/docs/mcp) for other clients and a one-line instruction for `CLAUDE.md` or `AGENTS.md`.
 
 ### 4. API and the command line
 
@@ -113,7 +113,7 @@ No photo of your own? Search Wikimedia Commons from the site and turn a freely l
 <details>
 <summary><b>Is it free? Can I use it at work or in private repositories?</b></summary>
 
-Yes. There is no account, quota or paid plan for using images. Paste them wherever you review code, including private repositories. Images load from lgtmkit.com (on GitHub, via GitHub's image proxy).
+Yes. There is no account or paid plan, and the only limits are rate limits generous enough for everyday reviews. Paste them wherever you review code, including private repositories. Images load from lgtmkit.com (on GitHub, via GitHub's image proxy).
 </details>
 
 <details>

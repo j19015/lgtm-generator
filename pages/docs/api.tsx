@@ -112,8 +112,13 @@ export default function ApiDocs() {
             <code>markdown</code> をそのまま使えば満たせます。
           </li>
           <li>
+            <strong>画像は返した URL のまま使う。</strong>
+            <code>imageUrl</code> を直接表示してください。画像や写真を保存し直して配ったり、別の場所に置き直したりしないでください。
+          </li>
+          <li>
             <strong>短い間に何度も呼ばない。</strong>
-            今は回数の上限を設けていません。一覧はなるべくキャッシュしてください。
+            1 つの IP あたり、読み取りは 1 分に 120 回までです。超えると <code>429</code> を返すので、<code>Retry-After</code> の秒数だけ待ってください。
+            一覧はなるべくキャッシュしてください。
           </li>
         </ol>
         <DocsNote>
@@ -144,7 +149,7 @@ export default function ApiDocs() {
           <DocsRow name="createdAt">作った日時（ISO 8601、UTC）</DocsRow>
         </DocsTable>
         <DocsNote>
-          <code>credit</code> の中の値（とくに <code>creatorUrl</code>）と <code>uploader.name</code> は <code>null</code> のことがあります。
+          項目を足すことはありますが、今ある項目を消したり意味を変えたりはしません。<code>credit</code> の中の値（とくに <code>creatorUrl</code>）と <code>uploader.name</code> は <code>null</code> のことがあります。
         </DocsNote>
       </DocsSection>
 
@@ -201,6 +206,7 @@ export default function ApiDocs() {
         <CodeBlock label="404 のとき" code={ERROR_BODY} />
         <DocsTable head={["ステータス", "起きるとき"]}>
           <DocsRow name="404">ID が無い、非公開になった、まだ画像が1枚も無い（おまかせ）</DocsRow>
+          <DocsRow name="429">短い間に呼びすぎた。<code>Retry-After</code> の秒数だけ待ってからもう一度どうぞ</DocsRow>
           <DocsRow name="500">サーバーの問題。本文が JSON でないこともあります。少し待ってからもう一度どうぞ</DocsRow>
         </DocsTable>
         <DocsNote>

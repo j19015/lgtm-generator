@@ -12,6 +12,11 @@ export const DOCS_NAV: { href: ComponentProps<typeof Link>["href"]; label: strin
     label: "API",
     summary: "画像の一覧・検索・おまかせの1枚を JSON で返します。キーもログインもいりません。",
   },
+  {
+    href: "/docs/mcp",
+    label: "MCP",
+    summary: "Claude Code などの AI が PR を承認するとき、LGTM 画像を添えられます。",
+  },
 ];
 
 // ページの頭。小さな見出し、題、ひとこと、要点の表
