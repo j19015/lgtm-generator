@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { copyMarkdown, toast } from "../components/clipboard";
 import { CreateSwitch } from "../components/CreateSwitch";
 import { CAPTIONS, type Caption, subline } from "../src/captions";
+import { toCommonsQuery } from "../src/filter";
 import type { PhotoResult as SearchResult } from "../src/photos";
 import type { PublicImage } from "../src/present";
 
@@ -31,7 +32,16 @@ export default function Create() {
   const [created, setCreated] = useState<PublicImage | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => inputRef.current?.focus(), []);
+  // ギャラリーで見つからなかった言葉（/create?q=cat）を引き継いで、そのまま探す。日本語は英語にして Commons に渡す
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get("q")?.trim().slice(0, 80);
+    const initial = raw ? toCommonsQuery(raw) : "";
+    if (initial) {
+      setQ(initial);
+      search(initial);
+    }
+    inputRef.current?.focus();
+  }, []);
 
   async function search(nextQuery: string, nextPage = 1) {
     if (!nextQuery.trim()) return;

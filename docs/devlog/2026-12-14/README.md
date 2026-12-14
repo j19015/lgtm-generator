@@ -41,6 +41,7 @@
 - [画面の色を自動・ライト・ダークから選べるようにする](theme.md): フッターの 3 択と拡張の設定。拡張は GitHub の画面の色に合わせる
 - [リポジトリ名を lgtmkit に変える](rename-repo.md): PR #22
 - [画像と API をキャッシュから返して、無料枠の消費を減らす](edge-cache-and-cost.md): PR #23。本番の利用量の見積もり、Cache API、`ORDER BY RANDOM()` をやめる
+- [ギャラリーを言葉と文字で探せるようにし、開発者向けのページを作る](search-and-api-docs.md): 日本語でも探せる検索、事例を調べて作った `/docs` と `/llms.txt`（PR #21）
 
 ## この日に決まった方針
 

@@ -21,6 +21,7 @@ export default function About() {
       </ol>
       <p>
         GitHub のコメント欄から直接貼りたいときは、<Link href="/extension">Chrome 拡張</Link>が便利です。
+        自分の道具から使うなら <Link href="/docs/api">API</Link> もあります。
       </p>
       <p>
         コピーされる Markdown は <code>[![LGTM](画像)](詳細ページ)</code> の形です。画像を押した人は、元の写真のクレジットを確かめられます。
