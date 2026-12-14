@@ -15,7 +15,22 @@ function adminGithubIds(): string[] {
 
 // 管理者は void.config.ts の ADMIN_GITHUB_IDS（GitHub の数字のユーザー ID）で決める。
 // 表示名やメールは本人が変えられるので使わない
-export async function isAdminUser(userId: string): Promise<boolean> {
+// ページを移るたびに D1 へ聞きに行くと、1 回ごとに往復の時間（本番で 70〜100ms）がかかる。
+// 答えは Worker の中（isolate ごと）に少しのあいだ覚えておく。管理者かどうかは GitHub の ID で決まり、まず変わらない
+const ADMIN_TTL_MS = 10 * 60 * 1000;
+const adminCache = new Map<string, { value: boolean; until: number }>();
+
+// 書き込み（審査の操作）では fresh を付けて、覚えた値を使わずに確かめる
+export async function isAdminUser(userId: string, opts?: { fresh?: boolean }): Promise<boolean> {
+  const hit = opts?.fresh ? undefined : adminCache.get(userId);
+  if (hit && hit.until > Date.now()) return hit.value;
+  const value = await lookupAdmin(userId);
+  if (adminCache.size > 1000) adminCache.clear();
+  adminCache.set(userId, { value, until: Date.now() + ADMIN_TTL_MS });
+  return value;
+}
+
+async function lookupAdmin(userId: string): Promise<boolean> {
   const ids = adminGithubIds();
   if (ids.length === 0) return false;
   const acc = await db
@@ -32,8 +47,23 @@ export async function getViewer(): Promise<Viewer | null> {
   return { id: user.id, name: user.name, image: user.image ?? null, isAdmin: await isAdminUser(user.id) };
 }
 
-// 審査を待っている件数（images_status_created の索引で、該当する行だけを読む）
+// 審査を待っている件数（images_status_created の索引で、該当する行だけを読む）。
+// ナビの数字なので、30 秒は覚えた値を使う。審査で件数が変わったら forgetReviewCount() で捨てる
+const REVIEW_TTL_MS = 30 * 1000;
+let reviewCache: { value: number; until: number } | null = null;
+
+export function forgetReviewCount(): void {
+  reviewCache = null;
+}
+
 export async function countReviews(): Promise<number> {
+  if (reviewCache && reviewCache.until > Date.now()) return reviewCache.value;
+  const value = await queryReviewCount();
+  reviewCache = { value, until: Date.now() + REVIEW_TTL_MS };
+  return value;
+}
+
+async function queryReviewCount(): Promise<number> {
   const [{ n }] = await db
     .select({ n: count() })
     .from(images)

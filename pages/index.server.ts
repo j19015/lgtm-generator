@@ -19,21 +19,24 @@ export const loader = defineHandler(async (c) => {
   const seed = sort === "random" ? parseSeed(c.req.query("seed")) : null;
   const filter = parseFilter(c.req.query("q"), c.req.query("caption"));
   const where = whereFor(filter);
-  const rows = await db
-    .select()
-    .from(images)
-    .where(where)
-    .orderBy(...orderFor(sort, seed ?? 1))
-    .limit(PAGE_SIZE + 1);
-  // 絞り込んだときだけ件数を出す（「12枚」）。絞り込まないときは数えない
-  const total = isFiltered(filter) ? ((await db.select({ n: count() }).from(images).where(where).get())?.n ?? 0) : null;
-  const origin = originOf(c.req.url);
   // 最近コピーした画像（Cookie の ID）。サーバーで描いておけば、開いた後に一覧が差し込まれて画面が動くことがない。
   // 主キーで引くので、読む行は ID の数（12 行）まで。消えた・非公開の画像は出さない
   const recentIds = recentIdsFromCookie(c.req.header("Cookie"));
-  const recentRows = recentIds.length
-    ? await db.select().from(images).where(and(inArray(images.id, recentIds), eq(images.status, "published")))
-    : [];
+  // 3 つの読み取りは互いに関係しないので同時に投げる（D1 への往復は 1 回ずつ数十 ms かかる）
+  const [rows, total, recentRows] = await Promise.all([
+    db
+      .select()
+      .from(images)
+      .where(where)
+      .orderBy(...orderFor(sort, seed ?? 1))
+      .limit(PAGE_SIZE + 1),
+    // 絞り込んだときだけ件数を出す（「12枚」）。絞り込まないときは数えない
+    isFiltered(filter) ? db.select({ n: count() }).from(images).where(where).get().then((r) => r?.n ?? 0) : Promise.resolve(null),
+    recentIds.length
+      ? db.select().from(images).where(and(inArray(images.id, recentIds), eq(images.status, "published")))
+      : Promise.resolve([]),
+  ]);
+  const origin = originOf(c.req.url);
   const recentById = new Map(recentRows.map((r) => [r.id, r]));
   const recent = recentIds.flatMap((id) => {
     const r = recentById.get(id);
