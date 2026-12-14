@@ -375,11 +375,11 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
           )}
           {filter.q ? (
             <Link href={`/create?q=${encodeURIComponent(filter.q)}`} className="btn btn--ink">
-              「{filter.q}」の写真から作る
+              ネットで「{filter.q}」の写真を探して作る
             </Link>
           ) : (
             <Link href="/create" className="btn btn--ink">
-              写真から作る
+              ネットの写真から作る
             </Link>
           )}
         </div>

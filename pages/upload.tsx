@@ -26,7 +26,7 @@ export default function Upload() {
 function SignInFirst() {
   return (
     <div className="gate">
-      <h1 className="page-title">画像を投稿する</h1>
+      <h1 className="page-title">手元の写真を投稿する</h1>
       <p className="lede">
         自分で撮った写真や描いた絵から LGTM 画像を作り、ギャラリーに投稿できます。投稿には GitHub のログインが必要です。
       </p>
@@ -150,7 +150,7 @@ function UploadForm() {
     <form className="studio" onSubmit={onSubmit}>
       <section className="studio__browse" aria-labelledby="upload-title">
         <h1 id="upload-title" className="page-title">
-          画像を投稿する
+          手元の写真を投稿する
         </h1>
         <p className="lede">
           自分で撮った写真や、自分に権利のある画像だけを投稿できます。800×500 に切り抜いて文字を載せ、確認のあとで公開します。

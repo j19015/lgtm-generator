@@ -114,10 +114,10 @@ export default function Create() {
     <div className="studio">
       <section className="studio__browse" aria-labelledby="browse-title">
         <h1 id="browse-title" className="page-title">
-          写真から作る
+          ネットの写真から作る
         </h1>
         <p className="lede">
-          Wikimedia Commons から、CC0・CC BY・パブリックドメインの写真だけを探せます。英語のキーワードのほうがたくさん見つかります。
+          誰でも使ってよい写真（Wikimedia Commons の CC0・CC BY・パブリックドメイン）だけを探せます。英語のキーワードのほうがたくさん見つかります。
         </p>
 
         <form className="search" onSubmit={onSubmit} role="search">

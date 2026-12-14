@@ -13,7 +13,7 @@ export default function About() {
         </li>
         <li>GitHub のプルリクエストのコメント欄（Approve のコメントでも）に貼り付けます。</li>
         <li>
-          好みの画像がなければ、<Link href="/create">写真から作る</Link>で CC ライセンスの写真を探して作れます。
+          好みの画像がなければ、<Link href="/create">ネットの写真から作る</Link>で、誰でも使ってよい写真（CC0・CC BY・パブリックドメイン）を探して作れます。
         </li>
         <li>
           自分で撮った写真は、GitHub でログインして<Link href="/upload">投稿</Link>できます。確認のあとでギャラリーに公開されます。
