@@ -69,3 +69,5 @@ jobs:
           echo "$res" | jq '{id: .image.id, markdown: .image.markdown, credit: .image.credit, existed}'
           url=$(echo "$res" | jq -er '.image.imageUrl')
           curl -sf -o /tmp/lgtm.webp -w "image: %{http_code} %{content_type} %{size_download} bytes\n" "$url"
+          # 仕上がりを後から目で見られるよう、画像をログに残す（1枚 50KB 前後）
+          echo "LGTM_IMAGE_BASE64:$(base64 -w0 /tmp/lgtm.webp)"
