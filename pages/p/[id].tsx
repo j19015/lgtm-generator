@@ -2,6 +2,7 @@ import { Link } from "@void/react";
 import { useState } from "react";
 import { copyText, countCopy, toast } from "../../components/clipboard";
 import { rememberCopy } from "../../components/recent";
+import { ImageCard } from "../../components/ImageCard";
 import type { Props } from "./[id].server";
 
 const REASONS = [
@@ -11,7 +12,7 @@ const REASONS = [
   "その他",
 ];
 
-export default function Detail({ image }: Props) {
+export default function Detail({ image, others }: Props) {
   const [reported, setReported] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [reason, setReason] = useState(REASONS[0]);
@@ -49,6 +50,7 @@ export default function Detail({ image }: Props) {
 
   const c = image.credit;
   return (
+    <>
     <article className="detail">
       <div className="detail__media">
         <img src={image.imageUrl} width={image.width} height={image.height} alt={image.caption} />
@@ -56,7 +58,7 @@ export default function Detail({ image }: Props) {
 
       <div className="detail__side">
         <p className="eyebrow">
-          <Link href="/">ギャラリー</Link> / {image.id}
+          <Link href="/">ギャラリー</Link>
         </p>
         <h1 className="page-title">{image.caption}</h1>
 
@@ -136,5 +138,24 @@ export default function Detail({ image }: Props) {
         )}
       </div>
     </article>
+
+    {others.length > 0 && (
+      <section className="others" aria-labelledby="others-title">
+        <div className="others__head">
+          <h2 id="others-title" className="section-title">
+            ほかの画像
+          </h2>
+          <Link href="/" className="linkish">
+            ギャラリーをすべて見る
+          </Link>
+        </div>
+        <div className="grid">
+          {others.map((img) => (
+            <ImageCard key={img.id} image={img} />
+          ))}
+        </div>
+      </section>
+    )}
+    </>
   );
 }

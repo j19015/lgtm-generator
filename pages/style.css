@@ -1749,3 +1749,90 @@ button {
   background: var(--ink);
   color: var(--paper);
 }
+
+/* ---- つくる: 写真から作るか、自分の画像を投稿するかの切り替え ---- */
+
+.switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 560px;
+  margin: 32px 0 8px;
+}
+
+.switch__item {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  text-decoration: none;
+  color: var(--ink-soft);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.switch__item:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.switch__item[aria-current="page"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.switch__label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.switch__hint {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+@media (max-width: 560px) {
+  .switch {
+    margin-top: 20px;
+  }
+
+  .switch__item {
+    padding: 10px 12px;
+  }
+
+  .switch__label {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .switch__hint {
+    display: none;
+  }
+}
+
+/* ---- 詳細: ほかの画像 ---- */
+
+.others {
+  margin-top: 64px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+
+.others__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.others__head .section-title {
+  margin: 0;
+}
+
+/* 切り替えの直後は、見出しまでの余白を詰める */
+.switch + .gate,
+.switch + .studio {
+  padding-top: 24px;
+}

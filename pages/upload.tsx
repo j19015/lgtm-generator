@@ -2,6 +2,7 @@ import { Link, useShared } from "@void/react";
 import { type ChangeEvent, type DragEvent, type FormEvent, useEffect, useRef, useState } from "react";
 import { signInWithGitHub } from "../components/auth";
 import { toast } from "../components/clipboard";
+import { CreateSwitch } from "../components/CreateSwitch";
 import { CAPTIONS, type Caption, subline } from "../src/captions";
 import { TERMS_VERSION } from "../src/terms";
 
@@ -10,8 +11,12 @@ const TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 export default function Upload() {
   const { viewer } = useShared();
-  if (!viewer) return <SignInFirst />;
-  return <UploadForm />;
+  return (
+    <>
+      <CreateSwitch current="upload" />
+      {viewer ? <UploadForm /> : <SignInFirst />}
+    </>
+  );
 }
 
 function SignInFirst() {

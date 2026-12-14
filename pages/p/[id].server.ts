@@ -2,7 +2,8 @@ import { images } from "@schema";
 import { HTTPException } from "hono/http-exception";
 import { defineHandler, defineHead } from "void";
 import type { InferProps } from "void";
-import { and, db, eq } from "void/db";
+import { and, db, eq, ne } from "void/db";
+import { orderFor } from "../../src/order";
 import { isImageId } from "../../src/ids";
 import { originOf, present } from "../../src/present";
 import { SITE_NAME, jsonLd, siteUrl } from "../../src/site";
@@ -14,8 +15,23 @@ export const loader = defineHandler(async (c) => {
   if (!isImageId(id)) throw new HTTPException(404, { message: "見つかりません" });
   const row = await db.select().from(images).where(and(eq(images.id, id), eq(images.status, "published"))).get();
   if (!row) throw new HTTPException(404, { message: "見つかりません" });
-  return { image: present(row, originOf(c.req.url)) };
+  const origin = originOf(c.req.url);
+  // 続けて選べるよう、ほかの画像を6枚。並びは画像ごとに決まった順（シャッフルと同じ仕組み）にして、開くたびに変わらないようにする
+  const others = await db
+    .select()
+    .from(images)
+    .where(and(eq(images.status, "published"), ne(images.id, id)))
+    .orderBy(...orderFor("random", seedOf(id)))
+    .limit(6);
+  return { image: present(row, origin), others: others.map((r) => present(r, origin)) };
 });
+
+// 画像 ID から 1〜2^31-2 の種を作る
+function seedOf(id: string): number {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 2147483646;
+  return h + 1;
+}
 
 export const head = defineHead<Props>((c, { image }) => {
   const base = siteUrl(new URL(c.req.url).origin);

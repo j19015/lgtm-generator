@@ -1,6 +1,7 @@
 import { Link } from "@void/react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { copyMarkdown, toast } from "../components/clipboard";
+import { CreateSwitch } from "../components/CreateSwitch";
 import { CAPTIONS, type Caption, subline } from "../src/captions";
 import type { PhotoResult as SearchResult } from "../src/photos";
 import type { PublicImage } from "../src/present";
@@ -82,6 +83,8 @@ export default function Create() {
   const sub = subline(caption);
 
   return (
+    <>
+      <CreateSwitch current="commons" />
     <div className="studio">
       <section className="studio__browse" aria-labelledby="browse-title">
         <h1 id="browse-title" className="page-title">
@@ -220,5 +223,6 @@ export default function Create() {
         </div>
       </aside>
     </div>
+    </>
   );
 }
