@@ -1,7 +1,13 @@
 import { defineHead } from "void";
 
+const description = "自分で撮った写真や描いた絵から LGTM 画像を作り、みんなが使えるギャラリーに投稿できます。GitHub でログインして使います。";
+
 export const head = defineHead(() => ({
   title: "画像を投稿する",
   titleTemplate: "%s — lgtm",
-  meta: [{ name: "description", content: "自分で撮った写真や描いた絵から LGTM 画像を作り、みんなが使えるギャラリーに投稿できます。" }],
+  meta: [
+    { name: "description", content: description },
+    { property: "og:title", content: "画像を投稿する — lgtm" },
+    { property: "og:description", content: description },
+  ],
 }));

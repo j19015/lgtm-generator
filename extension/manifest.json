@@ -4,7 +4,7 @@
   "short_name": "LGTM",
   "version": "0.1.0",
   "description": "GitHub のコメント欄や右クリックから、LGTM 画像の Markdown をすぐに貼れます。",
-  "homepage_url": "https://lgtm-generator.koki-weben-main.workers.dev/extension",
+  "homepage_url": "https://lgtmkit.com/extension",
   "minimum_chrome_version": "127",
   "icons": {
     "16": "icons/16.png",
@@ -25,7 +25,7 @@
     "type": "module"
   },
   "permissions": ["contextMenus", "storage", "activeTab", "scripting"],
-  "host_permissions": ["https://lgtm-generator.koki-weben-main.workers.dev/*"],
+  "host_permissions": ["https://lgtmkit.com/*"],
   "content_scripts": [
     {
       "matches": ["https://github.com/*"],
@@ -33,7 +33,7 @@
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://lgtm-generator.koki-weben-main.workers.dev/*"],
+      "matches": ["https://lgtmkit.com/*"],
       "js": ["content/site.js"],
       "run_at": "document_start"
     }

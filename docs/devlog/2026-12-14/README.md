@@ -29,6 +29,7 @@
 - [秘密の値は Koki さんが貼る](secrets-workflow.md): Cloudflare トークン、OAuth App、Actions secrets の準備の分担
 - [画像を増やし、ログインと投稿を足す](login-and-upload.md): PR #4・#5
 - [シャッフルと既存サイトの調査](shuffle-and-research.md): PR #6（別スレッドが記録）
+- [検索と SNS の土台、独自ドメイン、収益化の調べもの](seo-and-monetization.md): PR #10。lgtmkit.com を取得
 
 ## この日に決まった方針
 

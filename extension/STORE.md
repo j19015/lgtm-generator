@@ -7,9 +7,9 @@
 - 名前: LGTM — レビューに貼る画像
 - カテゴリ: デベロッパー ツール
 - 言語: 日本語（英語はステップ4で足す）
-- ホームページ: https://lgtm-generator.koki-weben-main.workers.dev/extension
+- ホームページ: https://lgtmkit.com/extension
 - サポート: https://github.com/j19015/lgtm-generator/issues
-- プライバシー ポリシー: https://lgtm-generator.koki-weben-main.workers.dev/extension#privacy
+- プライバシー ポリシー: https://lgtmkit.com/extension#privacy
 
 ## 概要（132 文字まで）
 
@@ -40,7 +40,7 @@ GitHub のコメント欄のボタン、右クリック、ショートカット�
 | storage | お気に入り・最近使った画像・設定を保存するため |
 | activeTab | 右クリックかショートカットを押したときだけ、そのタブの入力欄に Markdown を入れるため |
 | scripting | activeTab で許されたタブに、Markdown を入れる処理を一度だけ実行するため |
-| ホスト権限（lgtm-generator.koki-weben-main.workers.dev） | 画像の一覧を読み、使った回数を数えるため |
+| ホスト権限（lgtmkit.com） | 画像の一覧を読み、使った回数を数えるため |
 | content script（github.com） | コメント欄にボタンを出し、選んだ画像の Markdown を入れるため |
 
 リモートのコードは実行しない（読み込むのは JSON と画像だけ）。
