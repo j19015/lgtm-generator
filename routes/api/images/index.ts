@@ -56,7 +56,7 @@ export const POST = defineHandler(async (c) => {
     return c.json({ image: present(row!, originOf(c.req.url)), existed: created.existed }, created.existed ? 200 : 201);
   } catch (err) {
     if (err instanceof GenerateError) return c.json({ error: err.message }, err.status as 400);
-    console.error("[lgtm] create failed", err);
+    console.error("[lgtm] create failed", err instanceof Error ? err.message : err);
     return c.json({ error: "画像を作れませんでした。別の写真で試してください" }, 500);
   }
 });

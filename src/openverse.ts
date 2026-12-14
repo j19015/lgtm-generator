@@ -67,7 +67,7 @@ export async function searchOpenverse(q: string, page = 1): Promise<{ results: S
     size: "medium,large",
   });
   const res = await ovFetch(`/images/?${params}`);
-  if (!res.ok) throw new Error(`Openverse search failed: ${res.status}`);
+  if (!res.ok) throw new Error(`Openverse search failed: ${res.status} ${(await res.text()).slice(0, 300)}`);
   const data = (await res.json()) as { results: OpenverseImage[]; page_count: number };
   const results = data.results
     .filter((r) => isAllowedLicense(r.license) && !r.mature)
@@ -89,7 +89,7 @@ export async function getOpenverseImage(id: string): Promise<OpenverseImage | nu
   if (!isOpenverseId(id)) return null;
   const res = await ovFetch(`/images/${id}/`);
   if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`Openverse detail failed: ${res.status}`);
+  if (!res.ok) throw new Error(`Openverse detail failed: ${res.status} ${(await res.text()).slice(0, 300)}`);
   return (await res.json()) as OpenverseImage;
 }
 

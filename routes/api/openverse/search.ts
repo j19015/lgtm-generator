@@ -11,7 +11,7 @@ export const GET = defineHandler(async (c) => {
     c.header("Cache-Control", "public, max-age=600");
     return result;
   } catch (err) {
-    console.error("[openverse] search failed", err);
+    console.error("[openverse] search failed", err instanceof Error ? err.message : err);
     return c.json({ error: "検索できませんでした。少し待ってからもう一度どうぞ" }, 502);
   }
 });

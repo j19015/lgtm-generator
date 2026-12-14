@@ -40,7 +40,10 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           # workers.dev の確認用 URL を組み立てるのに使う（秘密ではない）
           CLOUDFLARE_WORKERS_SUBDOMAIN: koki-weben-main
-        run: npx void deploy --platform cloudflare
+        run: |
+          npx void deploy --platform cloudflare
+          # 初回の確認用: リソースの記録をログに出す（秘密の値は含まない）
+          cat void.lock.json || true
 
       # void deploy が void.lock.json（リソース ID とマイグレーションの記録）を書き換えたら、
       # 差分を成果物に残す。リポジトリにコミットして次のデプロイに引き継ぐ
