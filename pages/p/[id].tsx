@@ -1,4 +1,4 @@
-import { Link } from "@void/react";
+import { Link, useRouter } from "@void/react";
 import { useEffect, useRef, useState } from "react";
 import { copyText, countCopy, toast } from "../../components/clipboard";
 import { CopyStamp } from "../../components/CopyStamp";
@@ -15,6 +15,7 @@ const REASONS = [
 ];
 
 export default function Detail({ image, others }: Props) {
+  const router = useRouter();
   const [reported, setReported] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [reason, setReason] = useState(REASONS[0]);
@@ -61,6 +62,8 @@ export default function Detail({ image, others }: Props) {
     });
     if (res.ok) {
       setReported(true);
+      // 報告が重なると画像が隠れる。先読みしておいた一覧を捨てて、隠れた画像を出さない
+      router.flushAll();
       setReporting(false);
       toast("報告を受け付けました。ありがとうございます");
     } else {

@@ -27,6 +27,7 @@ const SAMPLE_IMAGE = `{
   "id": "s7hrFK5XLP",
   "caption": "LGTM",
   "imageUrl": "${ORIGIN}/i/s7hrFK5XLP.webp",
+  "thumbUrl": "${ORIGIN}/i/s7hrFK5XLP.thumb.webp",
   "pageUrl": "${ORIGIN}/p/s7hrFK5XLP",
   "width": 800,
   "height": 500,
@@ -132,7 +133,8 @@ export default function ApiDocs() {
         <DocsTable head={["フィールド", "内容"]}>
           <DocsRow name="id">10 文字の ID</DocsRow>
           <DocsRow name="caption">焼き込んだ文字。{joined(CAPTIONS)} のどれか</DocsRow>
-          <DocsRow name="imageUrl">画像（WebP）の URL</DocsRow>
+          <DocsRow name="imageUrl">画像（WebP、800×500）の URL</DocsRow>
+          <DocsRow name="thumbUrl">一覧に並べる用の小さな画像（WebP、400×250）の URL。PR に貼るのは imageUrl です</DocsRow>
           <DocsRow name="width">幅（px）</DocsRow>
           <DocsRow name="height">高さ（px）</DocsRow>
           <DocsRow name="pageUrl">詳細ページの URL。写真のクレジットがあります</DocsRow>

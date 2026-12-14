@@ -1,4 +1,4 @@
-import { Link, useShared } from "@void/react";
+import { Link, useRouter, useShared } from "@void/react";
 import { useState } from "react";
 import { signOut } from "../components/auth";
 import { copyMarkdown, toast } from "../components/clipboard";
@@ -8,12 +8,15 @@ import type { Props } from "./me.server";
 export default function Me({ images }: Props) {
   const { viewer } = useShared();
   const [list, setList] = useState(images);
+  const router = useRouter();
 
   async function remove(id: string) {
     if (!window.confirm("この画像を消しますか？ 元に戻せません。")) return;
     const res = await fetch(`/api/uploads/${id}`, { method: "DELETE" });
     if (res.ok) {
       setList((l) => l.filter((i) => i.id !== id));
+      // 先読みしておいたページ（一覧・自分の投稿など）を捨てる。古い一覧を見せないため
+      router.flushAll();
       toast("消しました");
     } else {
       toast("消せませんでした", "error");

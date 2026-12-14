@@ -5,11 +5,11 @@ import { images, reports } from "@schema";
 import { defineHandler } from "void";
 import { requireAuth } from "void/auth";
 import { and, db, eq, ne } from "void/db";
-import { storage } from "void/storage";
 import { forgetImage } from "../../../src/edge-cache";
 import { isImageId } from "../../../src/ids";
 import { originOf } from "../../../src/present";
 import { siteUrl } from "../../../src/site";
+import { deleteImageFiles } from "../../../src/thumbs";
 
 export const DELETE = defineHandler(async (c) => {
   const user = requireAuth(c);
@@ -21,7 +21,7 @@ export const DELETE = defineHandler(async (c) => {
     .where(and(eq(images.id, id), eq(images.uploaderId, user.id), ne(images.status, "deleted")))
     .get();
   if (!row) return c.json({ error: "見つかりません" }, 404);
-  if (row.r2Key) await storage.delete(row.r2Key);
+  await deleteImageFiles(row.r2Key);
   await db.delete(reports).where(eq(reports.imageId, id));
   await db.update(images).set({ status: "deleted", r2Key: "", reportCount: 0 }).where(eq(images.id, id));
   // このデータセンターのキャッシュからも消す（ほかは最長1日で消える）

@@ -5,11 +5,11 @@ import { HTTPException } from "hono/http-exception";
 import { defineHandler } from "void";
 import { requireAuth } from "void/auth";
 import { db, eq } from "void/db";
-import { storage } from "void/storage";
 import { forgetImage } from "../../../../src/edge-cache";
 import { isImageId } from "../../../../src/ids";
 import { originOf } from "../../../../src/present";
 import { siteUrl } from "../../../../src/site";
+import { deleteImageFiles } from "../../../../src/thumbs";
 import { isAdminUser } from "../../../../src/viewer";
 
 const ACTIONS = ["approve", "reject", "hide", "restore", "delete"] as const;
@@ -32,7 +32,7 @@ export const POST = defineHandler(async (c) => {
 
   if (action === "reject" || action === "delete") {
     // 断った画像や消した画像は R2 から消す。行は「rejected」で残し、同じ投稿の繰り返しを追えるようにする
-    if (row.r2Key) await storage.delete(row.r2Key);
+    await deleteImageFiles(row.r2Key);
     await db.update(images).set({ status: "rejected", reviewedAt: now }).where(eq(images.id, id));
   } else if (action === "approve") {
     await db.update(images).set({ status: "published", reviewedAt: now }).where(eq(images.id, id));

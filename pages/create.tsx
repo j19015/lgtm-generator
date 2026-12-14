@@ -1,4 +1,4 @@
-import { Link } from "@void/react";
+import { Link, useRouter } from "@void/react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { copyMarkdown, toast } from "../components/clipboard";
 import { CreateSwitch } from "../components/CreateSwitch";
@@ -20,6 +20,7 @@ const SUGGESTIONS: { label: string; q: string }[] = [
 ];
 
 export default function Create() {
+  const router = useRouter();
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -82,6 +83,8 @@ export default function Create() {
       const data = (await res.json()) as { image?: PublicImage; existed?: boolean; error?: string };
       if (!res.ok || !data.image) throw new Error(data.error);
       setCreated(data.image);
+      // 先読みしておいたページ（一覧・自分の投稿など）を捨てる。古い一覧を見せないため
+      router.flushAll();
       if (data.existed) toast("同じ組み合わせの画像がすでにあったので、それを使います");
     } catch (err) {
       toast(err instanceof Error && err.message ? err.message : "作れませんでした", "error");
