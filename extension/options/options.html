@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>LGTM の設定</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <section>
+      <h2>GitHub</h2>
+      <label class="row">
+        <input type="checkbox" id="githubButton" />
+        <span>
+          <strong>コメント欄にボタンを出す</strong>
+          <small>カーソルがあるときだけ、右下に「LGTM」のボタンが出ます。</small>
+        </span>
+      </label>
+    </section>
+
+    <section>
+      <h2>ショートカット</h2>
+      <dl class="keys" id="keys"></dl>
+      <button type="button" class="link" id="shortcuts">キーを変える</button>
+    </section>
+
+    <section>
+      <h2>お気に入りと最近使ったもの</h2>
+      <p class="note">このブラウザの中だけに保存しています。お気に入りは、同じ Google アカウントでログインした Chrome にも同期されます。</p>
+      <p class="note" id="counts"></p>
+      <button type="button" class="link danger" id="clear">最近使ったものを消す</button>
+    </section>
+
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

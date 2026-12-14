@@ -28,6 +28,8 @@ export function present(r: Row, origin: string) {
             licenseUrl: r.licenseUrl,
           }
         : null,
+    // 投稿された画像なら、投稿した人の表示名
+    uploader: r.source === "upload" ? { name: r.uploaderName } : null,
     copyCount: r.copyCount,
     createdAt: r.createdAt,
   };
@@ -36,3 +38,10 @@ export function present(r: Row, origin: string) {
 export function originOf(url: string): string {
   return new URL(url).origin;
 }
+
+// 投稿者本人と管理者向け。審査の状態も出す
+export function presentOwn(r: Row, origin: string) {
+  return { ...present(r, origin), status: r.status as ImageStatus, reportCount: r.reportCount };
+}
+
+export type ImageStatus = "pending" | "published" | "hidden" | "rejected";

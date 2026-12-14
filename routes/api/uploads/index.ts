@@ -1,0 +1,72 @@
+// GET  /api/uploads  自分の投稿（審査中のものも含む）
+// POST /api/uploads  画像を投稿する（multipart: file, caption, agree）。審査のあとで公開される
+import { images } from "@schema";
+import { defineHandler } from "void";
+import { requireAuth } from "void/auth";
+import { and, count, db, desc, eq, gt } from "void/db";
+import { isCaption } from "../../../src/captions";
+import { createFromUpload, GenerateError } from "../../../src/lgtm";
+import { originOf, presentOwn } from "../../../src/present";
+import { TERMS_VERSION } from "../../../src/terms";
+
+// 1人あたり 24 時間に投稿できる枚数と、審査待ちにためておける枚数
+const UPLOADS_PER_DAY = 10;
+const MAX_PENDING = 20;
+
+export const GET = defineHandler(async (c) => {
+  const user = requireAuth(c);
+  const rows = await db
+    .select()
+    .from(images)
+    .where(eq(images.uploaderId, user.id))
+    .orderBy(desc(images.createdAt))
+    .limit(200);
+  const origin = originOf(c.req.url);
+  c.header("Cache-Control", "no-store");
+  return { images: rows.map((r) => presentOwn(r, origin)) };
+});
+
+export const POST = defineHandler(async (c) => {
+  const user = requireAuth(c);
+  const form = await c.req.formData().catch(() => null);
+  if (!form) return c.json({ error: "送信できませんでした" }, 400);
+  const file = form.get("file");
+  const caption = form.get("caption");
+  if (!(file instanceof File)) return c.json({ error: "画像を選んでください" }, 400);
+  if (!isCaption(caption)) return c.json({ error: "文字を選んでください" }, 400);
+  if (form.get("agree") !== TERMS_VERSION) return c.json({ error: "利用規約への同意が必要です" }, 400);
+
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const [{ n: recent }] = await db
+    .select({ n: count() })
+    .from(images)
+    .where(and(eq(images.uploaderId, user.id), gt(images.createdAt, since)));
+  if (recent >= UPLOADS_PER_DAY) {
+    return c.json({ error: `投稿は 1 日 ${UPLOADS_PER_DAY} 枚までです。明日また投稿してください` }, 429);
+  }
+  const [{ n: pending }] = await db
+    .select({ n: count() })
+    .from(images)
+    .where(and(eq(images.uploaderId, user.id), eq(images.status, "pending")));
+  if (pending >= MAX_PENDING) {
+    return c.json({ error: "審査待ちの画像が多いため、審査が進むまでお待ちください" }, 429);
+  }
+
+  try {
+    const { id } = await createFromUpload({
+      file,
+      caption,
+      uploaderId: user.id,
+      uploaderName: user.name,
+      termsVersion: TERMS_VERSION,
+      origin: originOf(c.req.url),
+    });
+    const row = await db.select().from(images).where(eq(images.id, id)).get();
+    return c.json({ image: presentOwn(row!, originOf(c.req.url)) }, 201);
+  } catch (err) {
+    if (err instanceof GenerateError) return c.json({ error: err.message }, err.status as 400);
+    console.error("[upload] failed", err instanceof Error ? err.message : err);
+    return c.json({ error: "画像を作れませんでした。別の画像で試してください" }, 500);
+  }
+});
+

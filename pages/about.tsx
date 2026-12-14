@@ -3,7 +3,7 @@ import { Link } from "@void/react";
 export default function About() {
   return (
     <article className="prose">
-      <h1 className="page-title">使い方と規約</h1>
+      <h1 className="page-title">使い方</h1>
 
       <h2>使い方</h2>
       <ol>
@@ -14,7 +14,13 @@ export default function About() {
         <li>
           好みの画像がなければ、<Link href="/create">写真から作る</Link>で CC ライセンスの写真を探して作れます。
         </li>
+        <li>
+          自分で撮った写真は、GitHub でログインして<Link href="/upload">投稿</Link>できます。確認のあとでギャラリーに公開されます。
+        </li>
       </ol>
+      <p>
+        GitHub のコメント欄から直接貼りたいときは、<Link href="/extension">Chrome 拡張</Link>が便利です。
+      </p>
       <p>
         コピーされる Markdown は <code>[![LGTM](画像)](詳細ページ)</code> の形です。画像を押した人は、元の写真のクレジットを確かめられます。
       </p>
@@ -27,7 +33,7 @@ export default function About() {
         </li>
         <li>CC BY の写真は、詳細ページに作品名・作者・ライセンスと、加えた変更を表示しています。</li>
         <li>肖像権や商標の注意書きが付いた作品は使いません。</li>
-        <li>毎日いくつかの写真を自動で選び、ギャラリーに加えています。</li>
+        <li>Commons の審査を通った写真（Quality images）から、自動でギャラリーに加えています。</li>
       </ul>
 
       <h2>お願いと禁止事項</h2>
@@ -40,9 +46,8 @@ export default function About() {
         <li>写真の作者の方で掲載の取り下げを希望される場合も、同じく報告からご連絡ください。</li>
       </ul>
 
-      <h2>記録するもの</h2>
       <p>
-        連続作成の制限と報告の重複を数えるために、IP アドレスをソルト付きでハッシュにした値だけを保存します。IP アドレスそのものや、アカウント情報は保存しません。
+        投稿のルールや、記録するものについては<Link href="/terms">利用規約</Link>にまとめています。
       </p>
     </article>
   );

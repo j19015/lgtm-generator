@@ -1,0 +1,72 @@
+name: Chrome extension
+
+# extension/ を ZIP にして GitHub Releases に置く（サイトの /extension からダウンロードされる）。
+# manifest.json の version を上げて main に入れると、extension-v<version> のリリースができる。
+# 同じ ZIP をそのまま Chrome ウェブストアに上げられる。
+on:
+  pull_request:
+    paths: ["extension/**", ".github/workflows/extension.yml"]
+  push:
+    branches: [main]
+    paths: ["extension/**", ".github/workflows/extension.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check manifest
+        id: manifest
+        run: |
+          version=$(jq -er .version extension/manifest.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # lib/config.js の接続先と manifest の権限がずれていないか
+          origin=$(sed -nE 's/^export const ORIGIN = "([^"]+)";/\1/p' extension/lib/config.js)
+          jq -e --arg o "$origin/*" '.host_permissions | index($o)' extension/manifest.json > /dev/null
+          for f in $(jq -r '.. | strings | select(test("\\.(js|html|png)$"))' extension/manifest.json); do
+            test -f "extension/$f" || { echo "::error::manifest にある $f がありません"; exit 1; }
+          done
+
+      - name: Zip
+        run: cd extension && zip -r -X ../lgtm-extension.zip . -x 'README.md' -x 'STORE.md' -x '*.DS_Store'
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lgtm-extension
+          path: lgtm-extension.zip
+
+  release:
+    needs: package
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lgtm-extension
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -er .version extension/manifest.json)
+          tag="extension-v$version"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "$tag は作成済み。version を上げると新しいリリースになる"
+            exit 0
+          fi
+          gh release create "$tag" lgtm-extension.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Chrome 拡張 v$version" \
+            --notes "lgtm-extension.zip を展開し、chrome://extensions の「パッケージ化されていない拡張機能を読み込む」で読み込みます。手順: https://lgtm-generator.koki-weben-main.workers.dev/extension"

@@ -1,10 +1,11 @@
-// LGTM 画像を作って R2 と D1 に保存する。Web の「つくる」と、毎日の cron の両方から呼ぶ。
+// LGTM 画像を作って R2 と D1 に保存する。Web の「つくる」「投稿」と、cron から呼ぶ。
 import { env as workerEnv } from "cloudflare:workers";
 import { images } from "@schema";
 import { and, db, eq } from "void/db";
 import { storage } from "void/storage";
 import { type Caption, subline } from "./captions";
 import { newId } from "./ids";
+import { type Moderation, moderateImage } from "./moderation";
 import { getPhoto } from "./photos";
 
 // Images binding（void.config.ts の cloudflare.images）。cron からも使うので Worker の env から取る
@@ -27,6 +28,96 @@ export class GenerateError extends Error {
 }
 
 type Created = { id: string; existed: boolean };
+
+// 投稿できる画像。元の画像は保存せず、800x500 の WebP に作り直したものだけを残す
+// （WebP への変換で EXIF の位置情報なども落ちる）
+export const UPLOAD_MAX_BYTES = 8 * 1024 * 1024;
+const UPLOAD_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const UPLOAD_MIN_W = 400;
+const UPLOAD_MIN_H = 250;
+
+/**
+ * 利用者が投稿した画像に文字を焼き込み、審査待ち（pending）で保存する。
+ * 公開は管理者が /admin で認めてから。
+ * 保存の前に Workers AI で自動チェックし、明らかに規約に反するものは保存せずに断る。
+ */
+export async function createFromUpload(opts: {
+  file: File;
+  caption: Caption;
+  uploaderId: string;
+  uploaderName: string;
+  termsVersion: string;
+  origin: string;
+}): Promise<{ id: string }> {
+  if (opts.file.size > UPLOAD_MAX_BYTES) throw new GenerateError(413, "画像は 8MB までです");
+  const original = new Uint8Array(await opts.file.arrayBuffer());
+  if (original.byteLength === 0) throw new GenerateError(400, "画像を選んでください");
+
+  // 拡張子や Content-Type ではなく、中身を Images に読ませて確かめる
+  let info: ImageInfoResponse;
+  try {
+    info = await images_().info(toStream(original));
+  } catch {
+    throw new GenerateError(400, "画像として読み込めませんでした");
+  }
+  if (!UPLOAD_TYPES.includes(info.format) || !("width" in info)) {
+    throw new GenerateError(400, "JPEG・PNG・WebP の画像を選んでください");
+  }
+  if (info.width < UPLOAD_MIN_W || info.height < UPLOAD_MIN_H) {
+    throw new GenerateError(400, `小さすぎます。${UPLOAD_MIN_W}×${UPLOAD_MIN_H} 以上の画像を選んでください`);
+  }
+
+  const webp = await render(original, opts.caption, opts.origin);
+  // 文字を載せた後の 800x500 を見せる（小さく、EXIF も無い）。ローカル開発では Workers AI を使わない
+  const check: Moderation | null = import.meta.env.DEV ? null : await moderateImage(webp, "image/webp");
+  if (check?.status === "blocked") {
+    // 画像は保存しない（違法な画像を手元に残さないため）。記録だけ残し、1 日の投稿枚数にも数える
+    await db.insert(images).values({
+      id: newId(),
+      r2Key: "",
+      width: 0,
+      height: 0,
+      bytes: 0,
+      caption: opts.caption,
+      source: "upload",
+      status: "rejected",
+      createdBy: `user:${opts.uploaderId}`,
+      uploaderId: opts.uploaderId,
+      uploaderName: opts.uploaderName.slice(0, 100),
+      termsVersion: opts.termsVersion,
+      aiStatus: check.status,
+      aiResult: JSON.stringify(check),
+      reviewedAt: new Date().toISOString(),
+    });
+    throw new GenerateError(422, "利用規約に合わない可能性が高いため、受け付けられませんでした");
+  }
+
+  const id = newId();
+  const key = `images/${id}.webp`;
+  await storage.put(key, webp, { httpMetadata: { contentType: "image/webp" } });
+  try {
+    await db.insert(images).values({
+      aiStatus: check?.status ?? null,
+      aiResult: check ? JSON.stringify(check) : null,
+      id,
+      r2Key: key,
+      width: OUT_W,
+      height: OUT_H,
+      bytes: webp.byteLength,
+      caption: opts.caption,
+      source: "upload",
+      status: "pending",
+      createdBy: `user:${opts.uploaderId}`,
+      uploaderId: opts.uploaderId,
+      uploaderName: opts.uploaderName.slice(0, 100),
+      termsVersion: opts.termsVersion,
+    });
+  } catch (err) {
+    await storage.delete(key);
+    throw err;
+  }
+  return { id };
+}
 
 /**
  * Wikimedia Commons の写真に文字を焼き込み、保存する。
