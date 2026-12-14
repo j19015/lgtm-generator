@@ -5,6 +5,7 @@ import type { InferProps } from "void";
 import { and, db, eq, ne } from "void/db";
 import { orderFor } from "../../src/order";
 import { isImageId } from "../../src/ids";
+import { sampleBySeed } from "../../src/sample";
 import { originOf, present } from "../../src/present";
 import { SITE_NAME, jsonLd, siteUrl } from "../../src/site";
 
@@ -17,12 +18,15 @@ export const loader = defineHandler(async (c) => {
   if (!row) throw new HTTPException(404, { message: "見つかりません" });
   const origin = originOf(c.req.url);
   // 続けて選べるよう、ほかの画像を6枚。並びは画像ごとに決まった順（シャッフルと同じ仕組み）にして、開くたびに変わらないようにする
-  const others = await db
-    .select()
-    .from(images)
-    .where(and(eq(images.status, "published"), ne(images.id, id)))
-    .orderBy(...orderFor("random", seedOf(id)))
-    .limit(6);
+  // 全行を並べると画像の枚数だけ D1 を読むので、まず種から決めた数行だけを読む（src/sample.ts）。足りないときだけ並べる
+  const others =
+    (await sampleBySeed(seedOf(id), 6, id)) ??
+    (await db
+      .select()
+      .from(images)
+      .where(and(eq(images.status, "published"), ne(images.id, id)))
+      .orderBy(...orderFor("random", seedOf(id)))
+      .limit(6));
   return { image: present(row, origin), others: others.map((r) => present(r, origin)) };
 });
 
