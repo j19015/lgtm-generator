@@ -1506,4 +1506,46 @@ button {
     flex: none;
     white-space: nowrap;
   }
+/* ---- 自動チェック ---- */
+
+.ai {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 8px !important;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.ai--ok {
+  color: var(--accent);
+}
+
+.ai--error,
+.ai--flagged .ai__title {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.ai__reason {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--danger);
+  border-radius: 999px;
+  color: var(--ink);
+}
+
+.ai__score {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.btn--small.btn--ink {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
 }

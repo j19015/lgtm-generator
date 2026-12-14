@@ -5,6 +5,7 @@ import { and, db, eq } from "void/db";
 import { storage } from "void/storage";
 import { type Caption, subline } from "./captions";
 import { newId } from "./ids";
+import { type Moderation, moderateImage } from "./moderation";
 import { getPhoto } from "./photos";
 
 // Images binding（void.config.ts の cloudflare.images）。cron からも使うので Worker の env から取る
@@ -38,6 +39,7 @@ const UPLOAD_MIN_H = 250;
 /**
  * 利用者が投稿した画像に文字を焼き込み、審査待ち（pending）で保存する。
  * 公開は管理者が /admin で認めてから。
+ * 保存の前に Workers AI で自動チェックし、明らかに規約に反するものは保存せずに断る。
  */
 export async function createFromUpload(opts: {
   file: File;
@@ -66,11 +68,37 @@ export async function createFromUpload(opts: {
   }
 
   const webp = await render(original, opts.caption, opts.origin);
+  // 文字を載せた後の 800x500 を見せる（小さく、EXIF も無い）。ローカル開発では Workers AI を使わない
+  const check: Moderation | null = import.meta.env.DEV ? null : await moderateImage(webp, "image/webp");
+  if (check?.status === "blocked") {
+    // 画像は保存しない（違法な画像を手元に残さないため）。記録だけ残し、1 日の投稿枚数にも数える
+    await db.insert(images).values({
+      id: newId(),
+      r2Key: "",
+      width: 0,
+      height: 0,
+      bytes: 0,
+      caption: opts.caption,
+      source: "upload",
+      status: "rejected",
+      createdBy: `user:${opts.uploaderId}`,
+      uploaderId: opts.uploaderId,
+      uploaderName: opts.uploaderName.slice(0, 100),
+      termsVersion: opts.termsVersion,
+      aiStatus: check.status,
+      aiResult: JSON.stringify(check),
+      reviewedAt: new Date().toISOString(),
+    });
+    throw new GenerateError(422, "利用規約に合わない可能性が高いため、受け付けられませんでした");
+  }
+
   const id = newId();
   const key = `images/${id}.webp`;
   await storage.put(key, webp, { httpMetadata: { contentType: "image/webp" } });
   try {
     await db.insert(images).values({
+      aiStatus: check?.status ?? null,
+      aiResult: check ? JSON.stringify(check) : null,
       id,
       r2Key: key,
       width: OUT_W,
