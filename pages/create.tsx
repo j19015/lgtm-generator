@@ -1,0 +1,224 @@
+import { Link } from "@void/react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { copyMarkdown, toast } from "../components/clipboard";
+import { CAPTIONS, type Caption, subline } from "../src/captions";
+import type { PhotoResult as SearchResult } from "../src/photos";
+import type { PublicImage } from "../src/present";
+
+// Commons は英語のファイル名と説明が多いので、英語の候補を添える
+const SUGGESTIONS: { label: string; q: string }[] = [
+  { label: "ねこ", q: "cat" },
+  { label: "いぬ", q: "dog" },
+  { label: "カワウソ", q: "otter" },
+  { label: "ペンギン", q: "penguin" },
+  { label: "フクロウ", q: "owl" },
+  { label: "ロケット", q: "rocket launch" },
+  { label: "山", q: "mountain" },
+  { label: "花火", q: "fireworks" },
+];
+
+export default function Create() {
+  const [q, setQ] = useState("");
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<SearchResult[]>([]);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [selected, setSelected] = useState<SearchResult | null>(null);
+  const [caption, setCaption] = useState<Caption>("LGTM");
+  const [creating, setCreating] = useState(false);
+  const [created, setCreated] = useState<PublicImage | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => inputRef.current?.focus(), []);
+
+  async function search(nextQuery: string, nextPage = 1) {
+    if (!nextQuery.trim()) return;
+    setSearching(true);
+    try {
+      const res = await fetch(`/api/photos/search?q=${encodeURIComponent(nextQuery)}&page=${nextPage}`);
+      const data = (await res.json()) as { results?: SearchResult[]; hasMore?: boolean; error?: string };
+      if (!res.ok) throw new Error(data.error);
+      setQuery(nextQuery);
+      setPage(nextPage);
+      setHasMore(!!data.hasMore);
+      setResults((prev) => (nextPage === 1 ? data.results ?? [] : [...prev, ...(data.results ?? [])]));
+      if (nextPage === 1) {
+        setSelected(null);
+        setCreated(null);
+      }
+    } catch (err) {
+      toast(err instanceof Error && err.message ? err.message : "検索できませんでした", "error");
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    search(q);
+  }
+
+  async function create() {
+    if (!selected) return;
+    setCreating(true);
+    try {
+      const res = await fetch("/api/images", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ photoId: selected.id, caption }),
+      });
+      const data = (await res.json()) as { image?: PublicImage; existed?: boolean; error?: string };
+      if (!res.ok || !data.image) throw new Error(data.error);
+      setCreated(data.image);
+      if (data.existed) toast("同じ組み合わせの画像がすでにあったので、それを使います");
+    } catch (err) {
+      toast(err instanceof Error && err.message ? err.message : "作れませんでした", "error");
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  const sub = subline(caption);
+
+  return (
+    <div className="studio">
+      <section className="studio__browse" aria-labelledby="browse-title">
+        <h1 id="browse-title" className="page-title">
+          写真から作る
+        </h1>
+        <p className="lede">
+          Wikimedia Commons から、CC0・CC BY・パブリックドメインの写真だけを探せます。英語のキーワードのほうがたくさん見つかります。
+        </p>
+
+        <form className="search" onSubmit={onSubmit} role="search">
+          <input
+            ref={inputRef}
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="cat, otter, sunrise …"
+            aria-label="写真を探す"
+            className="search__input"
+          />
+          <button type="submit" className="btn btn--ink" disabled={searching || !q.trim()}>
+            探す
+          </button>
+        </form>
+        <div className="chips" aria-label="キーワードの例">
+          {SUGGESTIONS.map((s) => (
+            <button
+              key={s.q}
+              type="button"
+              className="chip"
+              aria-pressed={query === s.q}
+              onClick={() => {
+                setQ(s.q);
+                search(s.q);
+              }}
+            >
+              {s.label}
+              <span className="chip__en">{s.q}</span>
+            </button>
+          ))}
+        </div>
+
+        {searching && results.length === 0 && <p className="status">探しています…</p>}
+        {!searching && query && results.length === 0 && <p className="status">見つかりませんでした。別の言葉で試してください。</p>}
+
+        {results.length > 0 && (
+          <ul className="picker" aria-label="検索結果">
+            {results.map((r) => (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  className="picker__item"
+                  aria-pressed={selected?.id === r.id}
+                  onClick={() => {
+                    setSelected(r);
+                    setCreated(null);
+                  }}
+                >
+                  <img src={r.thumbnail} alt={r.title ?? ""} loading="lazy" decoding="async" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {hasMore && results.length > 0 && (
+          <div className="more">
+            <button type="button" className="btn btn--line" onClick={() => search(query, page + 1)} disabled={searching}>
+              {searching ? "読み込み中…" : "もっと見る"}
+            </button>
+          </div>
+        )}
+      </section>
+
+      <aside className="studio__panel" aria-label="仕上がり">
+        <div className="panel">
+          {created ? (
+            <>
+              <img className="panel__result" src={created.imageUrl} width={created.width} height={created.height} alt={created.caption} />
+              <div className="panel__actions">
+                <button type="button" className="btn btn--ink btn--block" onClick={() => copyMarkdown(created)}>
+                  Markdown をコピー
+                </button>
+                <Link href={`/p/${created.id}`} className="btn btn--line btn--block">
+                  詳細とクレジット
+                </Link>
+              </div>
+              <p className="panel__note">ギャラリーにも追加されました。</p>
+            </>
+          ) : (
+            <>
+              <div className={`preview ${selected ? "" : "preview--empty"}`}>
+                {selected ? (
+                  <>
+                    <img src={selected.thumbnail} alt="" />
+                    <div className="preview__text" aria-hidden="true">
+                      <span className={`preview__caption preview__caption--${caption.length <= 4 ? "l" : caption.length <= 6 ? "m" : "s"}`}>
+                        {caption}
+                      </span>
+                      {sub && <span className="preview__sub">{sub}</span>}
+                    </div>
+                  </>
+                ) : (
+                  <span>左から写真を選んでください</span>
+                )}
+              </div>
+
+              <fieldset className="captions">
+                <legend>文字</legend>
+                <div className="segmented">
+                  {CAPTIONS.map((c) => (
+                    <label key={c} className="segmented__item">
+                      <input type="radio" name="caption" value={c} checked={caption === c} onChange={() => setCaption(c)} />
+                      <span>{c}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              {selected && (
+                <dl className="credit credit--compact">
+                  <dt>写真</dt>
+                  <dd>
+                    {selected.title || "無題"}
+                    {selected.creator && <> / {selected.creator}</>}
+                  </dd>
+                  <dt>ライセンス</dt>
+                  <dd>{selected.license}</dd>
+                </dl>
+              )}
+
+              <button type="button" className="btn btn--ink btn--block" disabled={!selected || creating} onClick={create}>
+                {creating ? "作っています…" : "この写真で作る"}
+              </button>
+              <p className="panel__note">800×500 の WebP になります。プレビューは目安です。</p>
+            </>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}

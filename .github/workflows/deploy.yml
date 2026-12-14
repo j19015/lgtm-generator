@@ -1,0 +1,72 @@
+name: Deploy to Cloudflare Workers
+
+# main に入ったら本番（lgtm-generator.koki-weben-main.workers.dev）にデプロイする。
+# void deploy が D1 のマイグレーションも本番に当てる。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# デプロイ先は Cloudflare（API トークンは secrets）で、GitHub には何も書き込まない
+permissions:
+  contents: read
+
+# 本番デプロイは1本ずつ順に流す（古いビルドが後から上がって新しい変更を消さないように）
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Deploy
+        env:
+          # Workers Admin（初回）/ Workers Editor、D1 Edit、R2 Edit を持つトークン
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # workers.dev の確認用 URL を組み立てるのに使う（秘密ではない）
+          CLOUDFLARE_WORKERS_SUBDOMAIN: koki-weben-main
+        run: npx void deploy --platform cloudflare
+
+      # Worker の Secret を GitHub の secrets から入れる（未設定のものは飛ばす）。
+      # Worker ができてから入れるので deploy の後に置く
+      - name: Sync secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          HASH_SALT: ${{ secrets.HASH_SALT }}
+        run: |
+          # void secret は .void/project.json の送り先を読む。CI では作られないので書いておく
+          mkdir -p .void && echo '{"platform":"cloudflare"}' > .void/project.json
+          for name in HASH_SALT; do
+            if [ -n "${!name}" ]; then printf '%s' "${!name}" | npx void secret put "$name"; fi
+          done
+
+      # 本番で「写真を探す → LGTM を作る → 画像を配る」が通るかを確かめる。
+      # 同じ写真と文字の組み合わせは作り直さずに既存のものを返すので、何度流しても画像は増えない
+      - name: Smoke test
+        env:
+          BASE: https://lgtm-generator.koki-weben-main.workers.dev
+        run: |
+          set -euo pipefail
+          id=$(curl -sf "$BASE/api/photos/search?q=otter" | jq -er '.results[0].id')
+          echo "photo: $id"
+          res=$(curl -sf -X POST "$BASE/api/images" -H 'Content-Type: application/json' -d "{\"photoId\":\"$id\",\"caption\":\"LGTM\"}")
+          echo "$res" | jq '{id: .image.id, markdown: .image.markdown, credit: .image.credit, existed}'
+          url=$(echo "$res" | jq -er '.image.imageUrl')
+          curl -sf -o /tmp/lgtm.webp -w "image: %{http_code} %{content_type} %{size_download} bytes\n" "$url"
+          # 仕上がりを後から目で見られるよう、画像をログに残す（1枚 50KB 前後）
+          echo "LGTM_IMAGE_BASE64:$(base64 -w0 /tmp/lgtm.webp)"
