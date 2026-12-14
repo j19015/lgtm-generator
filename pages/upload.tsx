@@ -1,6 +1,6 @@
 import { Link, useRouter, useShared } from "@void/react";
 import { type ChangeEvent, type DragEvent, type FormEvent, useEffect, useRef, useState } from "react";
-import { signInWithGitHub } from "../components/auth";
+import { SignInButton } from "../components/SignInButton";
 import { copyMarkdown, toast } from "../components/clipboard";
 import { CreateSwitch } from "../components/CreateSwitch";
 import { errorText, responseError } from "../components/errors";
@@ -34,11 +34,11 @@ function SignInFirst() {
       <ol className="steps">
         <li>GitHub でログイン</li>
         <li>画像を選んで文字を決める</li>
-        <li>確認のあと、ギャラリーに公開</li>
+        <li>多くはすぐ PR に貼れる。ギャラリーには確認のあと</li>
       </ol>
-      <button type="button" className="btn btn--ink" onClick={() => signInWithGitHub("/upload")}>
+      <SignInButton className="btn btn--ink" next="/upload">
         GitHub でログイン
-      </button>
+      </SignInButton>
       <p className="panel__note">
         名前とアイコンは投稿者として表示されます。
         <br />

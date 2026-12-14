@@ -23,12 +23,12 @@ function galleryHref(sort: string, seed: number | null, filter: Filter): "/" | `
   return qs ? `/?${qs}` : "/";
 }
 
-
 // 「もっと見る」で足した分。詳細を開いて戻ったときに、同じ枚数まで並べ直すために覚えておく（H1）。
 // この読み込みのあいだだけ持つ（再読み込みで消える）。並び順や絞り込みが違えば使わない
 let extended: { view: string; list: PublicImage[]; page: number; more: boolean } | null = null;
 // 最後に開いた詳細へのリンク。戻ってきたとき、フォーカスをそのカードへ返す（body に落ちると、キーボードで居場所を失う）
 let openedDetail: string | null = null;
+const SORT_SAID: Record<string, string> = { new: "新着順に並べました", popular: "よく使われている順に並べました", random: "シャッフルしました" };
 // ブラウザの「戻る・進む」でトップに来たか。足した分とフォーカスを戻すのは、このときだけ
 // （ロゴやメニューから来たときは、新しい 1 ページ目を見せる。作った・投稿した画像も出るように）
 let cameBack = false;
@@ -43,8 +43,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   const view = `${sort}:${seed ?? ""}:${filter.q}:${filter.caption ?? ""}`;
   // 戻ってきたときは、足した分まで最初から描く（描き始める前にそろえるので、スクロール位置も合う）
   // 戻ってきたときだけ使う。サーバーの 1 ページ目と頭がそろわないとき（並びが変わった）は使わない
-  const kept =
-    typeof window !== "undefined" && cameBack && extended?.view === view && extended.list[0]?.id === images[0]?.id ? extended : null;
+  const kept = typeof window !== "undefined" && cameBack && extended?.view === view && extended.list[0]?.id === images[0]?.id ? extended : null;
   const [list, setList] = useState<PublicImage[]>(kept?.list ?? images);
   const [page, setPage] = useState(kept?.page ?? 1);
   const [more, setMore] = useState(kept?.more ?? hasMore);
@@ -61,8 +60,12 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   const [finderOpen, setFinderOpen] = useState(filtered);
   const inputRef = useRef<HTMLInputElement>(null);
   const [shownView, setShownView] = useState(view);
+  // 読み上げで知らせる文（並び順を替えた・足した枚数）
+  const [announce, setAnnounce] = useState("");
   const [q, setQ] = useState(filter.q);
   if (shownView !== view) {
+    // 並び順を替えたことを読み上げる（一覧が入れ替わっても、何も読まれなかった。第2期 A12）
+    if (shownView.split(":")[0] !== sort || sort === "random") setAnnounce(SORT_SAID[sort]);
     setShownView(view);
     // 並びや絞り込みを替えたら、足した分は捨てる（戻ったとき、離れた並びの古い分を出さない）
     extended = null;
@@ -111,7 +114,6 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
     });
   }, []);
   const firstNew = useRef<number | null>(null);
-  const [announce, setAnnounce] = useState("");
   useEffect(() => {
     if (firstNew.current === null) return;
     gridRef.current?.querySelectorAll<HTMLElement>(".card__hit")[firstNew.current]?.focus({ preventScroll: true });
@@ -217,6 +219,9 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
     const shown = recent;
     const saved = snapshotRecent();
     clearRecent();
+    // キーボードで押したときは、消えるボタンの代わりに並び順のタブへフォーカスを移す（第2期 H8）。
+    // 「元に戻す」から Esc で戻るときも、ここへ戻る
+    if (document.activeElement?.id === "recent-clear") document.querySelector<HTMLElement>(".tabs a")?.focus({ preventScroll: true });
     setRecent([]);
     toast("履歴を消しました", "ok", {
       action: {
@@ -284,9 +289,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
             <h2 id="fav-title" className="recent__title">
               お気に入り
             </h2>
-            <span className="recent__count">
-              {favorites.length}枚
-            </span>
+            <span className="recent__count">{favorites.length}枚・このブラウザに保存</span>
           </div>
           <ul className="recent__list" ref={favListRef}>
             {favorites.map((img) => (
@@ -371,14 +374,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
             シャッフル
           </button>
         </div>
-        <button
-          type="button"
-          className="finder-toggle"
-          onClick={toggleFinder}
-          aria-expanded={finderOpen}
-          aria-controls="finder"
-          aria-label="画像を探す"
-        >
+        <button type="button" className="finder-toggle" onClick={toggleFinder} aria-expanded={finderOpen} aria-controls="finder" aria-label="画像を探す">
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
             <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
             <path d="M10.4 10.4 14 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -459,7 +455,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
 
       {list.length === 0 && filtered ? (
         <div className="empty">
-          <p>合う画像はまだありません。</p>
+          <p>合う画像はまだありません。{filter.q && /[^\x00-\x7f]/.test(filter.q) ? "英語の言葉（cat、dog など）でも探してみてください。" : ""}</p>
           {filter.q && filter.caption && (
             <Link href={galleryHref(sort, seed, { q: filter.q, caption: null })} preserveScroll className="btn btn--line">
               文字の絞り込みを外す
@@ -483,29 +479,33 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
           </Link>
         </div>
       ) : (
-        <div
-          ref={gridRef}
-          onClick={(e) => {
-            // 新しいタブで開くとき（Cmd・Ctrl・Shift や中ボタン）は、このタブは移らないので覚えない
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-            const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="/p/"]');
-            if (a) openedDetail = a.getAttribute("href");
-          }}
-          className="grid"
-          data-busy={busy || undefined}
-          aria-busy={busy || undefined}
-          // 一覧から詳細へ移ったことを覚えておく（詳細の「← ギャラリー」で、この位置に戻すため）
-          onClickCapture={(e) => {
-            // 新しいタブで開く押し方（Cmd・Ctrl・中ボタンなど）は、このタブの移動ではないので覚えない
-            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-            const a = (e.target as HTMLElement).closest<HTMLAnchorElement>("a.card__more");
-            if (a) markFromGallery(new URL(a.href).pathname);
-          }}
-        >
-          {list.map((img, i) => (
-            <ImageCard key={img.id} image={img} priority={i < 6} />
-          ))}
-        </div>
+        <>
+          {/* 見出しで一覧へ飛べるように（読み上げだけ。第2期 A13） */}
+          <h2 className="sr-only">画像の一覧</h2>
+          <div
+            ref={gridRef}
+            onClick={(e) => {
+              // 新しいタブで開くとき（Cmd・Ctrl・Shift や中ボタン）は、このタブは移らないので覚えない
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="/p/"]');
+              if (a) openedDetail = a.getAttribute("href");
+            }}
+            className="grid"
+            data-busy={busy || undefined}
+            aria-busy={busy || undefined}
+            // 一覧から詳細へ移ったことを覚えておく（詳細の「← ギャラリー」で、この位置に戻すため）
+            onClickCapture={(e) => {
+              // 新しいタブで開く押し方（Cmd・Ctrl・中ボタンなど）は、このタブの移動ではないので覚えない
+              if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              const a = (e.target as HTMLElement).closest<HTMLAnchorElement>("a.card__more");
+              if (a) markFromGallery(new URL(a.href).pathname);
+            }}
+          >
+            {list.map((img, i) => (
+              <ImageCard key={img.id} image={img} priority={i < 6} />
+            ))}
+          </div>
+        </>
       )}
 
       {more ? (

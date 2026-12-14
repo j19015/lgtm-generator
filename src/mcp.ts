@@ -35,7 +35,8 @@ export const INSTRUCTIONS = [
   "lgtmkit.com serves LGTM images for code review.",
   "When you approve a pull request (or post a review that says it looks good), call get_lgtm_image",
   "and put the returned markdown on its own line at the end of the comment.",
-  "Use search_lgtm_images when the user wants a specific motif (cat, dog, bird, mountain, 猫...).",
+  "For a specific motif (cat, dog, bird, mountain, 猫...), pass it as get_lgtm_image's query.",
+  "Use search_lgtm_images only when the user wants to choose from several candidates.",
   "Never change the markdown: the link to the detail page carries the photo credit required by the license.",
 ].join(" ");
 
@@ -62,7 +63,7 @@ const TOOLS = [
           type: "string",
           maxLength: 60,
           description:
-            "Optional words matched against the photo title, author and uploader. Space-separated words must all match. English words match from the start of a word; common Japanese words (猫, 犬, 海...) are also searched in English.",
+            "Optional words matched against the photo title, author, uploader and the printed text (use caption to choose the text). Space-separated words must all match. English words match from the start of a word; common Japanese words (猫, 犬, 海...) are also searched in English.",
         },
         caption: {
           type: "string",
@@ -84,6 +85,11 @@ const TOOLS = [
       type: "object",
       properties: {
         query: { type: "string", minLength: 1, maxLength: 60, description: "Words such as cat, sea otter or 猫." },
+        caption: {
+          type: "string",
+          enum: CAPTION_KEYS,
+          description: "Optional printed text: lgtm (LGTM, LGTM!, LGTM!!), ship-it or approved.",
+        },
         limit: { type: "integer", minimum: 1, maximum: 10, default: 5 },
       },
       required: ["query"],
@@ -267,19 +273,27 @@ function getPrompt(params: Json): Outcome {
 async function callTool(params: Json, deps: SearchDeps): Promise<Outcome> {
   const name = params.name;
   const args = isObject(params.arguments) ? params.arguments : {};
+  // 知らない引数は黙って捨てずに断る（inputSchema の additionalProperties: false のとおりに。第2期 V4）
+  const known = name === "get_lgtm_image" ? ["query", "caption"] : name === "search_lgtm_images" ? ["query", "caption", "limit"] : null;
+  const unknown = known ? Object.keys(args).filter((k) => !known.includes(k)) : [];
+  if (unknown.length) return invalid(`Unknown argument(s): ${unknown.join(", ")}. Allowed: ${known?.join(", ")}`);
+  const caption = args.caption;
+  if (caption !== undefined && !CAPTION_KEYS.includes(caption as string)) {
+    return invalid(`caption must be one of ${CAPTION_KEYS.join(", ")}`);
+  }
   if (name === "get_lgtm_image") {
     const query = optionalString(args.query, 60);
     if (query === false) return invalid("query must be a string of up to 60 characters");
-    const caption = args.caption;
-    if (caption !== undefined && !CAPTION_KEYS.includes(caption as string)) {
-      return invalid(`caption must be one of ${CAPTION_KEYS.join(", ")}`);
-    }
     let found = await deps.find({ query, caption: caption as string | undefined, limit: 1 });
     let note = "";
+    // 合うものが無くても、承認コメントには何か貼れるようにする。文字（caption）の指定は守り、言葉の条件だけを外す（第2期 V5）
+    if (found.length === 0 && query && caption) {
+      found = await deps.find({ caption: caption as string, limit: 1 });
+      if (found.length) note = `No image matched "${query}", so here is a random one with the requested caption.\n\n`;
+    }
     if (found.length === 0 && (query || caption)) {
-      // 合うものが無くても、承認コメントには何か貼れるようにする
       found = await deps.find({ limit: 1 });
-      note = `No image matched${query ? ` "${query}"` : ""}, so here is a random one.\n\n`;
+      note = `No image matched${query ? ` "${query}"` : ""}${caption ? ` with caption ${String(caption)}` : ""}, so here is a random one.\n\n`;
     }
     if (found.length === 0) return toolError("No LGTM images are available yet.");
     return toolResult(found, `${note}Paste this Markdown as is:\n\n${found[0].markdown}`);
@@ -295,7 +309,7 @@ async function callTool(params: Json, deps: SearchDeps): Promise<Outcome> {
     if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 10) {
       return invalid("limit must be an integer from 1 to 10");
     }
-    const found = await deps.find({ query, limit });
+    const found = await deps.find({ query, caption: caption as string | undefined, limit });
     if (found.length === 0) {
       return toolResult([], `No image matched "${query}". Try another word (English works best), or call get_lgtm_image without a query.`);
     }

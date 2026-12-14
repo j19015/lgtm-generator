@@ -112,7 +112,7 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
           </dd>
           <dt>「猫の LGTM 画像で承認して」</dt>
           <dd>
-            <code>get_lgtm_image</code> を <code>query: "猫"</code> で呼びます。合うものが無ければ、おまかせの1枚にします。
+            <code>get_lgtm_image</code> を <code>query: "猫"</code> で呼びます。合うものが無ければ、おまかせの1枚にします（<code>caption</code> を付けたときは、その文字の中から選びます）。
           </dd>
           <dt>「ラッコの画像をいくつか見せて」</dt>
           <dd>
@@ -134,7 +134,7 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
         <p>おまかせで1枚返します。承認のコメントに添えるときに使います。</p>
         <DocsTable head={["引数", "内容"]}>
           <DocsRow name="query">
-            省略可。言葉で絞り込みます（60文字まで）。写真の名前・作者・投稿者に当たるものから選びます。「猫」「海」など、よく使う日本語は英語にも広げて探します
+            省略可。言葉で絞り込みます（60文字まで）。写真の名前・作者・投稿者・焼き込んだ文字に当たるものから選びます。文字で選ぶときは <code>caption</code> を使います。「猫」「海」など、よく使う日本語は英語にも広げて探します
           </DocsRow>
           <DocsRow name="caption">
             省略可。焼き込んだ文字で絞り込みます。<code>lgtm</code>（LGTM・LGTM!・LGTM!!）・<code>ship-it</code>・<code>approved</code>
@@ -143,9 +143,10 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
         <h3 className="docs-mcp-client">
           <code>search_lgtm_images</code>
         </h3>
-        <p>言葉に合う画像をランダムに最大10枚返します。AI が文脈に合う1枚を選ぶときに使います。</p>
+        <p>言葉に合う画像をランダムに最大10枚返します。いくつかの候補から選びたいときに使います。知らない引数を渡すとエラーを返します。</p>
         <DocsTable head={["引数", "内容"]}>
           <DocsRow name="query">必須。言葉（60文字まで）</DocsRow>
+          <DocsRow name="caption">省略可。get_lgtm_image と同じ</DocsRow>
           <DocsRow name="limit">省略可。1〜10（既定 5）</DocsRow>
         </DocsTable>
       </DocsSection>
@@ -162,8 +163,12 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
         <div className="docs-mcp-faq">
           <h3>お金はかかりますか</h3>
           <p>
-            かかりません。呼べるのは1つの IP あたり1分に120回までで、<Link href="/docs/api#rules">API</Link>
-            の読み取りと同じ数え方です。超えると HTTP の 429 を返します。
+            かかりません。呼べるのは1つの IP あたり、<Link href="/docs/api#rules">API</Link>
+            の読み取りと合わせて1分に120回までです。超えると HTTP の 429 と、JSON-RPC のエラー（code -32000）を返します。
+          </p>
+          <h3>新しく公開した画像は、すぐ出ますか</h3>
+          <p>
+            数分かかります。MCP は公開中の画像の一覧を 5 分ほど覚えておくので、ギャラリーに出た画像や外した画像が反映されるまで、少しずれることがあります。
           </p>
           <h3>何が記録されますか</h3>
           <p>検索の言葉は保存しません。サーバーは PR やリポジトリの中身を受け取らず、書き込みもしません。承認のコメントを書くのは、使っている AI です。</p>

@@ -72,6 +72,15 @@ export const JA_WORDS: Record<string, string[]> = {
   花火: ["fireworks"],
   桜: ["cherry blossom", "sakura"],
   紅葉: ["autumn leaves", "maple"],
+  // ギャラリーに実際にある題材（第2期 N7。英語なら出るのに日本語で 0 件だったもの）
+  アザラシ: ["seal", "phoca", "seehund"],
+  あざらし: ["seal", "phoca", "seehund"],
+  滝: ["waterfall", "foss"],
+  コアラ: ["koala"],
+  カピバラ: ["capybara", "hydrochoerus"],
+  ハリネズミ: ["hedgehog", "erinaceus"],
+  ミーアキャット: ["meerkat", "suricate", "suricata"],
+  レッサーパンダ: ["red panda", "ailurus"],
 };
 
 // 1語を、同じ意味の言葉に広げる（ギャラリーと MCP の検索で使う）。
