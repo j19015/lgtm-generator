@@ -54,7 +54,7 @@ export default function Extension() {
           // 誰の何に入っているかを主語で言う。古い版のままなら、更新の手順へ案内する
           <div className="ext__status ext__status--old" role="status">
             <span>
-              このブラウザの拡張はバージョン {version} です。新しいバージョン {LATEST} があります
+              このブラウザの拡張はバージョン {version} です。新しいバージョン {LATEST} があります。
             </span>
             <a href="#update" className="btn btn--small">
               更新のしかた
@@ -82,13 +82,13 @@ export default function Extension() {
       <section className="ext__uses" aria-label="使い方">
         <Use n="1" title="コメント欄のボタン">
           <p>
-            GitHub のコメント欄にカーソルを置くと、右下に <span className="ext__chip">✓ LGTM ▾</span> が出ます。
+            GitHub のコメント欄にカーソルを置くと、右下に <span className="ext__chip">✓ LGTM ▾</span> が出ます。{""}
             左を押すとおまかせの1枚を、▾ から選んだ1枚をカーソルの位置に貼ります。
           </p>
         </Use>
         <Use n="2" title="右クリック">
           <p>
-            入力欄で右クリックして「LGTM」から貼れます。GitHub 以外の、Slack や GitLab の入力欄でも使えます。
+            入力欄で右クリックして「LGTM」から貼れます。GitHub 以外の、Slack や GitLab の入力欄でも使えます。{""}
             入力欄の外ではクリップボードにコピーします。
           </p>
         </Use>

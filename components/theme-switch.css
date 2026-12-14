@@ -42,7 +42,7 @@
   border-radius: 999px;
   font-size: 12px;
   color: var(--muted);
-  transition: color 0.15s, border-color 0.15s;
+  transition: color 0.15s, border-color 0.15s, background-color 0.15s;
 }
 
 .theme-switch__item:hover span {
@@ -54,6 +54,7 @@
 :root[data-theme="light"] .theme-switch__item[data-value="light"] span,
 :root[data-theme="dark"] .theme-switch__item[data-value="dark"] span {
   border-color: var(--line-strong);
+  background: var(--paper-sunk);
   color: var(--ink);
 }
 

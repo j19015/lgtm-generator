@@ -2,6 +2,7 @@ import { Link, useRouter } from "@void/react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { copyMarkdown, toast } from "../components/clipboard";
 import { CreateSwitch } from "../components/CreateSwitch";
+import { revealPanel } from "../components/reveal-panel";
 import { CAPTIONS, type Caption, subline } from "../src/captions";
 import { toCommonsQuery } from "../src/filter";
 import type { PhotoResult as SearchResult } from "../src/photos";
@@ -32,6 +33,7 @@ export default function Create() {
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState<PublicImage | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
 
   // ギャラリーで見つからなかった言葉（/create?q=cat）を引き継いで、そのまま探す。日本語は英語にして Commons に渡す
   useEffect(() => {
@@ -153,6 +155,7 @@ export default function Create() {
                   onClick={() => {
                     setSelected(r);
                     setCreated(null);
+                    revealPanel(panelRef.current);
                   }}
                 >
                   <img src={r.thumbnail} alt={r.title ?? ""} loading="lazy" decoding="async" />
@@ -170,7 +173,7 @@ export default function Create() {
         )}
       </section>
 
-      <aside className="studio__panel" aria-label="仕上がり">
+      <aside ref={panelRef} className="studio__panel" aria-label="仕上がり" tabIndex={-1}>
         <div className="panel">
           {created ? (
             <>
@@ -199,7 +202,7 @@ export default function Create() {
                     </div>
                   </>
                 ) : (
-                  <span>左から写真を選んでください</span>
+                  <span>写真を選んでください</span>
                 )}
               </div>
 
