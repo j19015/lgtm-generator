@@ -64,7 +64,7 @@ claude mcp add --transport http --scope user lgtm https://lgtmkit.com/mcp
 | `get_lgtm_image` | おまかせで1枚（`query`・`caption` で絞り込み可） |
 | `search_lgtm_images` | 写真の題名で探して最大10枚 |
 
-プロトコルは 2026-07-28（`initialize` なし、毎回 `_meta` で版を送る）と、2025-03-26〜2025-11-25（`initialize` あり）の両方に答えます。セッションも SSE も使わないので、Durable Objects などは要りません。
+プロトコルは 2026-07-28（`initialize` なし、毎回 `_meta` で版を送る）と、2025-03-26〜2025-11-25（`initialize` あり）の両方に答えます。セッションも SSE も使わないので、Durable Objects などは要りません。公開中の画像の一覧は Worker のメモリに5分持ち（`src/mcp-tools.ts`）、呼ぶたびに D1 を読まないようにしています。
 
 ## Chrome 拡張
 

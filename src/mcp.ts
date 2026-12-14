@@ -51,7 +51,7 @@ const TOOLS = [
     name: "get_lgtm_image",
     title: "LGTM 画像をおまかせで1枚",
     description:
-      "Returns one random LGTM image as ready-to-paste Markdown. Call this when approving a pull request and append the markdown to the approval comment. Optionally narrow it down with an English keyword (e.g. cat, dog, otter, mountain).",
+      "Returns one random LGTM image as ready-to-paste Markdown. Call this when approving a pull request and append the markdown to the approval comment. Optionally narrow it down with an English keyword (e.g. cat, dog, otter, mountain); the keyword is matched against photo titles, so user-uploaded images only appear without one.",
     inputSchema: {
       type: "object",
       properties: {
@@ -152,7 +152,8 @@ export async function handleMcp(req: Request, deps: SearchDeps): Promise<McpResp
 
   if (modernVersion !== null) {
     // 新しい版: ヘッダーと本文が食い違っていたら断る（中継機がヘッダーで振り分けるため）
-    if (!(MODERN_VERSIONS as readonly string[]).includes(modernVersion)) {
+    // 古い版の番号が _meta で来ても、状態を持たない形でそのまま答える（data.supported から選び直したクライアントを弾かない）
+    if (!(SUPPORTED as readonly string[]).includes(modernVersion)) {
       return {
         status: 400,
         body: rpcError(id, UNSUPPORTED_VERSION, "Unsupported protocol version", { supported: SUPPORTED, requested: modernVersion }),
@@ -174,6 +175,12 @@ export async function handleMcp(req: Request, deps: SearchDeps): Promise<McpResp
     };
   }
 
+  // 新しい版のヘッダーなのに _meta に版が無いものは、ヘッダーと本文の食い違いとして断る
+  const headerVersion = header("mcp-protocol-version");
+  if (headerVersion && (MODERN_VERSIONS as readonly string[]).includes(headerVersion) && method !== "initialize") {
+    return { status: 400, body: rpcError(id, HEADER_MISMATCH, "Header mismatch: _meta protocolVersion is missing") };
+  }
+
   // 古い版
   if (method === "initialize") {
     const requested = typeof params.protocolVersion === "string" ? params.protocolVersion : "";
@@ -192,11 +199,10 @@ export async function handleMcp(req: Request, deps: SearchDeps): Promise<McpResp
       },
     };
   }
-  const versionHeader = header("mcp-protocol-version");
-  if (versionHeader && !(SUPPORTED as readonly string[]).includes(versionHeader)) {
+  if (headerVersion && !(SUPPORTED as readonly string[]).includes(headerVersion)) {
     return {
       status: 400,
-      body: rpcError(id, UNSUPPORTED_VERSION, "Unsupported protocol version", { supported: SUPPORTED, requested: versionHeader }),
+      body: rpcError(id, UNSUPPORTED_VERSION, "Unsupported protocol version", { supported: SUPPORTED, requested: headerVersion }),
     };
   }
   if (method === "ping") return { status: 200, body: { jsonrpc: "2.0", id, result: {} } };

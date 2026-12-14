@@ -6,13 +6,19 @@ import { imageSearch } from "../src/mcp-tools";
 import { originOf } from "../src/present";
 import { siteUrl } from "../src/site";
 
+const MAX_BODY_BYTES = 64 * 1024;
+
 export const POST = defineHandler(async (c) => {
   const origin = originOf(c.req.url);
-  // ブラウザからの呼び出しは、このサイトと手元の開発用ツール（MCP Inspector など）だけ受ける。
+  // ブラウザからの呼び出しは、このサイトからだけ受ける（CORS は出さない）。
   // DNS リバインディング対策として、MCP の仕様が Origin の確認を求めている
   const from = c.req.header("Origin");
   if (from && !isAllowedOrigin(from, origin)) {
     return c.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Origin not allowed" } }, 403);
+  }
+  // 大きすぎる本文は読まずに断る（ツールの引数は数十バイトで足りる）
+  if (Number(c.req.header("Content-Length") ?? 0) > MAX_BODY_BYTES) {
+    return c.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Request too large" } }, 413);
   }
   const res = await handleMcp(c.req.raw, imageSearch(origin));
   c.header("Cache-Control", "no-store");
@@ -34,8 +40,7 @@ export const DELETE = defineHandler((c) => {
 function isAllowedOrigin(value: string, self: string): boolean {
   try {
     const u = new URL(value);
-    if (u.origin === self || u.origin === siteUrl()) return true;
-    return u.hostname === "localhost" || u.hostname === "127.0.0.1";
+    return u.origin === self || u.origin === siteUrl();
   } catch {
     return false;
   }

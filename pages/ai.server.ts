@@ -1,20 +1,19 @@
-import { images } from "@schema";
 import { defineHandler, defineHead } from "void";
 import type { InferProps } from "void";
-import { db, eq, sql } from "void/db";
-import { originOf, present } from "../src/present";
+import { imageSearch } from "../src/mcp-tools";
+import { originOf } from "../src/present";
 import { siteUrl } from "../src/site";
 
 export type Props = InferProps<typeof loader>;
 
 export const loader = defineHandler(async (c) => {
   const origin = originOf(c.req.url);
-  // 承認コメントの見本に使う1枚
-  const row = await db.select().from(images).where(eq(images.status, "published")).orderBy(sql`RANDOM()`).limit(1).get();
+  // 承認コメントの見本に使う1枚。MCP と同じ、メモリに持った一覧から選ぶ（開くたびに D1 を全部読まない）
+  const [sample] = await imageSearch(origin).find({ limit: 1 });
   return {
     // 案内するのは正規の URL（lgtmkit.com）。手元の開発中はその場の origin
     mcpUrl: `${import.meta.env.DEV ? origin : siteUrl(origin)}/mcp`,
-    sample: row ? present(row, origin) : null,
+    sample: sample ?? null,
   };
 });
 
