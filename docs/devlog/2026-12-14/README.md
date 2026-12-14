@@ -47,6 +47,7 @@
 - [拡張とサイトの読み込みを速くする](speed.md): 本番の実測、Void の先読み（SWR）、サムネイル、CSS とフォントのキャッシュ。拡張は前回の一覧をすぐ出す
 - [README とリポジトリの見た目を整える](repo-readme.md): PR #26。英日の README、MIT、CONTRIBUTING・SECURITY、ソーシャルプレビュー
 - [MCP と API の入口を見つけやすくし、コピーボタンを作り直す](docs-findability.md): ヘッダーに「API・MCP」、使い方に「サイトを開かずに使う」、アイコンつきのコピーボタン
+- [開発ログを、ブログの連載と Qiita の記事にする](blog-series.md): kt-tech.blog の連載 8 回と、Advent Calendar 向けの Qiita 記事の下書き
 - [押した後の遷移を滑らかにし、拡張の「入っています」を分かりやすくする](smooth-navigation.md): スクロールを保つ、押した直後の表示、View Transitions、拡張の版の案内
 - [UI/UX の改善 146 件を洗い出し、第1弾の 16 件を直す](ui-batch1.md): 3 つの subagent で点検、docs/ui-backlog.md、404・本文へ移動・文字の濃さ
 
