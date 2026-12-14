@@ -1,0 +1,42 @@
+// POST /api/admin/images/:id  管理者が審査・通報に対応する（{ action }）
+//   approve: 公開する / reject: 断る（画像は消す） / hide: 隠す / restore: 公開に戻し、通報を数え直す / delete: 消す
+import { images, reports } from "@schema";
+import { HTTPException } from "hono/http-exception";
+import { defineHandler } from "void";
+import { requireAuth } from "void/auth";
+import { db, eq } from "void/db";
+import { storage } from "void/storage";
+import { isImageId } from "../../../../src/ids";
+import { isAdminUser } from "../../../../src/viewer";
+
+const ACTIONS = ["approve", "reject", "hide", "restore", "delete"] as const;
+type Action = (typeof ACTIONS)[number];
+
+export const POST = defineHandler(async (c) => {
+  const user = requireAuth(c);
+  if (!(await isAdminUser(user.id))) throw new HTTPException(403, { message: "管理者だけが使えます" });
+
+  const id = c.req.param("id");
+  if (!isImageId(id)) return c.json({ error: "見つかりません" }, 404);
+  const body = (await c.req.json().catch(() => null)) as { action?: unknown } | null;
+  const action = body?.action as Action;
+  if (!ACTIONS.includes(action)) return c.json({ error: "操作が正しくありません" }, 400);
+
+  const row = await db.select({ r2Key: images.r2Key }).from(images).where(eq(images.id, id)).get();
+  if (!row) return c.json({ error: "見つかりません" }, 404);
+  const now = new Date().toISOString();
+
+  if (action === "reject" || action === "delete") {
+    // 断った画像や消した画像は R2 から消す。行は「rejected」で残し、同じ投稿の繰り返しを追えるようにする
+    await storage.delete(row.r2Key);
+    await db.update(images).set({ status: "rejected", reviewedAt: now }).where(eq(images.id, id));
+  } else if (action === "approve") {
+    await db.update(images).set({ status: "published", reviewedAt: now }).where(eq(images.id, id));
+  } else if (action === "hide") {
+    await db.update(images).set({ status: "hidden", reviewedAt: now }).where(eq(images.id, id));
+  } else {
+    await db.delete(reports).where(eq(reports.imageId, id));
+    await db.update(images).set({ status: "published", reportCount: 0, reviewedAt: now }).where(eq(images.id, id));
+  }
+  return { ok: true };
+});

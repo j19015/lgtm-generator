@@ -6,11 +6,15 @@ export default defineConfig({
   routing: {
     typedRoutes: true,
   },
+  // ログインの設定は auth.ts（GitHub だけ。メールとパスワードは使わない）。
+  // auth.providers に "github" を書くと、Secret が無いあいだ全ページが 500 になるので書かない
   worker: {
     compatibility_date: "2026-12-01",
     vars: {
       // cron から画像を作るときに、フォントの URL を組み立てるのに使う
       SITE_URL: "https://lgtm-generator.koki-weben-main.workers.dev",
+      // 投稿を審査できる人の GitHub ユーザー ID（数字、カンマ区切り）。j19015
+      ADMIN_GITHUB_IDS: "51984968",
     },
   },
   cloudflare: {

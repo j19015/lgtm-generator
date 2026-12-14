@@ -18,7 +18,9 @@
     "routes",
     "components",
     "crons",
+    "middleware",
     "db",
-    "env.ts"
+    "env.ts",
+    "auth.ts"
   ]
 }

@@ -48,10 +48,13 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           HASH_SALT: ${{ secrets.HASH_SALT }}
+          # GitHub ログイン用の OAuth App（Callback: <本番>/api/auth/callback/github）
+          AUTH_GITHUB_CLIENT_ID: ${{ secrets.AUTH_GITHUB_CLIENT_ID }}
+          AUTH_GITHUB_CLIENT_SECRET: ${{ secrets.AUTH_GITHUB_CLIENT_SECRET }}
         run: |
           # void secret は .void/project.json の送り先を読む。CI では作られないので書いておく
           mkdir -p .void && echo '{"platform":"cloudflare"}' > .void/project.json
-          for name in HASH_SALT; do
+          for name in HASH_SALT AUTH_GITHUB_CLIENT_ID AUTH_GITHUB_CLIENT_SECRET; do
             if [ -n "${!name}" ]; then printf '%s' "${!name}" | npx void secret put "$name"; fi
           done
 
