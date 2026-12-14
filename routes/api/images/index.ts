@@ -1,12 +1,13 @@
-// GET  /api/images  一覧（?sort=new|popular&page=1）
+// GET  /api/images  一覧（?sort=new|popular|random&seed=123&page=1。seed は random のときだけ使う）
 // POST /api/images  Wikimedia Commons の写真から LGTM を作る（{ photoId, caption }）
 import { images } from "@schema";
 import { defineHandler } from "void";
 import { env } from "void/env";
-import { and, count, db, desc, eq, gt } from "void/db";
+import { and, count, db, eq, gt } from "void/db";
 import { isCaption } from "../../../src/captions";
 import { clientHash } from "../../../src/ids";
 import { createFromPhoto, GenerateError } from "../../../src/lgtm";
+import { orderFor, parseSeed, parseSort } from "../../../src/order";
 import { isPhotoId } from "../../../src/photos";
 import { originOf, present } from "../../../src/present";
 
@@ -15,19 +16,21 @@ const PAGE_SIZE = 24;
 const CREATES_PER_HOUR = 20;
 
 export const GET = defineHandler(async (c) => {
-  const sort = c.req.query("sort") === "popular" ? "popular" : "new";
+  const sort = parseSort(c.req.query("sort"));
+  const seed = sort === "random" ? parseSeed(c.req.query("seed")) : null;
   const page = Math.min(500, Math.max(1, Number.parseInt(c.req.query("page") ?? "1", 10) || 1));
   const rows = await db
     .select()
     .from(images)
     .where(eq(images.status, "published"))
-    .orderBy(...(sort === "popular" ? [desc(images.copyCount), desc(images.createdAt)] : [desc(images.createdAt)]))
+    .orderBy(...orderFor(sort, seed ?? 1))
     .limit(PAGE_SIZE + 1)
     .offset((page - 1) * PAGE_SIZE);
   const origin = originOf(c.req.url);
   return {
     images: rows.slice(0, PAGE_SIZE).map((r) => present(r, origin)),
     nextPage: rows.length > PAGE_SIZE ? page + 1 : null,
+    seed,
   };
 });
 

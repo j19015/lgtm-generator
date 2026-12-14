@@ -92,6 +92,10 @@ Worker の Secret に入れるもの（deploy.yml が GitHub の secrets から�
 
 秘密の値は Worker の Secret に入れます（`npx void secret put HASH_SALT`）。
 
+## 開発ログ
+
+開発の経緯（判断の理由、つまずき、スクリーンショット）を [`docs/devlog/`](docs/devlog/README.md) に日付ごとに残しています。作業が終わったら、`docs/devlog/YYYY-MM-DD/<slug>.md` をテンプレートどおりに書いて PR に含めます。手順は [docs/devlog/README.md](docs/devlog/README.md) にあります。
+
 ## ライセンス表示
 
 - 写真のクレジットは各画像の詳細ページ（`/p/:id`）に出します。
