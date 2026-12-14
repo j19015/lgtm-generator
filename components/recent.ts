@@ -50,6 +50,17 @@ export function rememberCopy(image: RecentImage) {
   write([{ id, caption, imageUrl, markdown }, ...readRecent().filter((x) => x.id !== id)]);
 }
 
+// 消す前の中身（localStorage と Cookie の ID）。「元に戻す」で、そのまま書き戻す
+export type RecentSnapshot = { list: RecentImage[]; ids: string[] };
+export function snapshotRecent(): RecentSnapshot {
+  return { list: readRecent(), ids: cookieIds() };
+}
+
+export function restoreRecent(snap: RecentSnapshot) {
+  write(snap.list, false);
+  writeCookie(snap.ids.map((id) => ({ id })), false);
+}
+
 // 履歴を全部消す
 export function clearRecent() {
   write([], false);

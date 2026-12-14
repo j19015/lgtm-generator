@@ -23,6 +23,30 @@ export default function Layout({ children }: { children: ReactNode }) {
   // 狭い画面でメニューが横にはみ出すとき、いまのページの項目が見える所までずらす。
   // ページ全体は動かさないよう、scrollIntoView ではなくメニューの横の位置だけを変える
   const navRef = useRef<HTMLElement>(null);
+  // 別のページへ移ったら、本文の頭へフォーカスを移す（押したリンクに残ったままだと、読み上げで新しいページに気づけない）。
+  // 同じページの中の並べ替えや絞り込み（パスが同じ）では動かさない
+  // 戻る・進むのときと、ページが自分で入力欄などにフォーカスしたとき（/create の検索欄）は動かさない
+  const lastPath = useRef<string | null>(null);
+  const popped = useRef(false);
+  useEffect(() => {
+    const onPop = () => {
+      popped.current = true;
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  useEffect(() => {
+    const path = location.pathname;
+    const moved = lastPath.current !== null && lastPath.current !== path;
+    lastPath.current = path;
+    const wasPop = popped.current;
+    popped.current = false;
+    if (!moved || wasPop) return;
+    const main = document.getElementById("main");
+    const active = document.activeElement;
+    if (main && active && active !== document.body && main.contains(active)) return;
+    main?.focus({ preventScroll: true });
+  });
   const onExtension = useLinkStatus("/extension").current;
   const onAbout = useLinkStatus("/about").current;
   const here = [onGallery, onCreate || onUpload, onExtension, onDocs, onAbout].join();

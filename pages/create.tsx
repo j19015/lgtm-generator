@@ -28,6 +28,9 @@ export default function Create() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [searching, setSearching] = useState(false);
+  // 押したキーワードを、結果が来る前から選んだ見た目にする
+  const [pending, setPending] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ query: string; page: number; message: string } | null>(null);
   const [selected, setSelected] = useState<SearchResult | null>(null);
   const [caption, setCaption] = useState<Caption>("LGTM");
   const [creating, setCreating] = useState(false);
@@ -53,6 +56,8 @@ export default function Create() {
   async function search(nextQuery: string, nextPage = 1) {
     if (!nextQuery.trim()) return;
     setSearching(true);
+    setPending(nextQuery);
+    setFailed(null);
     try {
       const res = await fetch(`/api/photos/search?q=${encodeURIComponent(nextQuery)}&page=${nextPage}`);
       const data = (await res.json()) as { results?: SearchResult[]; hasMore?: boolean; error?: string };
@@ -66,9 +71,11 @@ export default function Create() {
         setCreated(null);
       }
     } catch (err) {
-      toast(err instanceof Error && err.message ? err.message : "検索できませんでした", "error");
+      // 欄の中に理由とやり直しを出す（トーストだけだと、消えたあとに空の欄しか残らない）
+      setFailed({ query: nextQuery, page: nextPage, message: err instanceof Error && err.message ? err.message : "写真を取得できませんでした" });
     } finally {
       setSearching(false);
+      setPending(null);
     }
   }
 
@@ -138,7 +145,7 @@ export default function Create() {
               key={s.q}
               type="button"
               className="chip"
-              aria-pressed={query === s.q}
+              aria-pressed={(pending ?? query) === s.q}
               onClick={() => {
                 setQ(s.q);
                 search(s.q);
@@ -151,10 +158,18 @@ export default function Create() {
         </div>
 
         {searching && results.length === 0 && <p className="status">探しています…</p>}
-        {!searching && query && results.length === 0 && <p className="status">見つかりませんでした。別の言葉で試してください。</p>}
+        {failed && !searching && (
+          <div className="status status--error" role="alert">
+            <p>{failed.message}</p>
+            <button type="button" className="btn btn--small" onClick={() => search(failed.query, failed.page)}>
+              もう一度探す
+            </button>
+          </div>
+        )}
+        {!searching && !failed && query && results.length === 0 && <p className="status">見つかりませんでした。別の言葉で試してください。</p>}
 
         {results.length > 0 && (
-          <ul className="picker" aria-label="検索結果">
+          <ul className="picker" aria-label="検索結果" aria-busy={searching || undefined} data-busy={searching || undefined}>
             {results.map((r) => (
               <li key={r.id}>
                 <button

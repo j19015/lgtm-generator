@@ -43,7 +43,14 @@ export default function Admin({ pending, flagged, autoBlocked }: Props) {
   const router = useRouter();
 
   async function act(id: string, action: Action) {
-    if ((action === "reject" || action === "delete") && !window.confirm("画像を消します。元に戻せません。")) return;
+    // 見送りも画像のファイルを消す。戻せないことと、投稿者にどう見えるかを分けて書く
+    const confirmText =
+      action === "reject"
+        ? "見送ると画像は削除され、投稿者には「見送り」と表示されます。元に戻せません。"
+        : action === "delete"
+          ? "画像を削除します。元に戻せません。"
+          : null;
+    if (confirmText && !window.confirm(confirmText)) return;
     setBusy(id);
     try {
       const res = await fetch(`/api/admin/images/${id}`, {
@@ -101,7 +108,7 @@ export default function Admin({ pending, flagged, autoBlocked }: Props) {
                     公開する
                   </button>
                   <button type="button" className="linkish" disabled={busy === img.id} onClick={() => act(img.id, "reject")}>
-                    見送る
+                    見送って削除
                   </button>
                 </div>
               </li>
