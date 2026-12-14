@@ -1,6 +1,8 @@
 import { Link, useRouter, useShared } from "@void/react";
 import { useState } from "react";
-import { signInWithGitHub, signOut } from "../components/auth";
+import { signOut } from "../components/auth";
+import { SignInButton } from "../components/SignInButton";
+import { errorText, responseError } from "../components/errors";
 import { copyMarkdown, toast } from "../components/clipboard";
 import { StatusBadge } from "../components/StatusBadge";
 import type { Props } from "./me.server";
@@ -17,9 +19,9 @@ function SignInFirst() {
       <h1 className="page-title">自分の投稿</h1>
       <p className="lede">自分の投稿を見るには、GitHub でログインしてください。</p>
       <div className="gate__actions">
-        <button type="button" className="btn btn--ink" onClick={() => signInWithGitHub("/me")}>
+        <SignInButton className="btn btn--ink" next="/me">
           GitHub でログイン
-        </button>
+        </SignInButton>
         <Link href="/upload" className="btn btn--line">
           投稿について
         </Link>
@@ -47,7 +49,15 @@ function Mine({ images }: { images: Props["images"] }) {
 
   async function remove(id: string) {
     setConfirming(null);
-    const res = await fetch(`/api/uploads/${id}`, { method: "DELETE" });
+    // 通信が切れたときも、ログインが切れたときも、理由を出して「消す」へ戻す（第2期 U14）
+    let res: Response;
+    try {
+      res = await fetch(`/api/uploads/${id}`, { method: "DELETE" });
+    } catch (err) {
+      toast(errorText(err, "消せませんでした"), "error");
+      focusLater(`del-${id}`);
+      return;
+    }
     if (res.ok) {
       // 次の行の「消す」へ。最後の行なら見出しへ
       const deletable = list.filter((i) => i.status !== "rejected");
@@ -59,7 +69,8 @@ function Mine({ images }: { images: Props["images"] }) {
       router.flushAll();
       toast("消しました");
     } else {
-      toast("消せませんでした", "error");
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      toast(responseError(res, data).message || "消せませんでした", "error");
       focusLater(`del-${id}`);
     }
   }
@@ -101,7 +112,8 @@ function Mine({ images }: { images: Props["images"] }) {
             (confirming === img.id ? (
               <span className="row__confirm" role="group" aria-label="消すか確かめる" aria-describedby={`confirm-${img.id}`}>
                 <span id={`confirm-${img.id}`} className="row__confirm-text">
-                  元に戻せません。
+                  {/* 貼られた画像は消すと PR でも表示されなくなる（第2期 U13） */}
+                  {img.shareable ? "貼った PR でも表示されなくなります。元に戻せません。" : "元に戻せません。"}
                 </span>
                 <button type="button" className="linkish linkish--danger" onClick={() => remove(img.id)}>
                   本当に消す

@@ -1,5 +1,5 @@
 import { Link, useLinkStatus, useShared } from "@void/react";
-import { signInWithGitHub } from "../components/auth";
+import { SignInButton } from "../components/SignInButton";
 import { type ReactNode, useEffect, useRef } from "react";
 import { ThemeSwitch } from "../components/ThemeSwitch";
 import "../components/skip-link.css";
@@ -104,9 +104,9 @@ export default function Layout({ children }: { children: ReactNode }) {
               <span>{viewer.name}</span>
             </Link>
           ) : (
-            <button type="button" className="nav__login" onClick={() => signInWithGitHub()} title="GitHub でログインします。画像の投稿にだけ必要です">
+            <SignInButton className="nav__login" busyLabel="移動中…" title="GitHub でログインします。画像の投稿にだけ必要です">
               ログイン
-            </button>
+            </SignInButton>
           )}
         </div>
       </header>

@@ -109,6 +109,8 @@ export default function Detail({ image, unreviewed, others }: Props) {
       // 報告が重なると画像が隠れる。先読みしておいた一覧を捨てて、隠れた画像を出さない
       router.flushAll();
       setReporting(false);
+      // 押したボタンは消えるので、「報告済み」へフォーカスを返す（第2期 A9）
+      requestAnimationFrame(() => document.getElementById("report-toggle")?.focus());
       toast(data.duplicate ? "この画像の報告は、すでに受け付けています" : "報告を受け付けました。ありがとうございます");
     } else {
       toast("報告できませんでした", "error");
@@ -151,6 +153,10 @@ export default function Detail({ image, unreviewed, others }: Props) {
           >
             ← ギャラリー
           </Link>
+          {/* PR の画像から直接来た人に、ここが何のサイトかを伝える（第2期 N6） */}
+          <span className="detail__site">
+            lgtmkit は、PR に貼る LGTM 画像を押すだけでコピーできるサイトです。<Link href="/create">自分で作る</Link>こともできます。
+          </span>
         </p>
         <h1 className="page-title">{image.caption}</h1>
         {/* D6: 文字だけだとどの画像か区別できないので、元の作品名と作者を添える */}
@@ -242,10 +248,13 @@ export default function Detail({ image, unreviewed, others }: Props) {
           <button
             type="button"
             className="linkish"
-            onClick={() => setReporting((v) => !v)}
-            disabled={reported}
-            aria-expanded={reporting && !reported}
-            aria-controls="report"
+            id="report-toggle"
+            // 報告した後も disabled にしない（フォーカスが body に落ちるため）。押しても何もしない
+            onClick={() => !reported && setReporting((v) => !v)}
+            aria-disabled={reported || undefined}
+            aria-expanded={reported ? undefined : reporting}
+            // 開いているときだけ、欄を指す（閉じているときは欄が無い）
+            aria-controls={reporting && !reported ? "report" : undefined}
           >
             {reported ? "報告済み" : "問題を報告"}
           </button>
@@ -274,7 +283,14 @@ export default function Detail({ image, unreviewed, others }: Props) {
               <button type="button" className="btn btn--small" onClick={report}>
                 報告する
               </button>
-              <button type="button" className="linkish" onClick={() => setReporting(false)}>
+              <button
+                type="button"
+                className="linkish"
+                onClick={() => {
+                  setReporting(false);
+                  requestAnimationFrame(() => document.getElementById("report-toggle")?.focus());
+                }}
+              >
                 やめる
               </button>
             </div>

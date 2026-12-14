@@ -103,7 +103,7 @@ export default function Extension() {
         </Use>
       </section>
       <p className="ext__note">
-        ツールバーのアイコンからも画像を選べます。☆ を押した画像はお気に入りになり、右クリックのメニューにも並びます。
+        ツールバーのアイコンからも画像を選べます。☆ を押した画像はお気に入りになり、右クリックのメニューにも並びます。サイトのお気に入りとは別々に保存されます。
       </p>
 
       <section className="prose ext__section" id="install">

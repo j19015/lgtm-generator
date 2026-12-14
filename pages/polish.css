@@ -644,3 +644,60 @@ h2.docs-card__title {
 .page-title[tabindex="-1"]:focus:not(:focus-visible) {
   outline: none;
 }
+
+/* ---- 第2期 3 回目の細かい所 ---- */
+/* 詳細ページの頭の、サイトの説明（N6） */
+.detail__site {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.detail__site a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* 押しても何もしないあいだのリンク風ボタン（「報告済み」など） */
+.linkish[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.6;
+  text-decoration: none;
+}
+
+/* iOS は 16px 未満の入力欄にフォーカスすると画面を拡大するので、指で使う画面では 16px に（S4） */
+@media (pointer: coarse) {
+  .report__note {
+    font-size: 16px;
+  }
+
+  /* 詳細の貼り付け用コードの「コピー」を、ほかのコピーと同じくらい押しやすく（S7） */
+  .btn--small.snippet__copy {
+    height: 40px;
+  }
+}
+
+/* お気に入り・最近の列は横にスクロールする枠なので、フォーカスの枠が切れないよう内側に余白を取る（H9） */
+.recent__list {
+  padding: 6px 6px 8px;
+  margin: -6px -6px -4px;
+  /* 横のスナップで左の余白が隠れないように */
+  scroll-padding-inline: 6px;
+}
+
+/* 検索欄の枠が紙に対して薄く（1.85:1）、弱視では見つけにくかった（A14）。文字の薄い色と同じ濃さに */
+.finder__search {
+  border-color: var(--muted);
+}
+
+/* 狭い画面で「別の1枚」などの操作が折り返さないように（S5） */
+.toast__action {
+  white-space: nowrap;
+}
+
+/* ログイン前の案内（左寄せの段）の注記は、ほかの段と同じく左に寄せる（第2期 N） */
+.gate .panel__note {
+  text-align: left;
+}
