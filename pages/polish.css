@@ -523,3 +523,40 @@ h2.docs-card__title {
 #mine-title:focus {
   outline: none;
 }
+
+/* M8: 審査の画像。押すと原寸を別のタブで開く。スマホでは全幅に */
+.row__zoom {
+  display: block;
+  cursor: zoom-in;
+}
+
+.row__zoom img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  border-radius: var(--radius);
+  background: var(--paper-sunk);
+  object-fit: cover;
+}
+
+@media (max-width: 720px) {
+  .row--review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* G21: 検索の切り替えは、320px でタブと 1 行に収めるため見た目は 36px のまま、押せる範囲だけ 44px に広げる */
+.finder-toggle {
+  position: relative;
+}
+
+.finder-toggle::after {
+  content: "";
+  position: absolute;
+  inset: 0 -4px;
+}
+
+/* L18: いまは viewport-fit=cover を使っていないので env() は 0。画面の端まで描く設定にしたときに、ホームバーの上に余白を取るための備え */
+.toast-region:not([data-top]) {
+  bottom: calc(24px + env(safe-area-inset-bottom));
+}

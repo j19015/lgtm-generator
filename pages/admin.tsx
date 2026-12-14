@@ -1,5 +1,5 @@
 import { Link, useRouter } from "@void/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "../components/clipboard";
 import { StatusBadge } from "../components/StatusBadge";
 import { type Moderation, reasonLabel } from "../src/moderation-labels";
@@ -37,20 +37,37 @@ function AiNote({ ai }: { ai: Moderation | null }) {
   );
 }
 
+// 見送りも画像のファイルを消す。戻せないことと、投稿者にどう見えるかを分けて書く
+const CONFIRM: Record<"reject" | "delete", { text: string; yes: string }> = {
+  reject: { text: "画像は削除され、投稿者には「見送り」と出ます。戻せません。", yes: "見送って削除する" },
+  delete: { text: "画像を削除します。戻せません。", yes: "削除する" },
+};
+
 export default function Admin({ pending, flagged, autoBlocked }: Props) {
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const router = useRouter();
+  // M6: 戻せない操作（見送り・削除）は、ブラウザの確認窓ではなく、その場で確かめる
+  const [confirming, setConfirming] = useState<{ id: string; action: "reject" | "delete" } | null>(null);
+
+  // 操作の後にフォーカスを移す先（行が消えたり、確かめる欄が閉じたりするとフォーカスが失われるため）。
+  // 描き直しが終わってから移すよう、gone と busy が変わった後の effect で移す
+  const focusAfter = useRef<string | null>(null);
+  useEffect(() => {
+    if (busy || !focusAfter.current) return;
+    const el = document.querySelector<HTMLElement>(focusAfter.current);
+    focusAfter.current = null;
+    el?.focus();
+  }, [gone, busy]);
 
   async function act(id: string, action: Action) {
-    // 見送りも画像のファイルを消す。戻せないことと、投稿者にどう見えるかを分けて書く
-    const confirmText =
-      action === "reject"
-        ? "見送ると画像は削除され、投稿者には「見送り」と表示されます。元に戻せません。"
-        : action === "delete"
-          ? "画像を削除します。元に戻せません。"
-          : null;
-    if (confirmText && !window.confirm(confirmText)) return;
+    setConfirming(null);
+    // 同じ欄の次の行（無ければ前の行）の最初のボタン。どちらも無ければ欄の見出し
+    const inPending = pending.some((p) => p.id === id);
+    const rows = (inPending ? pending : flagged).filter((p) => !gone.has(p.id));
+    const at = rows.findIndex((p) => p.id === id);
+    const near = rows[at + 1] ?? rows[at - 1];
+    const next = near ? `#row-${near.id} .row__actions button` : inPending ? "#pending-title" : "#flagged-title";
     setBusy(id);
     try {
       const res = await fetch(`/api/admin/images/${id}`, {
@@ -59,11 +76,14 @@ export default function Admin({ pending, flagged, autoBlocked }: Props) {
         body: JSON.stringify({ action }),
       });
       if (!res.ok) throw new Error();
+      focusAfter.current = next;
       setGone((s) => new Set(s).add(id));
       // 先読みしておいたページ（一覧・自分の投稿など）を捨てる。古い一覧を見せないため
       router.flushAll();
       toast(DONE[action]);
     } catch {
+      // 確かめる欄は閉じたので、押したボタンの元の場所へ戻す
+      focusAfter.current = action === "reject" || action === "delete" ? `#${action}-${id}` : `#row-${id} .row__actions button`;
       toast("できませんでした", "error");
     } finally {
       setBusy(null);
@@ -83,7 +103,7 @@ export default function Admin({ pending, flagged, autoBlocked }: Props) {
       </div>
 
       <section aria-labelledby="pending-title">
-        <h2 id="pending-title" className="section-title">
+        <h2 id="pending-title" className="section-title" tabIndex={-1}>
           確認待ち <span className="count">{waiting.length}</span>
         </h2>
         {waiting.length === 0 ? (
@@ -91,8 +111,11 @@ export default function Admin({ pending, flagged, autoBlocked }: Props) {
         ) : (
           <ul className="rows">
             {waiting.map((img) => (
-              <li key={img.id} className="row row--review">
-                <img src={img.imageUrl} width={img.width} height={img.height} alt={img.caption} />
+              <li key={img.id} id={`row-${img.id}`} className="row row--review">
+                {/* M8: 顔やナンバーを確かめられるよう、原寸を別のタブで開ける */}
+                <a href={img.imageUrl} target="_blank" rel="noopener" className="row__zoom" aria-label={`「${img.caption}」を原寸で開く（新しいタブ）`}>
+                  <img src={img.imageUrl} width={img.width} height={img.height} alt={img.caption} />
+                </a>
                 <div className="row__body">
                   <p className="row__title">
                     <span>{img.caption}</span>
@@ -107,9 +130,30 @@ export default function Admin({ pending, flagged, autoBlocked }: Props) {
                   <button type="button" className="btn btn--ink btn--small" disabled={busy === img.id} onClick={() => act(img.id, "approve")}>
                     公開する
                   </button>
-                  <button type="button" className="linkish" disabled={busy === img.id} onClick={() => act(img.id, "reject")}>
-                    見送って削除
-                  </button>
+                  {confirming?.id === img.id && confirming.action === "reject" ? (
+                    <span className="row__confirm" role="group" aria-label="確かめる" aria-describedby={`confirm-${img.id}`}>
+                      <span id={`confirm-${img.id}`} className="row__confirm-text">{CONFIRM.reject.text}</span>
+                      <button type="button" className="linkish linkish--danger" disabled={busy === img.id} onClick={() => act(img.id, "reject")}>
+                        {CONFIRM.reject.yes}
+                      </button>
+                      {/* 2 回押しで消えないよう、フォーカスは戻せる方に置く */}
+                      <button
+                        type="button"
+                        className="linkish"
+                        autoFocus
+                        onClick={() => {
+                          setConfirming(null);
+                          requestAnimationFrame(() => document.getElementById(`reject-${img.id}`)?.focus());
+                        }}
+                      >
+                        やめる
+                      </button>
+                    </span>
+                  ) : (
+                    <button type="button" id={`reject-${img.id}`} className="linkish" disabled={busy === img.id} onClick={() => setConfirming({ id: img.id, action: "reject" })}>
+                      見送って削除
+                    </button>
+                  )}
                 </div>
               </li>
             ))}
@@ -118,7 +162,7 @@ export default function Admin({ pending, flagged, autoBlocked }: Props) {
       </section>
 
       <section aria-labelledby="flagged-title">
-        <h2 id="flagged-title" className="section-title">
+        <h2 id="flagged-title" className="section-title" tabIndex={-1}>
           報告があったもの <span className="count">{reported.length}</span>
         </h2>
         {reported.length === 0 ? (
@@ -126,8 +170,11 @@ export default function Admin({ pending, flagged, autoBlocked }: Props) {
         ) : (
           <ul className="rows">
             {reported.map((img) => (
-              <li key={img.id} className="row row--review">
-                <img src={img.imageUrl} width={img.width} height={img.height} alt={img.caption} />
+              <li key={img.id} id={`row-${img.id}`} className="row row--review">
+                {/* M8: 顔やナンバーを確かめられるよう、原寸を別のタブで開ける */}
+                <a href={img.imageUrl} target="_blank" rel="noopener" className="row__zoom" aria-label={`「${img.caption}」を原寸で開く（新しいタブ）`}>
+                  <img src={img.imageUrl} width={img.width} height={img.height} alt={img.caption} />
+                </a>
                 <div className="row__body">
                   <p className="row__title">
                     <StatusBadge status={img.status} />
@@ -155,9 +202,30 @@ export default function Admin({ pending, flagged, autoBlocked }: Props) {
                       非公開にする
                     </button>
                   )}
-                  <button type="button" className="linkish" disabled={busy === img.id} onClick={() => act(img.id, "delete")}>
-                    消す
-                  </button>
+                  {confirming?.id === img.id && confirming.action === "delete" ? (
+                    <span className="row__confirm" role="group" aria-label="確かめる" aria-describedby={`confirm-${img.id}`}>
+                      <span id={`confirm-${img.id}`} className="row__confirm-text">{CONFIRM.delete.text}</span>
+                      <button type="button" className="linkish linkish--danger" disabled={busy === img.id} onClick={() => act(img.id, "delete")}>
+                        {CONFIRM.delete.yes}
+                      </button>
+                      {/* 2 回押しで消えないよう、フォーカスは戻せる方に置く */}
+                      <button
+                        type="button"
+                        className="linkish"
+                        autoFocus
+                        onClick={() => {
+                          setConfirming(null);
+                          requestAnimationFrame(() => document.getElementById(`delete-${img.id}`)?.focus());
+                        }}
+                      >
+                        やめる
+                      </button>
+                    </span>
+                  ) : (
+                    <button type="button" id={`delete-${img.id}`} className="linkish" disabled={busy === img.id} onClick={() => setConfirming({ id: img.id, action: "delete" })}>
+                      消す
+                    </button>
+                  )}
                 </div>
               </li>
             ))}

@@ -2,7 +2,7 @@
 import { images } from "@schema";
 import { and, eq, inArray, or, sql, type SQL } from "void/db";
 import { CAPTION_GROUPS } from "./captions";
-import { type Filter, JA_WORDS, MAX_TERMS, SEPARATORS } from "./filter";
+import { altsFor, type Filter, MAX_TERMS, SEPARATORS } from "./filter";
 
 
 function escapeLike(s: string): string {
@@ -17,19 +17,23 @@ const HAYSTACK = (() => {
   for (const ch of SEPARATORS) {
     s = sql`replace(${s}, ${sql.raw(`'${ch === "'" ? "''" : ch}'`)}, ' ')`;
   }
-  return sql`(' ' || ${s})`;
+  return sql`(' ' || ${s} || ' ')`;
 })();
 
 // 1語が、作品名・作者・投稿者・焼き込んだ文字のどれかに当たるか。大文字と小文字は区別しない。
 // 英数字の語は語の頭から比べる（otter は "Sea-otter" に当たり、cat は作者名の "Cate" に当たらない）。
 // 日本語などは語の区切りが無いので部分一致にする
 function termMatches(term: string): SQL {
-  const alts = [term, ...(JA_WORDS[term] ?? [])];
+  const alts = altsFor(term);
+  // 広げた英語は複数形（語尾に s）にも当てる（cat → cats）
+  const words = alts.flatMap((alt, i) => (i > 0 && /^[a-z ]+$/i.test(alt) ? [alt, `${alt}s`] : [alt]));
   return or(
-    ...alts.map((alt) => {
+    ...words.map((alt, i) => {
       // SQLite の lower() は ASCII しか小文字にしないので、ほかの文字は打たれたまま比べる
       const ascii = /^[\x20-\x7e]+$/.test(alt);
-      const pattern = ascii ? `% ${escapeLike(alt.toLowerCase())}%` : `%${escapeLike(alt)}%`;
+      // 広げた言葉（2つ目から）は語の終わりまで比べる。cat が caterpillar に、sea が seal に当たらないように
+      const tail = i === 0 ? "%" : " %";
+      const pattern = ascii ? `% ${escapeLike(alt.toLowerCase())}${tail}` : `%${escapeLike(alt)}%`;
       return sql`${HAYSTACK} LIKE ${pattern} ESCAPE '\\'`;
     }),
   )!;

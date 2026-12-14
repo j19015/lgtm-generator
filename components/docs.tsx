@@ -1,7 +1,7 @@
 // 開発者向けドキュメント（/docs 以下）の共通の部品。API（/docs/api）と MCP（/docs/mcp）で同じものを使う。
 // 見た目は pages/docs/docs.css（クラスは docs- 接頭辞）。構成は Unsplash・GIPHY などの公開 API の説明を参考にしている
 import type { Link } from "@void/react";
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 import { CopyButton } from "./CopyButton";
 
 // 左のナビに並べるページ。ページを足したら、ここに1行足す（/docs の一覧にも出る）
@@ -51,11 +51,49 @@ export function DocsHeader({
 }
 
 // ページの中の目次。items の id は DocsSection の id と合わせる
+// O21: 長いページでも目次が付いてくるよう、デスクトップでは画面の上に留める。いま読んでいる節に印を付ける
 export function DocsToc({ items }: { items: { id: string; label: string }[] }) {
+  const [current, setCurrent] = useState<string | null>(null);
+  const ref = useRef<HTMLElement>(null);
+  // 目次の高さ（折り返すと変わる）を、節へ飛んだときの上の余白に使う。見出しが目次の下に隠れないように
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => document.documentElement.style.setProperty("--docs-toc-h", `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // items は毎回新しい配列で渡されるので、ID の並びで見張り直すかを決める
+  const ids = items.map((i) => i.id).join(" ");
+  useEffect(() => {
+    const sections = ids.split(" ").map((id) => document.getElementById(id)).filter((e): e is HTMLElement => !!e);
+    // 見出しが画面の上（目次の下あたり）を過ぎた最後の節を「いま」とする
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      let now: string | null = null;
+      const line = (ref.current?.offsetHeight ?? 0) + 40;
+      for (const s of sections) if (s.getBoundingClientRect().top <= line) now = s.id;
+      // 一番下まで来たら、上まで届かない最後の節を「いま」とする
+      if (sections.length && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) now = sections[sections.length - 1].id;
+      setCurrent(now);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [ids]);
   return (
-    <nav className="docs-toc" aria-label="このページの目次">
+    <nav ref={ref} className="docs-toc" aria-label="このページの目次">
       {items.map((i) => (
-        <a key={i.id} href={`#${i.id}`}>
+        <a key={i.id} href={`#${i.id}`} aria-current={current === i.id ? "location" : undefined}>
           {i.label}
         </a>
       ))}
