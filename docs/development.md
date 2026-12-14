@@ -126,6 +126,23 @@ Worker の Secret に入れるもの（deploy.yml が GitHub の secrets から�
 
 秘密の値は Worker の Secret に入れます（`npx void secret put HASH_SALT`）。
 
+## コミットとマージ
+
+main の履歴は公開されるので、[Conventional Commits](https://www.conventionalcommits.org/ja/v1.0.0/) の形にそろえます。種類・範囲・例は [CONTRIBUTING.md](../CONTRIBUTING.md#commit-messages) にあります。
+
+- PR は squash でマージし、PR のタイトルが main のコミットの1行目になります。タイトルは `feat: お気に入りを入れる` のように `種類(範囲): 説明` で書きます。`.github/workflows/pr-title.yml`（[amannn/action-semantic-pull-request](https://github.com/amannn/action-semantic-pull-request)）が形を確かめ、外れていると PR のチェックが赤くなります。タイトルを直すと再実行されます。GitHub の Revert ボタンで作った PR（`Revert "..."`）は `revert: ...` に直します。
+- リポジトリの設定は squash だけを許し、コミットの既定を「Pull request title」（本文なし）にします。マージコミットと rebase は使いません。ルールセットで main へのマージに「Conventional Commits」のチェックを必須にし、形の外れたタイトルではマージできないようにします。これで GitHub の画面からマージしても、ブランチの途中のコミットや `Co-Authored-By` が本文に並びません。
+- API でマージするときは、タイトルと本文を明示します（設定の既定に頼らない）。
+
+  ```sh
+  gh api -X PUT repos/j19015/lgtmkit/pulls/<n>/merge \
+    -f merge_method=squash \
+    -f commit_title="<PR のタイトル> (#<n>)" \
+    -f commit_message="<任意: 1〜3 行の補足と Co-Authored-By などの trailer>"
+  ```
+
+- 2026-12-15 より前のコミットは prefix なしの日本語です。公開済みの履歴は書き換えません（force push しない）。
+
 ## 開発ログ
 
 開発の経緯（判断の理由、つまずき、スクリーンショット）を [`docs/devlog/`](devlog/README.md) に日付ごとに残しています。作業が終わったら、`docs/devlog/YYYY-MM-DD/<slug>.md` をテンプレートどおりに書いて PR に含めます。手順は [docs/devlog/README.md](devlog/README.md) にあります。
@@ -134,7 +151,7 @@ Worker の Secret に入れるもの（deploy.yml が GitHub の secrets から�
 
 - README は英語の [README.md](../README.md) と日本語の [README.ja.md](../README.ja.md) の2つです。片方を変えたら、もう片方もそろえます。
 - README の「Add your own」の3枚は本番の `/i/:id.webp` をそのまま表示しています。非公開になったら差し替え、写真のクレジット（作品名・作者・ライセンス）も直します。先頭のスクリーンショット（`docs/images/extension-preview.jpg`）にはコアラ（WdP6FNLNVJ、CC BY 3.0）が写っているので、その画像を差し替えてもクレジットは残します。
-- README の先頭のバナー（`docs/images/banner-light.png`・`banner-dark.png`）と、GitHub のソーシャルプレビュー（1280×640）は、どちらも `python3 scripts/social-preview.py`（Pillow と Inter・JetBrains Mono のフォントが要る。Linux のコンテナが楽）で作ります。ソーシャルプレビューは `docs/images/social-preview.png` をリポジトリの Settings → General → Social preview から上げます（API では設定できません）。サイトの OGP 画像は `public/og.png` で別物で、`python3 scripts/og-image.py` で作ります。Slack はリンクの画像を正方形に切り抜いて小さく出すので、中身は中央の 630×630 の内側にまとめ、小さい文字は入れません。作り直したら `void.config.ts` の `og:image` の `?v=` を上げます（Slack や X は画像を URL ごとに覚えているため）。
+- README の先頭のバナー（`docs/images/banner-light.png`・`banner-dark.png`）と、GitHub のソーシャルプレビュー（1280×640）は、どちらも `python3 scripts/social-preview.py`（Pillow と Inter・JetBrains Mono のフォントが要る。Linux のコンテナが楽）で作ります。ソーシャルプレビューは `docs/images/social-preview.png` をリポジトリの Settings → General → Social preview から上げます（API では設定できません）。マーク（緑の丸に肉球）は `public/favicon.svg` と `scripts/mark.py` に同じ形で書いてあり、拡張のアイコンと色と構成をそろえています。形を変えたら両方を直し、`python3 scripts/mark.py` で `public/apple-touch-icon.png` を作り直してから、バナーも作り直します。サイトの OGP 画像は `public/og.png` で別物で、`python3 scripts/og-image.py` で作ります。Slack はリンクの画像を正方形に切り抜いて小さく出すので、中身は中央の 630×630 の内側にまとめ、小さい文字は入れません。作り直したら `void.config.ts` の `og:image` の `?v=` を上げます（Slack や X は画像を URL ごとに覚えているため）。
 
 ## ライセンス表示
 

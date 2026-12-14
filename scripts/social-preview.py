@@ -18,6 +18,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
+from mark import paw_mark
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs/images/social-preview.png"
 
@@ -55,7 +57,7 @@ def px(*v: float) -> list[int]:
 
 
 def check_box(d: ImageDraw.ImageDraw, x: float, y: float, s: float, fill, stroke, radius: float = 0.22) -> None:
-    """サイトのロゴ（public/favicon.svg）と同じ、角の丸い四角にチェック。"""
+    """角の丸い四角にチェック（承認の印）。"""
     d.rounded_rectangle(px(x, y, x + s, y + s), radius=round(s * radius * S), fill=fill)
     d.line(
         [(S * (x + s * 0.28), S * (y + s * 0.52)), (S * (x + s * 0.43), S * (y + s * 0.66)), (S * (x + s * 0.72), S * (y + s * 0.34))],
@@ -119,7 +121,9 @@ def draw(c: dict) -> Image.Image:
 
     # 左: ロゴ、見出し、入口
     pad = 88
-    check_box(d, pad, 112, 40, c["ink"], c["paper"])
+    # サイトの favicon・拡張のアイコンと同じ、緑の丸に肉球（scripts/mark.py）
+    logo = paw_mark(42 * S)
+    img.paste(logo, (S * pad, S * 111), logo)
     d.text((S * (pad + 56), S * 112), "lgtmkit", font=font(INTER_BOLD, 34), fill=c["ink"])
 
     head = font(INTER_BOLD, 52)
