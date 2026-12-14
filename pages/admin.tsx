@@ -195,7 +195,7 @@ export default function Admin({ pending, flagged, autoBlocked }: Props) {
                 <div className="row__actions">
                   {img.status === "hidden" ? (
                     <button type="button" className="btn btn--small" disabled={busy === img.id} onClick={() => act(img.id, "restore")}>
-                      公開に戻す
+                      {img.neverReviewed ? "確認待ちに戻す" : "公開に戻す"}
                     </button>
                   ) : (
                     <button type="button" className="btn btn--small" disabled={busy === img.id} onClick={() => act(img.id, "hide")}>

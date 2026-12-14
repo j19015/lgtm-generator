@@ -64,6 +64,8 @@ const RULES: readonly Rule[] = [
 
 // 保存するときに、元の Cache-Control（ブラウザ向け）をここに退避しておき、返すときに戻す
 const CLIENT_CC = "X-Lgtm-Client-Cache-Control";
+// ハンドラーがルールより短く置きたいときに付ける秒数（確認前の限定公開の画像など）。外には出さない
+export const EDGE_TTL_HEADER = "X-Lgtm-Edge-Ttl";
 
 function ruleFor(url: URL): Rule | null {
   const rule = RULES.find((r) => r.match(url.pathname));
@@ -104,6 +106,15 @@ function fromCache(hit: Response, req: Request): Response {
   return notModified(res, req) ?? res;
 }
 
+function dropEdgeTtl(res: Response): void {
+  if (!res.headers.has(EDGE_TTL_HEADER)) return;
+  try {
+    res.headers.delete(EDGE_TTL_HEADER);
+  } catch {
+    // 書き換えられない応答（fetch の結果など）はそのまま返す
+  }
+}
+
 // GET/HEAD のときだけ使う。当たればその応答、外れなら render() を呼んで、置けるものは置いて返す
 export async function withEdgeCache(req: Request, render: () => Promise<Response>): Promise<Response> {
   const store = cache();
@@ -112,6 +123,7 @@ export async function withEdgeCache(req: Request, render: () => Promise<Response
   if (!rule) return render();
   if (!store) {
     const res = await render();
+    dropEdgeTtl(res);
     return notModified(res, req) ?? res;
   }
 
@@ -120,11 +132,15 @@ export async function withEdgeCache(req: Request, render: () => Promise<Response
   if (hit) return fromCache(hit, req);
 
   const res = await render();
+  const asked = Number.parseInt(res.headers.get(EDGE_TTL_HEADER) ?? "", 10);
+  dropEdgeTtl(res);
   if (req.method === "GET" && storable(res)) {
+    const ttl = asked > 0 ? Math.min(asked, rule.ttl) : rule.ttl;
     const headers = new Headers(res.headers);
+    headers.delete(EDGE_TTL_HEADER);
     const cc = res.headers.get("Cache-Control");
     if (cc) headers.set(CLIENT_CC, cc);
-    headers.set("Cache-Control", `public, max-age=${rule.ttl}`);
+    headers.set("Cache-Control", `public, max-age=${ttl}`);
     const copy = new Response(res.clone().body, { status: 200, headers });
     waitUntil(store.put(key, copy).catch((err) => console.error("[edge-cache] put failed", err)));
     try {

@@ -2,11 +2,11 @@ import { images } from "@schema";
 import { HTTPException } from "hono/http-exception";
 import { defineHandler, defineHead } from "void";
 import type { InferProps } from "void";
-import { and, db, eq, ne } from "void/db";
+import { and, db, eq, inArray, ne } from "void/db";
 import { orderFor } from "../../src/order";
 import { isImageId } from "../../src/ids";
 import { sampleBySeed } from "../../src/sample";
-import { originOf, present } from "../../src/present";
+import { linkShareable, originOf, present } from "../../src/present";
 import { SITE_NAME, jsonLd, siteUrl } from "../../src/site";
 
 export type Props = InferProps<typeof loader>;
@@ -19,8 +19,10 @@ export const loader = defineHandler(async (c) => {
   // 本体と「ほかの画像」の下読みは同時に投げる（D1 への往復を 1 回分減らす）。
   // 全行を並べる予備の読み方は、画像があると分かってからだけ使う（存在しない ID で重い読み取りをさせない）
   const sampled = sampleBySeed(seedOf(id), 6, id).catch(() => null);
-  const row = await db.select().from(images).where(and(eq(images.id, id), eq(images.status, "published"))).get();
-  if (!row) throw new HTTPException(404, { message: "見つかりません" });
+  const row = await db.select().from(images).where(and(eq(images.id, id), inArray(images.status, ["published", "pending"]))).get();
+  // 確認待ちは、限定公開のもの（src/present.ts の linkShareable）だけ。PR に貼られた画像から来た人が、報告できるように開く
+  if (!row || !linkShareable(row)) throw new HTTPException(404, { message: "見つかりません" });
+  const unreviewed = row.status !== "published";
   const others =
     (await sampled) ??
     (await db
@@ -30,7 +32,7 @@ export const loader = defineHandler(async (c) => {
       .orderBy(...orderFor("random", seedOf(id)))
       .limit(6));
   const origin = originOf(c.req.url);
-  return { image: present(row, origin), others: others.map((r) => present(r, origin)) };
+  return { image: present(row, origin), unreviewed, others: others.map((r) => present(r, origin)) };
 });
 
 // 画像 ID から 1〜2^31-2 の種を作る
@@ -40,7 +42,11 @@ function seedOf(id: string): number {
   return h + 1;
 }
 
-export const head = defineHead<Props>((c, { image }) => {
+export const head = defineHead<Props>((c, { image, unreviewed }) => {
+  // 確認前の画像は検索エンジンにも SNS のプレビューにも出さない
+  if (unreviewed) {
+    return { title: image.caption, titleTemplate: "%s — lgtmkit", meta: [{ name: "robots", content: "noindex, nofollow" }] };
+  }
   const base = siteUrl(new URL(c.req.url).origin);
   const pageUrl = `${base}/p/${image.id}`;
   const imageUrl = `${base}/i/${image.id}.webp`;

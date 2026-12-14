@@ -81,13 +81,19 @@ function Mine({ images }: { images: Props["images"] }) {
             {jstDate(img.createdAt)} 投稿
             {img.status === "published" && ` · ${img.copyCount}回コピー`}
           </p>
-          {img.status === "pending" && <p className="row__note">確認が済むとギャラリーに公開されます。</p>}
+          {/* 確認前でも、自動チェックで気になる点が無かったものは本人が PR に貼れる（限定公開。src/present.ts の linkShareable） */}
+          {img.status === "pending" &&
+            (img.shareable ? (
+              <p className="row__note">確認前でも、コピーして PR に貼れます。ギャラリーに出るのは確認が済んでからです。</p>
+            ) : (
+              <p className="row__note">確認が済むと、PR に貼れるようになり、ギャラリーにも公開されます。</p>
+            ))}
           {img.status === "rejected" && <p className="row__note">規約に合わないため、公開を見送りました。</p>}
-          {img.status === "hidden" && <p className="row__note">報告が重なったため、確認のあいだ非公開にしています。</p>}
+          {img.status === "hidden" && <p className="row__note">報告を受けたため、確認のあいだ非公開にしています。</p>}
         </div>
         <div className="row__actions">
-          {img.status === "published" && (
-            <button type="button" className="btn btn--small" onClick={() => copyMarkdown(img)}>
+          {img.shareable && (
+            <button type="button" className="btn btn--small" onClick={() => copyMarkdown(img, { remember: img.status === "published" })}>
               コピー
             </button>
           )}

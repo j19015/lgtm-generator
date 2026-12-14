@@ -68,3 +68,13 @@
   gap: 8px;
   margin-top: 14px;
 }
+
+/* 限定公開（確認待ち）の画像の注意書き。お気に入りの代わりに置く */
+.detail__note {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}

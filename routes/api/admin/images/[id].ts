@@ -25,7 +25,7 @@ export const POST = defineHandler(async (c) => {
   const action = body?.action as Action;
   if (!ACTIONS.includes(action)) return c.json({ error: "操作が正しくありません" }, 400);
 
-  const row = await db.select({ r2Key: images.r2Key, status: images.status }).from(images).where(eq(images.id, id)).get();
+  const row = await db.select({ r2Key: images.r2Key, status: images.status, source: images.source, reviewedAt: images.reviewedAt }).from(images).where(eq(images.id, id)).get();
   // 投稿者が消したものは画像が無いので、公開には戻せない
   if (!row || row.status === "deleted") return c.json({ error: "見つかりません" }, 404);
   const now = new Date().toISOString();
@@ -40,7 +40,13 @@ export const POST = defineHandler(async (c) => {
     await db.update(images).set({ status: "hidden", reviewedAt: now }).where(eq(images.id, id));
   } else {
     await db.delete(reports).where(eq(reports.imageId, id));
-    await db.update(images).set({ status: "published", reportCount: 0, reviewedAt: now }).where(eq(images.id, id));
+    // 確認前（限定公開）の投稿が報告で隠れたものは、報告を取り消しても確認待ちに戻すだけにする。
+    // 戻すと同時に公開すると、誰も確認していない画像がギャラリーに出てしまう
+    const neverReviewed = row.source === "upload" && !row.reviewedAt;
+    await db
+      .update(images)
+      .set(neverReviewed ? { status: "pending", reportCount: 0 } : { status: "published", reportCount: 0, reviewedAt: now })
+      .where(eq(images.id, id));
   }
   // 公開をやめた画像は、このデータセンターのキャッシュからも消す（ほかは最長1日で消える）
   if (action !== "approve" && action !== "restore") await forgetImage(id, [siteUrl(), originOf(c.req.url)]);

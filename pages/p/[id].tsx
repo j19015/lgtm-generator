@@ -35,7 +35,7 @@ function rememberReported(id: string) {
   }
 }
 
-export default function Detail({ image, others }: Props) {
+export default function Detail({ image, unreviewed, others }: Props) {
   const router = useRouter();
   const [reported, setReported] = useState(false);
   const [reporting, setReporting] = useState(false);
@@ -83,7 +83,8 @@ export default function Detail({ image, others }: Props) {
   async function copy(value: string, label: string, key: string, stamp = false) {
     if (await copyText(value)) {
       countCopy(image.id);
-      rememberCopy(image);
+      // 確認前の画像は「最近コピーした画像」に入れない（ギャラリーに出ないものなので、枠だけ使ってしまう）
+      if (!unreviewed) rememberCopy(image);
       toast(`${label} をコピーしました`);
       setCopied(key);
       if (stamp) setShot((n) => n + 1);
@@ -162,9 +163,14 @@ export default function Detail({ image, others }: Props) {
           <p className="detail__sub">投稿: {image.uploader.name}</p>
         ) : null}
 
-        <div className="detail__actions">
-          <FavoriteButton image={image} variant="detail" />
-        </div>
+        {unreviewed ? (
+          // 限定公開（確認待ち）。投稿者が PR に貼った画像から来た人向け。お気に入りはギャラリーに出るものだけ
+          <p className="detail__note">確認前の画像です。ギャラリーには出ず、リンクを知っている人だけが見られます。</p>
+        ) : (
+          <div className="detail__actions">
+            <FavoriteButton image={image} variant="detail" />
+          </div>
+        )}
 
         <ul className="snippets">
           {formats.map((f) => (

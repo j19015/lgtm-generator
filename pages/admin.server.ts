@@ -53,6 +53,8 @@ export const loader = defineHandler(async (c) => {
       uploaderName: r.uploaderName,
       source: r.source,
       ai: parseAi(r.aiResult),
+      // 確認前（限定公開）のまま報告で隠れた投稿。戻すときは公開せず確認待ちに戻す
+      neverReviewed: r.source === "upload" && !r.reviewedAt,
       reasons: reasons.filter((x) => x.imageId === r.id && x.reason).map((x) => x.reason as string),
     })),
   };
