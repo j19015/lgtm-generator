@@ -3,7 +3,7 @@
 PR のレビューに貼る LGTM 画像を、クリック1回で Markdown としてコピーできる Web アプリです。
 写真は [Wikimedia Commons](https://commons.wikimedia.org/) の CC0・CC BY・パブリックドメインの作品を使い、Cloudflare の Images binding で「LGTM」の文字を焼き込みます。
 
-本番: https://lgtm-generator.koki-weben-main.workers.dev
+本番: https://lgtmkit.com
 
 ## 構成
 
@@ -53,7 +53,7 @@ Chrome 拡張（計画のステップ3）からも使う前提の JSON API で�
 
 ## Chrome 拡張
 
-`extension/` にあります。GitHub のコメント欄のボタン、右クリック、`Alt+Shift+L` から LGTM の Markdown を貼れます。使う人向けの説明はサイトの [/extension](https://lgtm-generator.koki-weben-main.workers.dev/extension)、開発と公開の手順は [extension/README.md](extension/README.md) です。
+`extension/` にあります。GitHub のコメント欄のボタン、右クリック、`Alt+Shift+L` から LGTM の Markdown を貼れます。使う人向けの説明はサイトの [/extension](https://lgtmkit.com/extension)、開発と公開の手順は [extension/README.md](extension/README.md) です。
 
 ## 開発
 
@@ -80,7 +80,7 @@ main に入ると GitHub Actions が `void deploy` を実行します。リポ�
 Worker の Secret に入れるもの（deploy.yml が GitHub の secrets から入れる。無いものは飛ばす）:
 
 - `HASH_SALT`
-- `AUTH_GITHUB_CLIENT_ID` / `AUTH_GITHUB_CLIENT_SECRET`: GitHub の OAuth App。Callback URL は `https://lgtm-generator.koki-weben-main.workers.dev/api/auth/callback/github`。無いあいだはログインできないだけで、他は動く
+- `AUTH_GITHUB_CLIENT_ID` / `AUTH_GITHUB_CLIENT_SECRET`: GitHub の OAuth App。Redirect URI は `https://lgtmkit.com/api/auth/callback/github`（旧 workers.dev のものも残してある）。無いあいだはログインできないだけで、他は動く
 
 ## 投稿と審査
 

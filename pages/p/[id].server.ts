@@ -5,6 +5,7 @@ import type { InferProps } from "void";
 import { and, db, eq } from "void/db";
 import { isImageId } from "../../src/ids";
 import { originOf, present } from "../../src/present";
+import { SITE_NAME, jsonLd, siteUrl } from "../../src/site";
 
 export type Props = InferProps<typeof loader>;
 
@@ -16,15 +17,68 @@ export const loader = defineHandler(async (c) => {
   return { image: present(row, originOf(c.req.url)) };
 });
 
-export const head = defineHead<Props>((_c, { image }) => ({
-  title: `${image.caption}${image.credit?.creator ? ` — Photo by ${image.credit.creator}` : ""}`,
-  titleTemplate: "%s — lgtm",
-  meta: [
-    { property: "og:type", content: "article" },
-    { property: "og:title", content: `${image.caption} — lgtm` },
-    { property: "og:image", content: image.imageUrl },
-    { property: "og:image:width", content: String(image.width) },
-    { property: "og:image:height", content: String(image.height) },
-    { name: "twitter:card", content: "summary_large_image" },
-  ],
-}));
+export const head = defineHead<Props>((c, { image }) => {
+  const base = siteUrl(new URL(c.req.url).origin);
+  const pageUrl = `${base}/p/${image.id}`;
+  const imageUrl = `${base}/i/${image.id}.webp`;
+  const credit = image.credit;
+  const by = credit?.creator ? `写真: ${credit.creator}（${credit.license ?? "ライセンス不明"}）` : image.uploader?.name ? `投稿: ${image.uploader.name}` : "";
+  const description = `「${image.caption}」の LGTM 画像。押すだけで Markdown をコピーして、GitHub の PR レビューに貼れます。${by ? ` ${by}` : ""}`;
+  const title = `${image.caption}${credit?.creator ? ` — Photo by ${credit.creator}` : ""}`;
+
+  // Google 画像検索のライセンス表示に使われる ImageObject。
+  // ライセンスは Commons から取り直した値（DB）だけを使う。投稿画像はライセンスを付けない
+  const imageObject: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "ImageObject",
+    name: `LGTM 画像「${image.caption}」`,
+    description,
+    contentUrl: imageUrl,
+    url: pageUrl,
+    width: image.width,
+    height: image.height,
+    encodingFormat: "image/webp",
+    uploadDate: image.createdAt,
+    isPartOf: { "@type": "WebSite", name: SITE_NAME, url: `${base}/` },
+  };
+  if (credit) {
+    if (credit.creator) imageObject.creator = { "@type": "Person", name: credit.creator, ...(credit.creatorUrl ? { url: credit.creatorUrl } : {}) };
+    if (credit.creator) imageObject.creditText = credit.creator;
+    if (credit.licenseUrl) imageObject.license = credit.licenseUrl;
+    imageObject.acquireLicensePage = credit.sourceUrl || pageUrl;
+    if (credit.creator) imageObject.copyrightNotice = `${credit.creator} / ${credit.license ?? ""}`.trim();
+    if (credit.sourceUrl) imageObject.isBasedOn = credit.sourceUrl;
+  } else if (image.uploader?.name) {
+    imageObject.creator = { "@type": "Person", name: image.uploader.name };
+    imageObject.creditText = image.uploader.name;
+  }
+
+  return {
+    title,
+    titleTemplate: "%s — lgtm",
+    meta: [
+      { name: "description", content: description },
+      { property: "og:type", content: "article" },
+      { property: "og:title", content: `${image.caption} — lgtm` },
+      { property: "og:description", content: description },
+      // 一覧と同じ LGTM 画像そのものをプレビューに使う（800×500 の WebP）
+      { property: "og:image", content: imageUrl },
+      { property: "og:image:type", content: "image/webp" },
+      { property: "og:image:width", content: String(image.width) },
+      { property: "og:image:height", content: String(image.height) },
+      { property: "og:image:alt", content: image.caption },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+    script: [
+      jsonLd(imageObject),
+      jsonLd({
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "ギャラリー", item: `${base}/` },
+          { "@type": "ListItem", position: 2, name: image.caption, item: pageUrl },
+        ],
+      }),
+    ],
+  };
+});

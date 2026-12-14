@@ -1,3 +1,13 @@
 import { defineHead } from "void";
 
-export const head = defineHead(() => ({ title: "利用規約", titleTemplate: "%s — lgtm" }));
+const description = "LGTM 画像ギャラリーの利用規約です。画像の使い方、投稿できる画像、禁止事項を定めています。";
+
+export const head = defineHead(() => ({
+  title: "利用規約",
+  titleTemplate: "%s — lgtm",
+  meta: [
+    { name: "description", content: description },
+    { property: "og:title", content: "利用規約 — lgtm" },
+    { property: "og:description", content: description },
+  ],
+}));

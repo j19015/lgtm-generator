@@ -11,10 +11,18 @@ export default defineConfig({
   worker: {
     compatibility_date: "2026-12-01",
     vars: {
-      // cron から画像を作るときに、フォントの URL を組み立てるのに使う
-      SITE_URL: "https://lgtm-generator.koki-weben-main.workers.dev",
+      // 正規の URL。canonical・sitemap・構造化データと、workers.dev からの転送先に使う。
+      // cron から画像を作るときに、フォントの URL を組み立てるのにも使う
+      SITE_URL: "https://lgtmkit.com",
       // 投稿を審査できる人の GitHub ユーザー ID（数字、カンマ区切り）。j19015
       ADMIN_GITHUB_IDS: "51984968",
+      // 以下はページに埋め込む公開の値（秘密ではない）。空のあいだはタグを出さない（middleware/02.seo.ts）
+      // Google Search Console の HTML タグ（URL プレフィックスのプロパティ）の content
+      GOOGLE_SITE_VERIFICATION: "",
+      // Bing Webmaster Tools の HTML タグ（msvalidate.01）の content
+      BING_SITE_VERIFICATION: "",
+      // Cloudflare Web Analytics のサイトトークン（workers.dev はゾーンが無いので JS ビーコンで計測する）
+      CF_WEB_ANALYTICS_TOKEN: "",
     },
   },
   cloudflare: {
@@ -22,7 +30,9 @@ export default defineConfig({
     workers_dev: true,
     // バージョンごとの確認用 URL（Void がデプロイ前の確認に使う）。今の Worker の設定と合わせる
     preview_urls: true,
-    routes: [],
+    // 独自ドメイン（Cloudflare Registrar で 2026-12-14 に取得）。DNS と証明書は Cloudflare が用意する。
+    // デプロイのトークンに lgtmkit.com ゾーンの「Workers Routes 編集」が要る
+    routes: [{ pattern: "lgtmkit.com", custom_domain: true }],
     observability: { enabled: true },
     d1_databases: [
       {
@@ -43,7 +53,20 @@ export default defineConfig({
       { charset: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#f4f2ec" },
+      { name: "description", content: "クリックするだけで、LGTM 画像の Markdown がコピーされます。コードレビュー用の LGTM 画像ギャラリーです。" },
+      // SNS で共有されたときの見え方。og:image は相対パスでも Void がリクエストの origin で絶対 URL にする
+      { property: "og:site_name", content: "lgtm" },
+      { property: "og:locale", content: "ja_JP" },
+      { property: "og:type", content: "website" },
+      { property: "og:image", content: "/og.png" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "LGTM — PR に貼る LGTM 画像" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
-    link: [{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" }],
+    link: [
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+    ],
   },
 });

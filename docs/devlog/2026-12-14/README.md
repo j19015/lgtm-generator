@@ -32,6 +32,7 @@
 - [画像を増やし、ログインと投稿を足す](login-and-upload.md): PR #4・#5
 - [シャッフルと既存サイトの調査](shuffle-and-research.md): PR #6（別スレッドが記録）
 - [ペルソナを立てて UI の課題を洗い出す](persona-ui-audit.md): PR #11。スマホのメニュー崩れ、最近コピーした画像
+- [検索と SNS の土台、独自ドメイン、収益化の調べもの](seo-and-monetization.md): PR #10。lgtmkit.com を取得
 
 ## この日に決まった方針
 
