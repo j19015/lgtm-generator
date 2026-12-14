@@ -23,6 +23,9 @@ export default defineConfig({
       BING_SITE_VERIFICATION: "",
       // Cloudflare Web Analytics のサイトトークン（workers.dev はゾーンが無いので JS ビーコンで計測する）
       CF_WEB_ANALYTICS_TOKEN: "",
+      // 支援のページ（GitHub Sponsors）。空のあいだはフッターと「使い方」に支援のリンクを出さない。
+      // Sponsors の審査が通ってから "https://github.com/sponsors/j19015" を入れる
+      SPONSORS_URL: "",
     },
   },
   cloudflare: {
