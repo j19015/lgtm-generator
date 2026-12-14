@@ -9,6 +9,6 @@ export const GET = defineHandler(async (c) => {
   // ORDER BY RANDOM() は公開中の全行を読むので使わない（src/sample.ts）
   const row = await randomPublished();
   if (!row) return c.json({ error: "まだ画像がありません" }, 404);
-  c.header("Cache-Control", "no-store");
-  return { image: present(row, originOf(c.req.url)) };
+  // 素のオブジェクトを返すと Void が Response.json で作り直し、c.header() の値が消える。c.json() で返す
+  return c.json({ image: present(row, originOf(c.req.url)) }, 200, { "Cache-Control": "no-store" });
 });

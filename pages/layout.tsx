@@ -93,6 +93,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           )}
         </nav>
         <div className="account">
+          <ThemeSwitch />
           {viewer ? (
             <Link href="/me" className="nav__me" aria-label="自分の投稿">
               {viewer.image ? <img src={viewer.image} alt="" width={24} height={24} /> : null}
@@ -109,7 +110,6 @@ export default function Layout({ children }: { children: ReactNode }) {
         {children}
       </main>
       <footer className="colophon">
-        <ThemeSwitch />
         <p>
           写真は <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a> の CC0・CC BY・パブリックドメインの作品と、利用者の投稿です。{""}
           クレジットは各画像の詳細ページにあります。

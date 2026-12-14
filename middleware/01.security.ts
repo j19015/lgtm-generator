@@ -13,7 +13,11 @@ export default defineMiddleware(async (c, next) => {
   if (name) {
     const who = await clientHash(c.req.header("CF-Connecting-IP"), env.HASH_SALT ?? "lgtm-generator");
     if (await overLimit(name, `${name}:${who}`)) {
-      const res = c.json({ error: "リクエストが多すぎます。少し待ってからもう一度どうぞ" }, 429);
+      // MCP のクライアントは JSON-RPC の形でないと中身を読めないので、/mcp だけ形を変える（英語の文で）
+      const res =
+        c.req.path === "/mcp"
+          ? c.json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: `Rate limited. Retry after ${LIMITS[name].period} seconds.` } }, 429)
+          : c.json({ error: "リクエストが多すぎます。少し待ってからもう一度どうぞ" }, 429);
       res.headers.set("Retry-After", String(LIMITS[name].period));
       res.headers.set("Cache-Control", "no-store");
       res.headers.set("Access-Control-Allow-Origin", "*");

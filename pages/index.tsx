@@ -23,7 +23,7 @@ function galleryHref(sort: string, seed: number | null, filter: Filter): "/" | `
 }
 
 
-export default function Gallery({ sort, seed, filter, total, images, hasMore, recent: initialRecent, favorites: initialFavorites }: Props) {
+export default function Gallery({ sort, seed, filter, total, images, hasMore, recent: initialRecent, favorites: initialFavorites, goneFavorites }: Props) {
   const router = useRouter();
   const [list, setList] = useState<PublicImage[]>(images);
   const [page, setPage] = useState(1);
@@ -159,7 +159,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   // 説明を畳むかは開いた時点で決め、並べ替えやシャッフルで読み直しても変えない（変えると上の段組みが動く）。
   // 変わるのは、Cookie を使う前の履歴を一度だけ写したときだけ
   // お気に入りの列も同じく、サーバーが Cookie から描く。外したものはすぐ消え、入れたものは列が出ているときだけ末尾に足す
-  const favorites = useFavoriteRow(initialFavorites);
+  const favorites = useFavoriteRow(initialFavorites, goneFavorites);
   // 列の ☆ で外すと押したボタンが消えるので、フォーカスを次（なければ前）の ☆ へ移す。最後の 1 枚なら並び順のタブへ
   const favListRef = useRef<HTMLUListElement>(null);
   function focusAfterRemove(id: string) {
@@ -180,6 +180,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
     toast("履歴を消しました", "ok", {
       action: {
         label: "元に戻す",
+        undo: true,
         run: () => {
           restoreRecent(saved);
           setRecent(shown);

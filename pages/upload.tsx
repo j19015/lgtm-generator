@@ -3,6 +3,7 @@ import { type ChangeEvent, type DragEvent, type FormEvent, useEffect, useRef, us
 import { signInWithGitHub } from "../components/auth";
 import { copyMarkdown, toast } from "../components/clipboard";
 import { CreateSwitch } from "../components/CreateSwitch";
+import { errorText, responseError } from "../components/errors";
 import { revealPanel } from "../components/reveal-panel";
 import { CAPTIONS, type Caption, subline } from "../src/captions";
 import { TERMS_VERSION } from "../src/terms";
@@ -115,14 +116,14 @@ function UploadForm() {
       body.set("agree", TERMS_VERSION);
       const res = await fetch("/api/uploads", { method: "POST", body });
       const data = (await res.json().catch(() => ({}))) as { image?: Done; error?: string };
-      if (!res.ok || !data.image) throw new Error(data.error);
+      if (!res.ok || !data.image) throw responseError(res, data);
       setDone(data.image);
       // 先読みしておいたページ（一覧・自分の投稿など）を捨てる。古い一覧を見せないため
       router.flushAll();
       setFile(null);
       setPreview(null);
     } catch (err) {
-      toast(err instanceof Error && err.message ? err.message : "投稿できませんでした", "error");
+      toast(errorText(err, "投稿できませんでした"), "error");
     } finally {
       setSending(false);
     }

@@ -11,3 +11,4 @@
 - [コミットログを Conventional Commits にそろえる](commit-convention.md): PR のタイトルを `feat:` などで始め、CI で確かめる
 - [稼働監視・CSP の試験・IndexNow など、Web アプリの土台を点検する](web-baseline.md): 足りないものを洗い出し、一覧を docs/operations.md に置いた
 - [MCP サーバーを公式の MCP Registry に載せる](mcp-registry.md): server.json を main に入れると Actions が出す
+- [ペルソナで点検し直し、第2期の 1 回目を直す](ui-persona-batch1.md): 6 人のペルソナで 129 件。API の CORS、お気に入り、画面の色の切り替えをヘッダーへ など 19 件

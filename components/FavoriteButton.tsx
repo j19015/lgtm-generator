@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "./clipboard";
-import { type FavoriteImage, favoriteIndex, restoreFavorite, toggleFavorite, useIsFavorite } from "./favorites";
+import { type FavoriteImage, favoriteIndex, favoriteRowShown, restoreFavorite, toggleFavorite, useIsFavorite } from "./favorites";
 import { FAVORITES_LIMIT } from "../src/favorites";
 import "./favorite-button.css";
 
@@ -30,12 +30,12 @@ export function FavoriteButton({
       toast(FULL, "error");
     } else if (result === "added") {
       setPop((n) => n + 1);
-      // トップで列がまだ無いときは、下の画像が動かないよう次に開いたときに出す
-      const later = location.pathname === "/" && !document.getElementById("fav-title");
-      toast(later ? "お気に入りに入れました。次に開いたとき、トップに並びます" : "お気に入りに入れました。トップに並びます");
+      // トップで列がまだ無いときは、下の画像が動かないよう、トップを開き直したときに出す
+      const later = location.pathname === "/" && !favoriteRowShown();
+      toast(later ? "お気に入りに入れました。ページを開き直すと、上に並びます" : "お気に入りに入れました。トップに並びます");
     } else {
       toast("お気に入りから外しました", "ok", {
-        action: { label: "元に戻す", run: () => restoreFavorite(image, index) || toast(FULL, "error") },
+        action: { label: "元に戻す", undo: true, run: () => restoreFavorite(image, index) || toast(FULL, "error") },
       });
     }
   }
