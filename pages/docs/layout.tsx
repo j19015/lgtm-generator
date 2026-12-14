@@ -8,7 +8,7 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
   return (
     <div className="docs">
       <nav className="docs-nav" aria-label="開発者向けのページ">
-        <p className="docs-nav__title">Developers</p>
+        <p className="docs-nav__title">開発者向け</p>
         <ul>
           {DOCS_NAV.map((item) => (
             <li key={item.href}>

@@ -1,6 +1,6 @@
 import { defineHead } from "void";
 
-const description = "lgtm の LGTM 画像を、自分の道具や AI のエージェントから使う方法をまとめています。";
+const description = "lgtm の LGTM 画像を、自分の道具から使う方法をまとめています。";
 
 export const head = defineHead(() => ({
   title: "開発者向け",

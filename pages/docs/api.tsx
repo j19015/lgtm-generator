@@ -112,12 +112,8 @@ export default function ApiDocs() {
             <code>markdown</code> をそのまま使えば満たせます。
           </li>
           <li>
-            <strong>画像は返した URL のまま使う。</strong>
-            <code>imageUrl</code> を直接表示してください。写真を保存し直して配ったり、文字を消したりしないでください。
-          </li>
-          <li>
             <strong>短い間に何度も呼ばない。</strong>
-            今は回数の上限を設けていませんが、一覧はなるべくキャッシュしてください。負荷が続くときは、通信を止めることがあります。
+            今は回数の上限を設けていません。一覧はなるべくキャッシュしてください。
           </li>
         </ol>
         <DocsNote>
@@ -132,6 +128,8 @@ export default function ApiDocs() {
           <DocsRow name="id">10 文字の ID</DocsRow>
           <DocsRow name="caption">焼き込んだ文字。{joined(CAPTIONS)} のどれか</DocsRow>
           <DocsRow name="imageUrl">画像（WebP）の URL</DocsRow>
+          <DocsRow name="width">幅（px）</DocsRow>
+          <DocsRow name="height">高さ（px）</DocsRow>
           <DocsRow name="pageUrl">詳細ページの URL。写真のクレジットがあります</DocsRow>
           <DocsRow name="markdown">
             <code>[![caption](imageUrl)](pageUrl)</code>。PR にはこれを貼ります
@@ -145,7 +143,9 @@ export default function ApiDocs() {
           <DocsRow name="copyCount">コピーされた回数（「よく使われている」の並びに使う）</DocsRow>
           <DocsRow name="createdAt">作った日時（ISO 8601、UTC）</DocsRow>
         </DocsTable>
-        <DocsNote>フィールドを足すことはありますが、消したり意味を変えたりはしません。</DocsNote>
+        <DocsNote>
+          <code>credit</code> の中の値（とくに <code>creatorUrl</code>）と <code>uploader.name</code> は <code>null</code> のことがあります。
+        </DocsNote>
       </DocsSection>
 
       <DocsEndpoint id="list" method="GET" path="/api/images" summary="公開中の画像の一覧です。24 件ずつ返します。">
@@ -154,14 +154,14 @@ export default function ApiDocs() {
             <code>new</code>（新着、既定）・<code>popular</code>（よく使われている）・<code>random</code>（シャッフル）
           </DocsRow>
           <DocsRow name="seed">
-            <code>random</code> のときの並びの種（1〜2147483646）。同じ種なら、ページを送っても同じ並びが続きます。省くと新しく作り、レスポンスの{" "}
-            <code>seed</code> で返します
+            <code>random</code> のときの並びの種（1〜2147483646）。同じ種なら、ページを送っても同じ並びが続きます。省くか範囲の外なら新しく作り、レスポンスの{" "}
+            <code>seed</code> で返します（<code>random</code> 以外では <code>null</code>）
           </DocsRow>
           <DocsRow name="page">1 から（既定 1、最大 500）</DocsRow>
           <DocsRow name="q">
             言葉で絞り込みます。写真の名前・作者・投稿者・文字のどれかに当たるものを返します。英数字は語の頭から比べ（<code>otter</code> は
             Sea-otter に当たり、<code>cat</code> は Bobcat に当たりません）、日本語は部分一致です。記号（<code>_ - ( ) , . ' /</code>
-            ）は空白として扱い、空白で区切ると、すべてに当たるものだけを返します。「ねこ」「犬」など、よく使う日本語は英語にも広げて探します（60 文字まで）
+            ）は空白として扱い、空白で区切ると、すべてに当たるものだけを返します。全角の英数字は半角として扱います。「ねこ」「犬」など、よく使う日本語は英語にも広げて探します（60 文字・5 語まで）
           </DocsRow>
           <DocsRow name="caption">
             文字で絞り込みます。{joined(captionKeys)}。<code>lgtm</code> は LGTM・LGTM!・LGTM!! をまとめて返します
@@ -169,7 +169,8 @@ export default function ApiDocs() {
         </DocsTable>
         <CodeBlock label="レスポンス" code={LIST_RESPONSE} />
         <p>
-          ページ送りは <code>nextPage</code> を次の <code>page</code> に渡します。<code>null</code> なら最後のページです。
+          おかしな値はエラーにせず、既定の値に読み替えます（知らない <code>sort</code> は <code>new</code>、<code>page</code> は 1〜500 に収める、知らない{" "}
+          <code>caption</code> は無視）。ページ送りは <code>nextPage</code> を次の <code>page</code> に渡します。<code>null</code> なら最後のページです。
         </p>
         <CodeBlock label="例" code={LIST_CURL} copyable />
       </DocsEndpoint>
@@ -187,12 +188,15 @@ export default function ApiDocs() {
       </DocsEndpoint>
 
       <DocsEndpoint id="file" method="GET" path="/i/:id.webp" summary="画像そのもの（WebP）です。">
-        <p>1日キャッシュできます。GitHub はこの URL を自前の画像プロキシ（camo）経由で表示します。</p>
+        <p>
+          1日キャッシュでき、<code>ETag</code> に対応しています。GitHub はこの URL を自前の画像プロキシ（camo）経由で表示します。無い画像や非公開の画像は、本文の無い
+          404 を返します。
+        </p>
       </DocsEndpoint>
 
       <DocsSection id="errors" title="エラー">
         <p>
-          失敗したときは、HTTP のステータスと <code>error</code>（日本語の説明）を返します。エラーにも CORS の値が付くので、ほかのサイトからも中身を読めます。
+          <code>/api/images</code> で始まる API は、失敗したときに HTTP のステータスと <code>error</code>（日本語の説明）を返します。エラーにも CORS の値が付くので、ほかのサイトからも中身を読めます。
         </p>
         <CodeBlock label="404 のとき" code={ERROR_BODY} />
         <DocsTable head={["ステータス", "起きるとき"]}>

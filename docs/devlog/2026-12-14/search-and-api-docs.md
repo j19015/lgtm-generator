@@ -1,4 +1,4 @@
-# ギャラリーを言葉と文字で探せるようにし、API の説明ページを作る
+# ギャラリーを言葉と文字で探せるようにし、開発者向けのページを作る
 
 - 日付: 2026-12-14
 - PR: #21
@@ -15,17 +15,21 @@
 | 17:30 | UI 監査（persona-ui-audit.md）で「あとで」にしていた P3 の 2 つを、Koki さんが「それやろうぜ」と依頼 |
 | 17:33 | 本番 D1 の公開中の画像（作品名・作者）を読み取りで確かめ、検索の対象と例に使う 1 枚を決める |
 | 17:35 | `GET /api/images` とギャラリーに `q`（言葉）と `caption`（文字）を足す。条件は `src/gallery.ts` に1つだけ書き、画面と API で共有 |
-| 17:40 | `/docs/api` を作る。例の JSON は本番に実在するラッコの画像（CC BY 2.0）そのまま |
-| 17:45 | ローカルに本番と同じ 19 件のメタデータと代わりの画像を入れ、Playwright で PC・iPhone 13・iPhone SE を確認 |
-| 17:50 | PR #21 を作成 |
+| 17:36 | `/docs/api` を作る。例の JSON は本番に実在するラッコの画像（CC BY 2.0）そのまま |
+| 17:38 | ローカルに本番と同じ 19 件のメタデータと代わりの画像を入れ、Playwright で PC・iPhone 13・iPhone SE を確認 |
+| 17:39 | PR #21 を作成 |
 | 17:51 | Koki さんの指示で、PR を subagent にレビューさせる。必須 4 件・任意 8 件の指摘 |
-| 18:05 | 指摘と、UI 点検スレッドからのスマホの案を直す |
+| 17:55 | 指摘と、UI 点検スレッドからのスマホの案を直す |
+| 17:57 | Koki さんから「API や MCP を公開するなら、同じことをしている製品を参考に。自分だけで決めないこと」 |
+| 18:00 | Unsplash・GIPHY・The Cat API の開発者向けドキュメントを調べ、MCP のスレッドと共通の構成案を 3 つにまとめる |
+| 18:10 | Koki さんが A（/docs に API と MCP を並べる）を選ぶ。共通の枠と /llms.txt は API 側、/docs/mcp は MCP 側で作る |
+| 18:20 | /docs の枠を作り、/docs/api を組み直す。subagent のレビューで、フィールドの抜けや 320px でのはみ出しを直す |
 
 ![PC で「ねこ」を探したところ](images/search-and-api-docs-gallery.png)
 
 ![スマホでは虫眼鏡で検索の行を開く（左: 閉じたまま、右: 絞り込んだところ）](images/search-and-api-docs-mobile.png)
 
-![API の説明ページ](images/search-and-api-docs-api.png)
+![API の説明ページ（/docs/api）](images/search-and-api-docs-api.png)
 
 ## 判断と理由
 
@@ -51,6 +55,23 @@ subagent のレビューで見つかったものです。
 - 絞り込んだ一覧は題と説明が同じなので、`noindex` にしました。
 - 「ねこ」のまま写真から作る画面に渡すと Commons でほとんど見つからないので、英語に置き換えて渡します。
 - 件数の読み上げ、並び順の `role="tablist"` の誤り、絵文字の途中で切れる問題も直しました。
+
+## 事例を調べて /docs にまとめ直す
+
+最初の /docs/api は、事例を見ずに自分で構成を決めていました。Koki さんの指示で、公開している画像系の API の説明を調べ直しました。
+
+| 事例 | 取り入れたこと |
+| --- | --- |
+| [Unsplash](https://unsplash.com/documentation) | 1 ページに「はじめに（クレジットとホットリンクの決まり）→ 各エンドポイント」。エンドポイントは `GET /photos/:id` の見出し、パラメーターの表、レスポンスの例の順 |
+| [GIPHY](https://developers.giphy.com/docs/api/quick-start-guide/) | 左のナビ、最初に試す手順、クレジットの決まり、エラーの一覧。AI 向けの [llms.txt](https://developers.giphy.com/llms.txt) |
+| [The Cat API](https://thecatapi.com/) | 数行の fetch で 1 枚取る例を一番上に置く |
+
+MCP のスレッドは Svelte・Linear・ClickHouse・Context7 の MCP の説明を調べていました。どれも開発者向けドキュメントの中に API と MCP を並べ、ナビでつないでいます。そこで 3 つの案を出し、Koki さんが「/docs にまとめる」を選びました。
+
+- 共通の枠: `pages/docs/layout.tsx`（左のナビ）、部品は `components/docs.tsx`、見た目は `pages/docs/docs.css`（`docs-` で始まるクラス）。並行するスレッドとぶつかりやすい `pages/style.css` の末尾は避けました。
+- /docs/api の順番: すぐ試す → 使うときの決まり → 画像の形 → エンドポイント → エラー。
+- `/llms.txt`: GIPHY にならい、AI のエージェント向けの目次を置きました。
+- 決まりに書くのは、今の規約と動きで言えることだけにしました。「写真を保存し直して配らない」「フィールドを消さない」は新しい約束になるので、Koki さんに確かめるまで書いていません。
 
 ## つまずき
 

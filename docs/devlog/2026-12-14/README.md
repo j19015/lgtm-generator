@@ -37,7 +37,7 @@
 - [Chrome 拡張を作る](chrome-extension.md): PR #12。浮かぶボタン、右クリック、ショートカット、入れ方のページ
 - [ストアに出す準備とアイコンの作り直し](store-publishing.md): PR #14・#16・#17。2 回目からはストアへ自動で提出
 - [リポジトリ名を lgtmkit に変える](rename-repo.md): PR #22
-- [ギャラリーを言葉と文字で探せるようにし、API の説明ページを作る](search-and-api-docs.md): 日本語でも探せる検索と `/docs`（PR #21）
+- [ギャラリーを言葉と文字で探せるようにし、開発者向けのページを作る](search-and-api-docs.md): 日本語でも探せる検索、事例を調べて作った `/docs` と `/llms.txt`（PR #21）
 
 ## この日に決まった方針
 

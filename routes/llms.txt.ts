@@ -1,10 +1,12 @@
 // GET /llms.txt  AI のエージェント向けの目次（https://llmstxt.org の形）。GIPHY などにならって置く。
 // /docs のページや API を変えたら、ここもそろえる。MCP の節は /docs/mcp を作ったときに足す
 import { defineHandler } from "void";
+import { CAPTION_GROUPS } from "../src/captions";
 import { siteUrl } from "../src/site";
 
 export const GET = defineHandler((c) => {
   const base = siteUrl(new URL(c.req.url).origin);
+  const captions = Object.keys(CAPTION_GROUPS).join(" / ");
   const body = `# lgtm
 
 > GitHub のプルリクエストに貼る LGTM 画像のギャラリー（${base}）。画像を押すと Markdown がコピーされる。写真は Wikimedia Commons の CC0・パブリックドメイン・CC BY の作品と、審査を通った利用者の投稿。公開 API はキーもログインもいらない。
@@ -18,9 +20,9 @@ export const GET = defineHandler((c) => {
 
 ## API
 
-- [GET /api/images/random](${base}/api/images/random): おまかせの1枚。\`{ "image": 画像 }\`
-- [GET /api/images](${base}/api/images): 一覧（24 件ずつ）。\`sort\`（new / popular / random）、\`page\`、\`q\`（言葉）、\`caption\`（lgtm / ship-it / approved）
-- GET ${base}/api/images/{id}: 1枚。\`{ "image": 画像 }\`
+- [GET /api/images/random](${base}/docs/api#random): おまかせの1枚。\`{ "image": 画像 }\`。${base}/api/images/random
+- [GET /api/images](${base}/docs/api#list): 一覧（24 件ずつ）。\`sort\`（new / popular / random）、\`seed\`、\`page\`、\`q\`（言葉）、\`caption\`（${captions}）
+- [GET /api/images/:id](${base}/docs/api#one): 1枚。\`{ "image": 画像 }\`
 
 ## Optional
 

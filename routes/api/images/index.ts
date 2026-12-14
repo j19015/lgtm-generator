@@ -19,6 +19,9 @@ const PAGE_SIZE = 24;
 const CREATES_PER_HOUR = 20;
 
 export const GET = defineHandler(async (c) => {
+  // 公開中の画像は誰が読んでもよい。ほかのサイトや道具からも呼べるようにする（Cookie は送らせない）。
+  // エラーでも読めるよう、先に付ける
+  c.header("Access-Control-Allow-Origin", "*");
   const sort = parseSort(c.req.query("sort"));
   const seed = sort === "random" ? parseSeed(c.req.query("seed")) : null;
   const page = Math.min(500, Math.max(1, Number.parseInt(c.req.query("page") ?? "1", 10) || 1));
@@ -30,8 +33,6 @@ export const GET = defineHandler(async (c) => {
     .limit(PAGE_SIZE + 1)
     .offset((page - 1) * PAGE_SIZE);
   const origin = originOf(c.req.url);
-  // 公開中の画像は誰が読んでもよい。ほかのサイトや道具からも呼べるようにする（Cookie は送らせない）
-  c.header("Access-Control-Allow-Origin", "*");
   return {
     images: rows.slice(0, PAGE_SIZE).map((r) => present(r, origin)),
     nextPage: rows.length > PAGE_SIZE ? page + 1 : null,

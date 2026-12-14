@@ -26,7 +26,7 @@ export default function DocsIndex() {
         </li>
       </ul>
       <p className="docs-foot">
-        決まりや不具合の連絡は <a href="https://github.com/j19015/lgtmkit/issues" rel="noopener">GitHub の Issues</a> へどうぞ。画像の利用は
+        AI のエージェント向けの目次は <a href="/llms.txt">/llms.txt</a> にあります。決まりや不具合の連絡は <a href="https://github.com/j19015/lgtmkit/issues" rel="noopener">GitHub の Issues</a> へどうぞ。画像の利用は
         <Link href="/terms">利用規約</Link>に従います。
       </p>
     </>
