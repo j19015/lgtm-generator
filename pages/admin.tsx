@@ -2,6 +2,7 @@ import { Link } from "@void/react";
 import { useState } from "react";
 import { toast } from "../components/clipboard";
 import { StatusBadge } from "../components/StatusBadge";
+import { type Moderation, reasonLabel } from "../src/moderation-labels";
 import type { Props } from "./admin.server";
 
 type Action = "approve" | "reject" | "hide" | "restore" | "delete";
@@ -14,7 +15,28 @@ const DONE: Record<Action, string> = {
   delete: "消しました",
 };
 
-export default function Admin({ pending, flagged }: Props) {
+// 自動チェックの結果。要注意の理由と、その確率を出す
+function AiNote({ ai }: { ai: Moderation | null }) {
+  if (!ai) return <p className="ai ai--none">自動チェックなし</p>;
+  if (ai.status === "error") return <p className="ai ai--error">自動チェックに失敗しました。よく見てください。</p>;
+  if (ai.status === "ok") return <p className="ai ai--ok">自動チェックで気になる点はありません</p>;
+  return (
+    <p className="ai ai--flagged">
+      <span className="ai__title">要注意</span>
+      {ai.reasons.map((r) => {
+        const score = r.startsWith("kind:") ? null : ai.scores[r as keyof typeof ai.scores];
+        return (
+          <span key={r} className="ai__reason">
+            {reasonLabel(r)}
+            {score != null && <span className="ai__score">{Math.round(score * 100)}%</span>}
+          </span>
+        );
+      })}
+    </p>
+  );
+}
+
+export default function Admin({ pending, flagged, autoBlocked }: Props) {
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -42,7 +64,12 @@ export default function Admin({ pending, flagged }: Props) {
 
   return (
     <div className="mine">
-      <h1 className="page-title">審査</h1>
+      <div>
+        <h1 className="page-title">審査</h1>
+        <p className="lede">
+          投稿は Workers AI で自動チェックしてから並べています。明らかに規約に反するものは保存せずに断っています（この 7 日で {autoBlocked} 件）。
+        </p>
+      </div>
 
       <section aria-labelledby="pending-title">
         <h2 id="pending-title" className="section-title">
@@ -62,6 +89,7 @@ export default function Admin({ pending, flagged }: Props) {
                   <p className="row__meta">
                     {img.uploaderName ?? "不明"} · {img.createdAt.slice(0, 16).replace("T", " ")} UTC
                   </p>
+                  <AiNote ai={img.ai} />
                   <p className="row__note">本人の写真か、人の顔・キャラクター・ロゴ・個人情報が写っていないかを見てください。</p>
                 </div>
                 <div className="row__actions">
@@ -97,6 +125,7 @@ export default function Admin({ pending, flagged }: Props) {
                   <p className="row__meta">
                     報告 {img.reportCount} 件 · {img.source === "upload" ? `投稿: ${img.uploaderName ?? "不明"}` : "Wikimedia Commons"}
                   </p>
+                  {img.source === "upload" && <AiNote ai={img.ai} />}
                   {img.reasons.length > 0 && (
                     <ul className="row__reasons">
                       {img.reasons.slice(0, 5).map((r, i) => (
