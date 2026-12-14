@@ -1,29 +1,29 @@
 // 横に並んだ列（トップのお気に入り・最近コピーした画像）を、Tab では 1 回だけ止まり、中は矢印キーで動く作りにする（第2期 H5）。
 // 列ごとに Tab が 12〜130 回止まり、一覧へたどり着くまでが長かったため（roving tabindex）。
-// 列の中のボタン（画像と ☆）を順に並べ、最後に触ったものだけ tabIndex=0 にする。マウスで押したときも、そこを覚える
+// 列の中のボタン（画像と ☆）を順に並べ、最後に触ったものだけ tabIndex=0 にする。マウスで押したときも、そこを覚える。
+// 覚えるのは位置ではなく要素（外す・戻す・先頭に足すで並びが変わっても、止まる所がずれないように）
 import { type RefObject, useEffect, useRef } from "react";
 
-export function useRovingRow(ref: RefObject<HTMLElement | null>, deps: unknown[]) {
-  const active = useRef(0);
+export function useRovingRow(ref: RefObject<HTMLElement | null>, deps: unknown[], describedBy?: string) {
+  const active = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const root = ref.current;
     if (!root) return;
     const items = () => [...root.querySelectorAll<HTMLElement>("button")];
     const paint = () => {
       const list = items();
-      if (active.current >= list.length) active.current = Math.max(0, list.length - 1);
-      list.forEach((el, i) => {
-        el.tabIndex = i === active.current ? 0 : -1;
-      });
-    };
-    paint();
-    const onFocus = (e: FocusEvent) => {
-      const i = items().indexOf(e.target as HTMLElement);
-      if (i >= 0 && i !== active.current) {
-        active.current = i;
-        paint();
+      if (list.length === 0) return;
+      const focused = document.activeElement instanceof HTMLElement && root.contains(document.activeElement) ? document.activeElement : null;
+      if (focused && list.includes(focused)) active.current = focused;
+      else if (!active.current || !active.current.isConnected || !list.includes(active.current)) active.current = list[0];
+      for (const el of list) {
+        el.tabIndex = el === active.current ? 0 : -1;
+        // 列の中の動き方を、止まったボタンで読み上げる
+        if (describedBy) el.setAttribute("aria-describedby", describedBy);
       }
     };
+    paint();
+    const onFocus = () => paint();
     const onKey = (e: KeyboardEvent) => {
       const list = items();
       const i = list.indexOf(document.activeElement as HTMLElement);

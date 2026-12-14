@@ -636,7 +636,7 @@ h2.docs-card__title {
 /* ---- 待っているあいだのボタン（第2期 A6・A7・A8） ---- */
 /* disabled にするとフォーカスが body に落ちるので、待つあいだは aria-disabled にしてフォーカスを残す。見た目は disabled と同じ */
 .btn[aria-disabled="true"] {
-  opacity: 0.55;
+  opacity: 0.45;
   cursor: progress;
 }
 

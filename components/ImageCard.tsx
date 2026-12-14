@@ -1,5 +1,5 @@
 import { Link } from "@void/react";
-import { useState } from "react";
+import { type MouseEvent, useState } from "react";
 import type { PublicImage } from "../src/present";
 import { copyMarkdown } from "./clipboard";
 import { CopyStamp } from "./CopyStamp";
@@ -9,7 +9,9 @@ import { FavoriteButton } from "./FavoriteButton";
 export function ImageCard({ image, priority = false }: { image: PublicImage; priority?: boolean }) {
   // コピーできた回数。変わるたびにスタンプを押し直す
   const [shot, setShot] = useState(0);
-  async function copy() {
+  async function copy(e: MouseEvent) {
+    // React が動き始めた直後は、ページの頭のスクリプト（src/early-copy.ts）が先にコピーしていることがある。二重にしない
+    if (e.defaultPrevented) return;
     if (await copyMarkdown(image)) setShot((n) => n + 1);
   }
   return (

@@ -10,8 +10,9 @@ if(!b||!navigator.clipboard)return;
 e.preventDefault();
 navigator.clipboard.writeText(b.getAttribute("data-md")).then(function(){
 var r=document.createElement("div");r.className="toast-region";r.setAttribute("data-early","");
-var t=document.createElement("div");t.className="toast toast--ok";t.setAttribute("role","status");t.textContent="Markdown をコピーしました";
-r.appendChild(t);document.body.appendChild(r);setTimeout(function(){r.remove()},2600);
+var t=document.createElement("div");t.className="toast toast--ok";t.setAttribute("role","status");
+r.appendChild(t);document.body.appendChild(r);
+setTimeout(function(){t.textContent="Markdown をコピーしました"},50);setTimeout(function(){r.remove()},2600);
 },function(){});
 },true);
 })();`;

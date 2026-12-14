@@ -66,8 +66,13 @@ function UploadForm() {
     if (preview) URL.revokeObjectURL(preview);
   }, [preview]);
 
+  // 選んだ画像を縮めているあいだ（大きな写真ではスマホで数秒かかる）。続けて選んだときは、最後に選んだものだけを使う
+  const [preparing, setPreparing] = useState(false);
+  const pickToken = useRef(0);
+
   async function pick(f: File | undefined) {
     if (!f || sending) return;
+    const token = ++pickToken.current;
     if (!TYPES.includes(f.type)) return toast("JPEG・PNG・WebP の画像を選んでください", "error");
     // 小さすぎる画像は、送る前にここで断る（サーバーでも確かめるが、送ってから断られるのを避ける）
     const original = URL.createObjectURL(f);
@@ -79,7 +84,10 @@ function UploadForm() {
     // 仕上がりと同じ 8:5 に中央で切り、長辺 1600px までに縮めてから送る（第2期 U2・U3）。
     // スマホの 48MP の写真でも 8MB に収まり、見本と仕上がりの切り方がそろう（サーバーは同じ形なので切らない）。
     // 写真の位置情報（EXIF）も送らずに済む。縮められないブラウザでは元のまま送る
+    setPreparing(true);
     const ready = (await fitForUpload(f)) ?? f;
+    if (token !== pickToken.current) return;
+    setPreparing(false);
     if (ready.size > MAX_BYTES) return toast("画像は 8MB までです", "error");
     const url = URL.createObjectURL(ready);
     setFile(ready);
@@ -120,7 +128,7 @@ function UploadForm() {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!file || !agree || sending) return;
+    if (!file || !agree || sending || preparing) return;
     setSending(true);
     try {
       const body = new FormData();
@@ -201,12 +209,12 @@ function UploadForm() {
             onChange={(e: ChangeEvent<HTMLInputElement>) => pick(e.target.files?.[0])}
           />
           {preview ? (
-            <span className="drop__name">{file?.name} — 別の画像にするには、ここを押す</span>
+            <span className="drop__name">{preparing ? "画像を整えています…" : `${file?.name} — 別の画像にするには、ここを押す`}</span>
           ) : (
             <>
               {/* スマホではドロップできないので、「選ぶ」を先に書く（第2期 S） */}
-              <span className="drop__title">押して画像を選ぶ</span>
-              <span className="drop__hint">ここへのドロップや貼り付けもできます。JPEG・PNG・WebP、400×250 以上。大きな写真は 8:5 に切って縮めてから送ります</span>
+              <span className="drop__title">{preparing ? "画像を整えています…" : "押して画像を選ぶ"}</span>
+              <span className="drop__hint">ここへのドロップや貼り付けもできます。JPEG・PNG・WebP、400×250 以上。8:5 に切って、大きな写真は縮めてから送ります</span>
             </>
           )}
         </label>
@@ -298,7 +306,9 @@ function imageSize(url: string): Promise<{ width: number; height: number } | nul
 // 仕上がり（800×500）と同じ 8:5 に中央で切り、幅 1600px までの JPEG にする。できなければ null
 async function fitForUpload(f: File): Promise<File | null> {
   try {
-    const bitmap = await createImageBitmap(f, { imageOrientation: "from-image" });
+    // imageOrientation の "from-image" を知らない古いブラウザでは例外になるので、指定なしで読み直す（いまのブラウザは既定で向きを直す）
+    const bitmap = await createImageBitmap(f, { imageOrientation: "from-image" }).catch(() => createImageBitmap(f));
+    try {
     const ratio = 8 / 5;
     let sw = bitmap.width;
     let sh = Math.round(sw / ratio);
@@ -315,15 +325,17 @@ async function fitForUpload(f: File): Promise<File | null> {
     canvas.height = h;
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
-    // 透明な所は紙の白にする（JPEG は透明を持てず、黒くなるため）
+    // 透明な所は白にする（JPEG は透明を持てず、黒くなるため）
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, w, h);
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, w, h);
-    bitmap.close();
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
     if (!blob) return null;
     return new File([blob], f.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+    } finally {
+      bitmap.close();
+    }
   } catch {
     return null;
   }

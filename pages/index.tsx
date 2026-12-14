@@ -29,12 +29,22 @@ function galleryHref(sort: string, seed: number | null, filter: Filter): "/" | `
 let extended: { view: string; list: PublicImage[]; page: number; more: boolean } | null = null;
 // 最後に開いた詳細へのリンク。戻ってきたとき、フォーカスをそのカードへ返す（body に落ちると、キーボードで居場所を失う）
 let openedDetail: string | null = null;
+// ブラウザの「戻る・進む」でトップに来たか。足した分とフォーカスを戻すのは、このときだけ
+// （ロゴやメニューから来たときは、新しい 1 ページ目を見せる。作った・投稿した画像も出るように）
+let cameBack = false;
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", () => {
+    cameBack = location.pathname === "/";
+  });
+}
 
 export default function Gallery({ sort, seed, filter, total, images, hasMore, recent: initialRecent, favorites: initialFavorites, goneFavorites }: Props) {
   const router = useRouter();
   const view = `${sort}:${seed ?? ""}:${filter.q}:${filter.caption ?? ""}`;
   // 戻ってきたときは、足した分まで最初から描く（描き始める前にそろえるので、スクロール位置も合う）
-  const kept = typeof window !== "undefined" && extended?.view === view ? extended : null;
+  // 戻ってきたときだけ使う。サーバーの 1 ページ目と頭がそろわないとき（並びが変わった）は使わない
+  const kept =
+    typeof window !== "undefined" && cameBack && extended?.view === view && extended.list[0]?.id === images[0]?.id ? extended : null;
   const [list, setList] = useState<PublicImage[]>(kept?.list ?? images);
   const [page, setPage] = useState(kept?.page ?? 1);
   const [more, setMore] = useState(kept?.more ?? hasMore);
@@ -54,6 +64,8 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   const [q, setQ] = useState(filter.q);
   if (shownView !== view) {
     setShownView(view);
+    // 並びや絞り込みを替えたら、足した分は捨てる（戻ったとき、離れた並びの古い分を出さない）
+    extended = null;
     setList(images);
     setPage(1);
     setMore(hasMore);
@@ -87,8 +99,10 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   const gridRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const href = openedDetail;
+    const back = cameBack;
     openedDetail = null;
-    if (!href) return;
+    cameBack = false;
+    if (!href || !back) return;
     // レイアウトの「ページが替わったら本文へ」より後に動かすため、次のフレームで
     requestAnimationFrame(() => {
       const active = document.activeElement;
@@ -187,8 +201,8 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   // 列の ☆ で外すと押したボタンが消えるので、フォーカスを次（なければ前）の ☆ へ移す。最後の 1 枚なら並び順のタブへ
   const favListRef = useRef<HTMLUListElement>(null);
   const recentListRef = useRef<HTMLUListElement>(null);
-  useRovingRow(favListRef, [favorites]);
-  useRovingRow(recentListRef, [recent]);
+  useRovingRow(favListRef, [favorites], "row-keys");
+  useRovingRow(recentListRef, [recent], "row-keys");
   function focusAfterRemove(id: string) {
     const i = favorites.findIndex((x) => x.id === id);
     const next = favorites[i + 1] ?? favorites[i - 1];
@@ -274,7 +288,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
               {favorites.length}枚
             </span>
           </div>
-          <ul className="recent__list" ref={favListRef} aria-describedby="row-keys">
+          <ul className="recent__list" ref={favListRef}>
             {favorites.map((img) => (
               <li key={img.id} className="recent__cell">
                 <button
@@ -306,7 +320,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
               履歴を消す
             </button>
           </div>
-          <ul className="recent__list" ref={recentListRef} aria-describedby="row-keys">
+          <ul className="recent__list" ref={recentListRef}>
             {recent.map((img) => (
               <li key={img.id}>
                 <button
@@ -472,6 +486,8 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
         <div
           ref={gridRef}
           onClick={(e) => {
+            // 新しいタブで開くとき（Cmd・Ctrl・Shift や中ボタン）は、このタブは移らないので覚えない
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
             const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="/p/"]');
             if (a) openedDetail = a.getAttribute("href");
           }}
@@ -494,7 +510,8 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
 
       {more ? (
         <div className="more">
-          <button type="button" className="btn btn--line" onClick={loadMore} disabled={loading}>
+          {/* 読み込み中も disabled にしない（フォーカスが body に落ちるため） */}
+          <button type="button" className="btn btn--line" onClick={() => !loading && loadMore()} aria-disabled={loading || undefined}>
             {loading ? "読み込み中…" : "もっと見る"}
           </button>
         </div>
