@@ -114,7 +114,7 @@ Worker の Secret に入れるもの（deploy.yml が GitHub の secrets から�
 ## README とリポジトリの見た目
 
 - README は英語の [README.md](../README.md) と日本語の [README.ja.md](../README.ja.md) の2つです。片方を変えたら、もう片方もそろえます。
-- README の先頭の画像は本番の `/i/:id.webp` をそのまま表示しています。その画像が非公開になったら差し替え、写真のクレジット（作品名・作者・ライセンス）も合わせて直します。
+- README の「Add your own」の3枚は本番の `/i/:id.webp` をそのまま表示しています。非公開になったら差し替え、写真のクレジット（作品名・作者・ライセンス）も直します。先頭のスクリーンショット（`docs/images/extension-preview.jpg`）にはコアラ（WdP6FNLNVJ、CC BY 3.0）が写っているので、その画像を差し替えてもクレジットは残します。
 - README の先頭のバナー（`docs/images/banner-light.png`・`banner-dark.png`）と、GitHub のソーシャルプレビュー（1280×640）は、どちらも `python3 scripts/social-preview.py`（Pillow と Inter・JetBrains Mono のフォントが要る。Linux のコンテナが楽）で作ります。ソーシャルプレビューは `docs/images/social-preview.png` をリポジトリの Settings → General → Social preview から上げます（API では設定できません）。サイトの OGP 画像は `public/og.png` で別物です。
 
 ## ライセンス表示

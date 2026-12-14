@@ -21,20 +21,19 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-17794a"></a>
-  <a href="https://github.com/j19015/lgtmkit/releases"><img alt="Chrome extension version" src="https://img.shields.io/github/v/release/j19015/lgtmkit?filter=extension-*&label=extension&color=17794a"></a>
+  <a href="https://github.com/j19015/lgtmkit/releases"><img alt="Chrome extension version" src="https://img.shields.io/github/manifest-json/v/j19015/lgtmkit?filename=extension%2Fmanifest.json&label=extension&color=17794a"></a>
   <a href="https://github.com/j19015/lgtmkit/actions/workflows/deploy.yml"><img alt="Deploy status" src="https://img.shields.io/github/actions/workflow/status/j19015/lgtmkit/deploy.yml?branch=main&label=deploy"></a>
 </p>
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/images/extension-button.jpg" alt="The LGTM button in a GitHub comment box inserts the Markdown"></td>
-    <td width="50%"><img src="docs/images/extension-preview.jpg" alt="The comment preview shows a koala photo with LGTM written across it"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Click <b>LGTM</b> in any GitHub comment box…</sub></td>
-    <td align="center"><sub>…and your approval comes with a picture.</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/images/extension-button.jpg" alt="The LGTM button in a GitHub comment box inserts the Markdown" width="100%"><br>
+  <sub>Click <b>LGTM</b> in any GitHub comment box…</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/extension-preview.jpg" alt="The comment preview shows a koala photo with LGTM written across it" width="720"><br>
+  <sub>…and your approval comes with a picture.</sub>
+</p>
 
 ## Highlights
 
@@ -54,7 +53,7 @@ Open **[lgtmkit.com](https://lgtmkit.com)**, click any image, and paste into you
 [![LGTM](https://lgtmkit.com/i/WdP6FNLNVJ.webp)](https://lgtmkit.com/p/WdP6FNLNVJ)
 ```
 
-Can't decide? The first button on the page, おまかせでコピー, copies a random one.
+Can't decide? The おまかせでコピー button at the top copies a random one.
 
 ### 2. Chrome extension
 
@@ -67,7 +66,7 @@ Install it from **[lgtmkit.com/extension](https://lgtmkit.com/extension)** (the 
 | Right-click a text field → **LGTM** | The same, on any site |
 | `Alt+Shift+L` | A random image, no mouse needed |
 
-It runs on GitHub only. On other sites it does nothing until you right-click or press the shortcut.
+It only runs on its own on GitHub (and lgtmkit.com). Elsewhere it does nothing until you right-click or press the shortcut.
 
 ### 3. MCP server for AI reviewers
 
@@ -84,14 +83,20 @@ Then ask: *"Review this PR and approve it with an LGTM image if it looks good."*
 ### 4. API and the command line
 
 ```sh
-curl -s https://lgtmkit.com/api/images/random | jq -r .markdown | pbcopy
+# a random image, copied to the clipboard (macOS; use xclip or clip elsewhere)
+curl -s https://lgtmkit.com/api/images/random | jq -r .image.markdown | pbcopy
+
+# search by keyword and caption
+curl -s 'https://lgtmkit.com/api/images?q=otter&caption=ship-it'
 ```
 
-The read-only JSON API needs no key and allows cross-origin requests. Search by keyword (`q=otter`) or caption (`caption=ship-it`). Full reference: [lgtmkit.com/docs/api](https://lgtmkit.com/docs/api).
+The read-only JSON API needs no key and allows cross-origin requests. Full reference: [lgtmkit.com/docs/api](https://lgtmkit.com/docs/api).
 
 ## Add your own
 
-Have a photo of your cat that deserves to approve PRs? Sign in with GitHub at [lgtmkit.com](https://lgtmkit.com), upload it, and pick a caption. You can also turn any photo from Wikimedia Commons into an LGTM image. Every new upload is checked automatically and reviewed before it appears in the gallery.
+Have a photo of your cat that deserves to approve PRs? Sign in with GitHub at [lgtmkit.com](https://lgtmkit.com), upload it, and pick a caption. Uploads are checked automatically and reviewed before they appear in the gallery.
+
+No photo of your own? Search Wikimedia Commons from the site and turn a freely licensed photo into an LGTM image. No sign-in needed.
 
 <table>
   <tr>
@@ -108,7 +113,7 @@ Have a photo of your cat that deserves to approve PRs? Sign in with GitHub at [l
 <details>
 <summary><b>Is it free? Can I use it at work or in private repositories?</b></summary>
 
-Yes. There is no account, quota or paid plan for using images. Paste them wherever you review code, including private repositories. Images are served from lgtmkit.com, so they are loaded from there (on GitHub, through GitHub's image proxy).
+Yes. There is no account, quota or paid plan for using images. Paste them wherever you review code, including private repositories. Images load from lgtmkit.com (on GitHub, via GitHub's image proxy).
 </details>
 
 <details>
@@ -120,19 +125,19 @@ The Markdown you copy already links to the image's page, which shows the title, 
 <details>
 <summary><b>What do you collect?</b></summary>
 
-Nothing is needed to use the gallery, the extension, the MCP server or the API. Page views are counted with Cloudflare Web Analytics, which uses no cookies. IP addresses are never stored; rate limits use salted hashes. Signing in with GitHub (only needed to upload) stores your GitHub name, avatar and email. See the [terms](https://lgtmkit.com/terms).
+Nothing about you is recorded when you use the gallery, the extension, the MCP server or the API. Page views are counted with Cloudflare Web Analytics, which uses no cookies. IP addresses are never stored; rate limits and duplicate reports use salted hashes. Signing in with GitHub (only needed to upload) stores your GitHub name, avatar and email. See the [terms](https://lgtmkit.com/terms).
 </details>
 
 <details>
 <summary><b>I found an image that shouldn't be there.</b></summary>
 
-Use the report button (問題を報告) on the image's page. Three reports hide it until it's reviewed. For copyright claims, email support@lgtmkit.com.
+Use the report button (問題を報告) on the image's page, or email support@lgtmkit.com. After a few reports, an image is hidden until it's reviewed. Copyright claims work the same way.
 </details>
 
 <details>
 <summary><b>Why is the site in Japanese?</b></summary>
 
-It started as a tool for Japanese developers. The images, the Markdown, the extension and the API work the same in any language. An English UI is welcome as a contribution.
+It started as a tool for Japanese developers. The images, the Markdown, the extension and the API work the same in any language.
 </details>
 
 ## How it's built
@@ -145,7 +150,7 @@ npm run db:migrate   # create tables in the local D1
 npm run dev          # http://localhost:5173
 ```
 
-Requires Node.js 24.22 or later. The local Images simulator can't draw text, so images made in development have no caption. Architecture, the full API, deployment and moderation are in [docs/development.md](docs/development.md) (Japanese). The story of building it, decisions and mistakes included, is in [docs/devlog/](docs/devlog/README.md).
+Requires Node.js 24.22 or later. The local Images simulator can't draw text, so images made in development have no caption. Architecture, the full API, deployment and moderation are in [docs/development.md](docs/development.md) (Japanese). The story of building it, decisions and mistakes included, is in [docs/devlog/](docs/devlog/README.md) (Japanese).
 
 ## Contributing
 

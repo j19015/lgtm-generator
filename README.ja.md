@@ -21,20 +21,19 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-17794a"></a>
-  <a href="https://github.com/j19015/lgtmkit/releases"><img alt="Chrome 拡張の版" src="https://img.shields.io/github/v/release/j19015/lgtmkit?filter=extension-*&label=extension&color=17794a"></a>
+  <a href="https://github.com/j19015/lgtmkit/releases"><img alt="Chrome 拡張の版" src="https://img.shields.io/github/manifest-json/v/j19015/lgtmkit?filename=extension%2Fmanifest.json&label=extension&color=17794a"></a>
   <a href="https://github.com/j19015/lgtmkit/actions/workflows/deploy.yml"><img alt="デプロイの状態" src="https://img.shields.io/github/actions/workflow/status/j19015/lgtmkit/deploy.yml?branch=main&label=deploy"></a>
 </p>
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/images/extension-button.jpg" alt="GitHub のコメント欄の LGTM ボタンで Markdown が入る"></td>
-    <td width="50%"><img src="docs/images/extension-preview.jpg" alt="コメントのプレビューに、LGTM の文字が入ったコアラの写真が出る"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>GitHub のコメント欄で <b>LGTM</b> を押すと…</sub></td>
-    <td align="center"><sub>…承認のコメントに画像が付きます。</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/images/extension-button.jpg" alt="GitHub のコメント欄の LGTM ボタンで Markdown が入る" width="100%"><br>
+  <sub>GitHub のコメント欄で <b>LGTM</b> を押すと…</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/extension-preview.jpg" alt="コメントのプレビューに、LGTM の文字が入ったコアラの写真が出る" width="720"><br>
+  <sub>…承認のコメントに画像が付きます。</sub>
+</p>
 
 ## 特長
 
@@ -54,7 +53,7 @@
 [![LGTM](https://lgtmkit.com/i/WdP6FNLNVJ.webp)](https://lgtmkit.com/p/WdP6FNLNVJ)
 ```
 
-迷ったら、ページの先頭の「おまかせでコピー」で1枚選べます。
+迷ったら、ページ上部の「おまかせでコピー」で1枚選べます。
 
 ### 2. Chrome 拡張
 
@@ -67,7 +66,7 @@
 | 入力欄を右クリック →「LGTM」 | 同じことを GitHub 以外のサイトでも |
 | `Alt+Shift+L` | マウスを使わずにおまかせの1枚 |
 
-動くのは GitHub の上だけです。ほかのサイトでは、右クリックかショートカットを押したときだけ動きます。
+自動で動くのは GitHub（と lgtmkit.com）だけです。ほかのサイトでは、右クリックかショートカットを押したときだけ動きます。
 
 ### 3. AI のレビュー向けの MCP サーバー
 
@@ -84,14 +83,20 @@ codex mcp add lgtm --url https://lgtmkit.com/mcp
 ### 4. API とコマンドライン
 
 ```sh
-curl -s https://lgtmkit.com/api/images/random | jq -r .markdown | pbcopy
+# おまかせの1枚をクリップボードへ（macOS。ほかは xclip や clip）
+curl -s https://lgtmkit.com/api/images/random | jq -r .image.markdown | pbcopy
+
+# 言葉と文字で探す
+curl -s 'https://lgtmkit.com/api/images?q=otter&caption=ship-it'
 ```
 
-読み取りの JSON API はキーなしで使え、ほかのサイトからも呼べます（CORS）。言葉（`q=otter`）や文字（`caption=ship-it`）で絞り込めます。詳しくは [lgtmkit.com/docs/api](https://lgtmkit.com/docs/api) にあります。
+読み取りの JSON API はキーなしで使え、ほかのサイトからも呼べます（CORS）。詳しくは [lgtmkit.com/docs/api](https://lgtmkit.com/docs/api) にあります。
 
 ## 自分の画像を足す
 
-うちの猫にも PR を承認させたい、という方は、[lgtmkit.com](https://lgtmkit.com) に GitHub でログインして画像を投稿し、文字を選んでください。Wikimedia Commons の写真から LGTM 画像を作ることもできます。投稿は自動チェックと確認を経てからギャラリーに並びます。
+うちの猫にも PR を承認させたい、という方は、[lgtmkit.com](https://lgtmkit.com) に GitHub でログインして画像を投稿し、文字を選んでください。投稿は自動チェックと確認を経てからギャラリーに並びます。
+
+手元に写真がなくても、サイトで Wikimedia Commons の自由に使える写真を探して LGTM 画像を作れます。こちらはログインもいりません。
 
 <table>
   <tr>
@@ -120,13 +125,13 @@ curl -s https://lgtmkit.com/api/images/random | jq -r .markdown | pbcopy
 <details>
 <summary><b>何を記録していますか。</b></summary>
 
-ギャラリー・拡張・MCP サーバー・API を使うだけなら、何も登録しません。閲覧数は Cookie を使わない Cloudflare Web Analytics で数えます。IP アドレスは保存せず、回数の制限にはソルト付きのハッシュを使います。投稿のために GitHub でログインすると、GitHub の表示名・アイコン・メールアドレスを保存します。詳しくは[利用規約](https://lgtmkit.com/terms)にあります。
+ギャラリー・拡張・MCP サーバー・API を使うだけなら、何も登録しません。閲覧数は Cookie を使わない Cloudflare Web Analytics で数えます。IP アドレスは保存せず、回数の制限と報告の重複の確認にはソルト付きのハッシュを使います。投稿のために GitHub でログインすると、GitHub の表示名・アイコン・メールアドレスを保存します。詳しくは[利用規約](https://lgtmkit.com/terms)にあります。
 </details>
 
 <details>
 <summary><b>問題のある画像を見つけました。</b></summary>
 
-画像の詳細ページの「問題を報告」を押してください。報告が3件集まると、確認するまで非公開になります。著作権の申し立ては support@lgtmkit.com へお願いします。
+画像の詳細ページの「問題を報告」か、support@lgtmkit.com からお知らせください。報告が集まると、確認するまで非公開になります。自分の作品が無断で使われている場合も同じです。
 </details>
 
 ## 構成
