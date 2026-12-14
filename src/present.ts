@@ -1,6 +1,5 @@
 // 画面・API・Chrome 拡張に返す形。DB の列をそのまま出さない（created_by などは内部用）
 import type { images } from "@schema";
-import { licenseLabel } from "./openverse";
 
 type Row = typeof images.$inferSelect;
 
@@ -19,13 +18,13 @@ export function present(r: Row, origin: string) {
     // PR に貼る Markdown。画像を押すと詳細ページ（元画像のクレジットがある）に飛ぶ
     markdown: `[![${r.caption}](${imageUrl})](${pageUrl})`,
     credit:
-      r.source === "openverse"
+      r.source !== "upload"
         ? {
             title: r.sourceTitle,
             creator: r.sourceCreator,
             creatorUrl: r.sourceCreatorUrl,
             sourceUrl: r.sourceUrl,
-            license: licenseLabel(r.license, r.licenseVersion),
+            license: r.license,
             licenseUrl: r.licenseUrl,
           }
         : null,

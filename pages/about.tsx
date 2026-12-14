@@ -22,11 +22,11 @@ export default function About() {
       <h2>写真とライセンス</h2>
       <ul>
         <li>
-          写真は <a href="https://openverse.org/" rel="noopener">Openverse</a> で公開されている、CC0・パブリックドメイン・CC BY の作品だけを使います。
+          写真は <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a> で公開されている、CC0・パブリックドメイン・CC BY の作品だけを使います。
           改変を禁じる ND と、同じライセンスでの公開を求める SA は使いません。
         </li>
         <li>CC BY の写真は、詳細ページに作品名・作者・ライセンスと、加えた変更を表示しています。</li>
-        <li>大人向けと判定された作品は検索結果から除いています。</li>
+        <li>肖像権や商標の注意書きが付いた作品は使いません。</li>
         <li>毎日いくつかの写真を自動で選び、ギャラリーに加えています。</li>
       </ul>
 

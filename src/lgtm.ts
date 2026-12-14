@@ -5,7 +5,7 @@ import { and, db, eq } from "void/db";
 import { storage } from "void/storage";
 import { type Caption, subline } from "./captions";
 import { newId } from "./ids";
-import { getOpenverseImage, isAllowedLicense } from "./openverse";
+import { getPhoto } from "./photos";
 
 // Images binding（void.config.ts の cloudflare.images）。cron からも使うので Worker の env から取る
 const images_ = () => (workerEnv as unknown as { IMAGES: ImagesBinding }).IMAGES;
@@ -13,7 +13,8 @@ const images_ = () => (workerEnv as unknown as { IMAGES: ImagesBinding }).IMAGES
 // 出力の大きさ。GitHub のコメント欄で横幅いっぱいにしても荒れず、1枚 100KB 前後に収まる
 export const OUT_W = 800;
 export const OUT_H = 500;
-// 元画像の上限。Openverse の "large" でも多くは数 MB に収まる
+const SOURCE = "wikimedia";
+// 元画像の上限。幅 1600px の縮小版を取るので、ふつうは 1MB 前後
 const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
 
 export class GenerateError extends Error {
@@ -28,11 +29,11 @@ export class GenerateError extends Error {
 type Created = { id: string; existed: boolean };
 
 /**
- * Openverse の画像に文字を焼き込み、保存する。
+ * Wikimedia Commons の写真に文字を焼き込み、保存する。
  * 同じ元画像・同じ文字のものが既にあれば、作らずにその ID を返す。
  */
-export async function createFromOpenverse(opts: {
-  openverseId: string;
+export async function createFromPhoto(opts: {
+  photoId: string;
   caption: Caption;
   createdBy: string;
   origin: string;
@@ -40,18 +41,18 @@ export async function createFromOpenverse(opts: {
   const existing = await db
     .select({ id: images.id })
     .from(images)
-    .where(and(eq(images.source, "openverse"), eq(images.sourceId, opts.openverseId), eq(images.caption, opts.caption)))
+    .where(and(eq(images.source, SOURCE), eq(images.sourceId, opts.photoId), eq(images.caption, opts.caption)))
     .get();
   if (existing) return { id: existing.id, existed: true };
 
-  // ライセンスとクレジットは、画面から送られた値ではなく Openverse から取り直す
-  const ov = await getOpenverseImage(opts.openverseId);
-  if (!ov) throw new GenerateError(404, "元の画像が見つかりませんでした");
-  if (!isAllowedLicense(ov.license) || ov.mature) {
-    throw new GenerateError(400, "この画像はライセンスの都合で使えません");
-  }
+  // ライセンスとクレジットは、画面から送られた値ではなく Commons から取り直す。
+  // getPhoto は使えないライセンスの写真には null を返す
+  const photo = await getPhoto(opts.photoId);
+  if (!photo) throw new GenerateError(400, "この写真はライセンスの都合で使えません");
 
-  const src = await fetch(ov.url, { headers: { "User-Agent": "lgtm-generator/1.0" } });
+  const src = await fetch(photo.downloadUrl, {
+    headers: { "User-Agent": "lgtm-generator/1.0 (https://github.com/j19015/lgtm-generator)" },
+  });
   const type = src.headers.get("Content-Type") ?? "";
   if (!src.ok || !src.body || !type.startsWith("image/")) {
     throw new GenerateError(502, "元の画像を取得できませんでした");
@@ -75,15 +76,14 @@ export async function createFromOpenverse(opts: {
       height: OUT_H,
       bytes: webp.byteLength,
       caption: opts.caption,
-      source: "openverse",
-      sourceId: ov.id,
-      sourceTitle: ov.title,
-      sourceCreator: ov.creator,
-      sourceCreatorUrl: ov.creator_url,
-      sourceUrl: ov.foreign_landing_url,
-      license: ov.license.toLowerCase(),
-      licenseVersion: ov.license_version,
-      licenseUrl: ov.license_url,
+      source: SOURCE,
+      sourceId: photo.id,
+      sourceTitle: photo.title,
+      sourceCreator: photo.creator,
+      sourceCreatorUrl: photo.creatorUrl,
+      sourceUrl: photo.sourceUrl,
+      license: photo.license,
+      licenseUrl: photo.licenseUrl,
       createdBy: opts.createdBy,
     });
   } catch (err) {
@@ -92,7 +92,7 @@ export async function createFromOpenverse(opts: {
     const again = await db
       .select({ id: images.id })
       .from(images)
-      .where(and(eq(images.source, "openverse"), eq(images.sourceId, ov.id), eq(images.caption, opts.caption)))
+      .where(and(eq(images.source, SOURCE), eq(images.sourceId, photo.id), eq(images.caption, opts.caption)))
       .get();
     if (again) return { id: again.id, existed: true };
     throw err;

@@ -20,7 +20,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <main className="main">{children}</main>
       <footer className="colophon">
         <p>
-          写真は <a href="https://openverse.org/" rel="noopener">Openverse</a> の CC0・CC BY・パブリックドメインの作品を使い、文字を加えています。
+          写真は <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a> の CC0・CC BY・パブリックドメインの作品を使い、文字を加えています。
           クレジットは各画像の詳細ページにあります。
         </p>
         <p className="colophon__links">

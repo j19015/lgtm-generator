@@ -2,7 +2,7 @@ import { sql } from "void/db";
 import { index, integer, sqliteTable, text, uniqueIndex } from "void/schema-d1";
 
 // LGTM 画像。本体（WebP）は R2 の images/<id>.webp に置く。
-// source が openverse のものは、元画像のクレジットとライセンスを必ず持つ（CC の表示義務のため）。
+// source が wikimedia のものは、元画像のクレジットとライセンスを必ず持つ（CC の表示義務のため）。
 export const images = sqliteTable(
   "images",
   {
@@ -13,15 +13,15 @@ export const images = sqliteTable(
     bytes: integer("bytes").notNull(),
     // 画像に焼き込んだ文字（LGTM など）
     caption: text("caption").notNull(),
-    // openverse: Openverse の CC 画像から作った / upload: 利用者の投稿（ステップ2で使う）
+    // wikimedia: Wikimedia Commons の写真から作った / upload: 利用者の投稿（ステップ2で使う）
     source: text("source").notNull(),
     sourceId: text("source_id"),
     sourceTitle: text("source_title"),
     sourceCreator: text("source_creator"),
     sourceCreatorUrl: text("source_creator_url"),
     sourceUrl: text("source_url"),
+    // 表示用のライセンス名（CC BY 4.0 など）
     license: text("license"),
-    licenseVersion: text("license_version"),
     licenseUrl: text("license_url"),
     // published: 一覧に出る / hidden: 通報が重なった、または管理者が隠した
     status: text("status").notNull().default("published"),

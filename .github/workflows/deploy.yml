@@ -48,12 +48,10 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          OPENVERSE_CLIENT_ID: ${{ secrets.OPENVERSE_CLIENT_ID }}
-          OPENVERSE_CLIENT_SECRET: ${{ secrets.OPENVERSE_CLIENT_SECRET }}
           HASH_SALT: ${{ secrets.HASH_SALT }}
         run: |
           # void secret は .void/project.json の送り先を読む。CI では作られないので書いておく
           mkdir -p .void && echo '{"platform":"cloudflare"}' > .void/project.json
-          for name in OPENVERSE_CLIENT_ID OPENVERSE_CLIENT_SECRET HASH_SALT; do
+          for name in HASH_SALT; do
             if [ -n "${!name}" ]; then printf '%s' "${!name}" | npx void secret put "$name"; fi
           done

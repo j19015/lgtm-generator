@@ -1,7 +1,7 @@
 # lgtm
 
 PR のレビューに貼る LGTM 画像を、クリック1回で Markdown としてコピーできる Web アプリです。
-写真は [Openverse](https://openverse.org/) の CC0・CC BY・パブリックドメインの作品を使い、Cloudflare の Images binding で「LGTM」の文字を焼き込みます。
+写真は [Wikimedia Commons](https://commons.wikimedia.org/) の CC0・CC BY・パブリックドメインの作品を使い、Cloudflare の Images binding で「LGTM」の文字を焼き込みます。
 
 本番: https://lgtm-generator.koki-weben-main.workers.dev
 
@@ -21,7 +21,7 @@ PR のレビューに貼る LGTM 画像を、クリック1回で Markdown とし
 ```
 pages/      画面（ギャラリー / つくる / 詳細 / 使い方）。*.server.ts がデータを読む
 routes/     API と画像の配信
-src/        生成処理・Openverse との通信など、画面と API で共有するもの
+src/        生成処理・Commons との通信など、画面と API で共有するもの
 crons/      定期実行
 db/         Drizzle のスキーマとマイグレーション
 public/     フォント（Anton、OFL）など
@@ -36,10 +36,10 @@ Chrome 拡張（計画のステップ3）からも使う前提の JSON API で�
 | `GET /api/images?sort=new\|popular&page=1` | 一覧（24件ずつ） |
 | `GET /api/images/random` | ランダムに1枚 |
 | `GET /api/images/:id` | 1枚 |
-| `POST /api/images` | `{ openverseId, caption }` から LGTM を作る（1時間20枚まで） |
+| `POST /api/images` | `{ photoId, caption }` から LGTM を作る（1時間20枚まで） |
 | `POST /api/images/:id/copy` | コピー回数を数える |
 | `POST /api/images/:id/report` | 通報（別々の人から3件で非公開） |
-| `GET /api/openverse/search?q=cat` | 使える写真を探す |
+| `GET /api/photos/search?q=cat` | 使える写真を探す |
 | `GET /i/:id.webp` | 画像 |
 
 各画像には `markdown`（`[![LGTM](画像)](詳細ページ)`）が付いています。

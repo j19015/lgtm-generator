@@ -8,6 +8,13 @@
       "when": 1797179377338,
       "tag": "20261213162937_bumpy_whirlwind",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797225510325,
+      "tag": "20261214051830_burly_chimera",
+      "breakpoints": true
     }
   ]
 }

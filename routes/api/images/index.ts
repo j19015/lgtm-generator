@@ -1,13 +1,13 @@
 // GET  /api/images  一覧（?sort=new|popular&page=1）
-// POST /api/images  Openverse の画像から LGTM を作る（{ openverseId, caption }）
+// POST /api/images  Wikimedia Commons の写真から LGTM を作る（{ photoId, caption }）
 import { images } from "@schema";
 import { defineHandler } from "void";
 import { env } from "void/env";
 import { and, count, db, desc, eq, gt } from "void/db";
 import { isCaption } from "../../../src/captions";
 import { clientHash } from "../../../src/ids";
-import { createFromOpenverse, GenerateError } from "../../../src/lgtm";
-import { isOpenverseId } from "../../../src/openverse";
+import { createFromPhoto, GenerateError } from "../../../src/lgtm";
+import { isPhotoId } from "../../../src/photos";
 import { originOf, present } from "../../../src/present";
 
 const PAGE_SIZE = 24;
@@ -32,8 +32,8 @@ export const GET = defineHandler(async (c) => {
 });
 
 export const POST = defineHandler(async (c) => {
-  const body = (await c.req.json().catch(() => null)) as { openverseId?: unknown; caption?: unknown } | null;
-  if (!body || !isOpenverseId(body.openverseId)) return c.json({ error: "画像を選んでください" }, 400);
+  const body = (await c.req.json().catch(() => null)) as { photoId?: unknown; caption?: unknown } | null;
+  if (!body || !isPhotoId(body.photoId)) return c.json({ error: "画像を選んでください" }, 400);
   if (!isCaption(body.caption)) return c.json({ error: "文字を選んでください" }, 400);
 
   const who = await clientHash(c.req.header("CF-Connecting-IP"), env.HASH_SALT ?? "lgtm-generator");
@@ -47,8 +47,8 @@ export const POST = defineHandler(async (c) => {
   }
 
   try {
-    const created = await createFromOpenverse({
-      openverseId: body.openverseId,
+    const created = await createFromPhoto({
+      photoId: body.photoId,
       caption: body.caption,
       createdBy: who,
       origin: originOf(c.req.url),

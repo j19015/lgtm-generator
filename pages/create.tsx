@@ -2,10 +2,10 @@ import { Link } from "@void/react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { copyMarkdown, toast } from "../components/clipboard";
 import { CAPTIONS, type Caption, subline } from "../src/captions";
-import type { SearchResult } from "../src/openverse";
+import type { PhotoResult as SearchResult } from "../src/photos";
 import type { PublicImage } from "../src/present";
 
-// 日本語で探しても Openverse は英語のタグが多いので、英語の候補を添える
+// Commons は英語のファイル名と説明が多いので、英語の候補を添える
 const SUGGESTIONS: { label: string; q: string }[] = [
   { label: "ねこ", q: "cat" },
   { label: "いぬ", q: "dog" },
@@ -36,7 +36,7 @@ export default function Create() {
     if (!nextQuery.trim()) return;
     setSearching(true);
     try {
-      const res = await fetch(`/api/openverse/search?q=${encodeURIComponent(nextQuery)}&page=${nextPage}`);
+      const res = await fetch(`/api/photos/search?q=${encodeURIComponent(nextQuery)}&page=${nextPage}`);
       const data = (await res.json()) as { results?: SearchResult[]; hasMore?: boolean; error?: string };
       if (!res.ok) throw new Error(data.error);
       setQuery(nextQuery);
@@ -66,7 +66,7 @@ export default function Create() {
       const res = await fetch("/api/images", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ openverseId: selected.id, caption }),
+        body: JSON.stringify({ photoId: selected.id, caption }),
       });
       const data = (await res.json()) as { image?: PublicImage; existed?: boolean; error?: string };
       if (!res.ok || !data.image) throw new Error(data.error);
@@ -88,7 +88,7 @@ export default function Create() {
           写真から作る
         </h1>
         <p className="lede">
-          CC0・CC BY・パブリックドメインの写真だけを探せます。英語のキーワードのほうがたくさん見つかります。
+          Wikimedia Commons から、CC0・CC BY・パブリックドメインの写真だけを探せます。英語のキーワードのほうがたくさん見つかります。
         </p>
 
         <form className="search" onSubmit={onSubmit} role="search">
@@ -207,7 +207,7 @@ export default function Create() {
                     {selected.creator && <> / {selected.creator}</>}
                   </dd>
                   <dt>ライセンス</dt>
-                  <dd>{selected.license.toUpperCase()}</dd>
+                  <dd>{selected.license}</dd>
                 </dl>
               )}
 
