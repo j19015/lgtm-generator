@@ -2,6 +2,7 @@
 //   ポップアップ: 押すと Markdown をコピーする
 //   GitHub の中: 押すとコメント欄に貼る（content/github.js が受け取って入れる）
 import { countCopy, listImages, urlsOf } from "../lib/api.js";
+import { dropCache, readCache, writeCache } from "../lib/cache.js";
 import { ORIGIN } from "../lib/config.js";
 import { getFavorites, getRecent, pushRecent, toggleFavorite } from "../lib/store.js";
 
@@ -15,7 +16,21 @@ const more = $("more");
 const empty = $("empty");
 const bar = $("bar");
 
-const state = { tab: "random", seed: newSeed(), page: 1, loading: false, favorites: new Set() };
+const state = {
+  tab: "random",
+  seed: newSeed(),
+  page: 1,
+  loading: false,
+  favorites: new Set(),
+  // 開いてから、スクロール・もっと見る・☆ を使ったか。使っていたら、裏で取り直した一覧に差し替えない
+  touched: false,
+  // 「並べ直す」ですぐ出せるよう、裏で用意しておくおまかせの次の並び（取得中の Promise）
+  nextRandom: null,
+  // 一覧を出した時刻。裏で取り直した一覧に差し替えてよいのは、出してから少しのあいだだけ
+  shownAt: 0,
+};
+// タブを切り替えるたびに増やす。古い読み込みの結果を、別のタブに出さないため
+let showToken = 0;
 
 init();
 
@@ -25,11 +40,17 @@ async function init() {
     e.preventDefault();
     chrome.runtime.openOptionsPage();
   });
-  $("reshuffle").addEventListener("click", () => {
-    state.seed = newSeed();
-    load(true);
+  $("reshuffle").addEventListener("click", () => show("random", { reshuffle: true }));
+  more.addEventListener("click", () => {
+    state.touched = true;
+    load(false);
   });
-  more.addEventListener("click", () => load(false));
+  // 利用者が一覧を触ったら、裏で取り直した一覧に差し替えない（押そうとした画像が入れ替わらないように）。
+  // scroll は scrollTop = 0 でも起きるので使わない
+  const touch = () => (state.touched = true);
+  for (const type of ["wheel", "touchmove", "pointerdown", "keydown"]) {
+    $("body").addEventListener(type, touch, { passive: true });
+  }
   for (const btn of document.querySelectorAll("[data-tab]")) {
     btn.addEventListener("click", () => selectTab(btn.dataset.tab));
   }
@@ -56,7 +77,122 @@ function selectTab(tab) {
     btn.tabIndex = on ? 0 : -1;
   }
   chrome.storage.local.set({ lastTab: tab });
-  load(true);
+  show(tab);
+}
+
+// ---- 一覧を出す ----
+// 前回の結果（lib/cache.js）があれば読み込みを待たずに出し、裏で取り直す。
+//   新着・人気: 取り直した一覧が前と違い、まだ触っていなければ差し替える
+//   おまかせ: 毎回ちがう並びを出したいので、前回の終わりに用意しておいた「次の並び」を出し、また次を用意する
+
+function show(tab, { reshuffle = false } = {}) {
+  const token = ++showToken;
+  state.touched = false;
+  prepareView();
+  if (tab === "favorites" || tab === "recent") return load(true);
+  if (tab === "random") return showRandom(token, reshuffle);
+  return showList(tab, token);
+}
+
+// 差し替えてよいか。触っておらず、出してから 1.5 秒以内のときだけ
+function canReplace() {
+  return !state.touched && Date.now() - state.shownAt < 1500;
+}
+
+async function showList(sort, token) {
+  const key = `list:${sort}`;
+  const cached = await readCache(key);
+  if (token !== showToken) return;
+  if (cached) render(cached);
+  else showSkeleton();
+  try {
+    const fresh = await listImages({ sort, page: 1 });
+    await writeCache(key, fresh);
+    if (token !== showToken) return;
+    if (!cached || (canReplace() && !sameImages(cached.images, fresh.images))) render(fresh);
+  } catch {
+    if (!cached && token === showToken) showLoadError();
+  }
+}
+
+async function showRandom(token, reshuffle) {
+  // 用意しておいた次の並びを使う。開いた直後だけは、前回の終わりに置いた並びを storage から読む
+  let set = null;
+  if (state.nextRandom) {
+    const pending = state.nextRandom;
+    state.nextRandom = null;
+    if (reshuffle) showSkeletonIfSlow(pending, token);
+    set = await pending;
+  } else if (!reshuffle) {
+    set = await readCache("list:random");
+    // 同じ並びを二度出さないよう、使ったら消す（次の並びは下で用意する）
+    if (set) dropCache("list:random");
+  }
+  if (token !== showToken) return;
+  if (!set) {
+    showSkeleton();
+    set = await fetchRandomSet().catch(() => null);
+    if (token !== showToken) return;
+    if (!set) return showLoadError();
+  }
+  state.seed = set.seed;
+  render(set);
+  prepareNextRandom();
+}
+
+// 用意が間に合っていないときだけ、骨組みを出す
+function showSkeletonIfSlow(pending, token) {
+  let done = false;
+  pending.finally(() => (done = true));
+  setTimeout(() => !done && token === showToken && showSkeleton(), 120);
+}
+
+async function fetchRandomSet() {
+  const seed = newSeed();
+  const res = await listImages({ sort: "random", seed, page: 1 });
+  return { seed, ...res };
+}
+
+// 次に開いたとき・「並べ直す」を押したときに出す並びを、裏で取っておく。最初の数枚の画像も先に読んでおく。
+// 取れなかったときは null（並べ直すでは、その場で取り直す）
+function prepareNextRandom() {
+  state.nextRandom = fetchRandomSet()
+    .then(async (set) => {
+      await writeCache("list:random", set);
+      for (const item of set.images.slice(0, 6)) new Image().src = urlsOf(item).thumbUrl;
+      return set;
+    })
+    .catch(() => null);
+}
+
+function prepareView() {
+  empty.hidden = true;
+  more.hidden = true;
+  bar.hidden = state.tab !== "random";
+  $("bar-text").textContent = "押すと" + (mode === "embed" ? "コメント欄に貼ります" : "コピーします");
+  $("body").scrollTop = 0;
+}
+
+function showSkeleton() {
+  grid.replaceChildren(...Array.from({ length: 6 }, () => el("li", { className: "skeleton" })));
+}
+
+function render({ images, nextPage }) {
+  state.page = nextPage ?? 1;
+  state.shownAt = Date.now();
+  grid.replaceChildren(...images.map(tile));
+  more.hidden = !nextPage;
+  empty.hidden = true;
+  if (images.length === 0) showEmpty(emptyText());
+}
+
+function showLoadError() {
+  grid.replaceChildren();
+  showEmpty("画像を読み込めませんでした。通信を確かめて、もう一度開いてください");
+}
+
+function sameImages(a, b) {
+  return a.length === b.length && a.every((x, i) => x.id === b[i].id);
 }
 
 // 左右の矢印でタブを移る
@@ -69,18 +205,15 @@ function onTabKey(e) {
   selectTab(next.dataset.tab);
 }
 
+// お気に入り・最近（ブラウザの中にあるのですぐ読める）と、「もっと見る」の続き
 async function load(reset) {
-  if (state.loading) return;
+  // タブを切り替えたとき（reset）は、読み込み中の「もっと見る」を待たない。古い結果は token で捨てる
+  if (!reset && state.loading) return;
   state.loading = true;
-  if (reset) {
-    state.page = 1;
-    grid.replaceChildren(...Array.from({ length: 6 }, () => el("li", { className: "skeleton" })));
-    $("body").scrollTop = 0;
-  }
+  const token = showToken;
+  if (reset) state.page = 1;
   empty.hidden = true;
   more.hidden = true;
-  bar.hidden = state.tab !== "random";
-  $("bar-text").textContent = "押すと" + (mode === "embed" ? "コメント欄に貼ります" : "コピーします");
 
   try {
     let items;
@@ -92,16 +225,20 @@ async function load(reset) {
       items = res.images;
       nextPage = res.nextPage;
     }
+    if (token !== showToken) return;
     if (reset) grid.replaceChildren();
-    grid.append(...items.map(tile));
+    // 前回の 1 ページ目を出したまま続きを読むと、そのあいだに増えた分だけ重なる。もう並んでいるものは足さない
+    const shown = new Set([...grid.querySelectorAll("[data-id]")].map((li) => li.dataset.id));
+    grid.append(...items.filter((item) => !shown.has(item.id)).map(tile));
     if (nextPage) state.page = nextPage;
     more.hidden = !nextPage;
     if (reset && items.length === 0) showEmpty(emptyText());
   } catch {
-    if (reset) grid.replaceChildren();
-    showEmpty("画像を読み込めませんでした。通信を確かめて、もう一度開いてください");
+    if (token !== showToken) return;
+    if (reset) showLoadError();
+    else more.hidden = false;
   } finally {
-    state.loading = false;
+    if (token === showToken) state.loading = false;
   }
 }
 
@@ -117,11 +254,27 @@ function showEmpty(text) {
 }
 
 function tile(item) {
-  const { imageUrl } = urlsOf(item);
+  const { thumbUrl, imageUrl } = urlsOf(item);
   const li = el("li", { className: "tile" });
+  li.dataset.id = item.id;
   const hit = el("button", { type: "button", className: "tile__hit", title: item.title || item.caption });
   hit.setAttribute("aria-label", `${item.title || item.caption} を${mode === "embed" ? "貼る" : "コピー"}`);
-  const img = el("img", { src: imageUrl, alt: "", loading: "lazy", decoding: "async" });
+  const img = el("img", { src: thumbUrl, alt: "", width: 400, height: 250, loading: "lazy", decoding: "async" });
+  // サムネイルが読めなければ元の画像を試す。それも無ければ、隠された・消された画像として扱う
+  img.addEventListener("error", () => {
+    if (img.src === thumbUrl) {
+      img.src = imageUrl;
+      return;
+    }
+    // お気に入り・最近は ☆ で外せるよう残し、薄く出す。一覧からは外す
+    if (state.tab === "favorites" || state.tab === "recent") {
+      li.classList.add("is-gone");
+      hit.disabled = true;
+      hit.title = "この画像は表示できなくなりました";
+    } else {
+      li.hidden = true;
+    }
+  });
   hit.append(img);
   hit.addEventListener("click", () => use(item, li));
 
@@ -130,6 +283,7 @@ function tile(item) {
   star.innerHTML +=
     '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
   star.addEventListener("click", async () => {
+    state.touched = true;
     const on = await toggleFavorite(item);
     if (on) state.favorites.add(item.id);
     else state.favorites.delete(item.id);

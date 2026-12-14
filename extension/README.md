@@ -22,6 +22,7 @@ GitHub のコメント欄・右クリック・ショートカットから LGTM �
 - GitHub の画面の作りは頻繁に変わるので、ボタンを特定の要素に差し込まず、入力欄の位置に重ねて浮かべる。
 - 文字は `document.execCommand("insertText")` で入れる。React の入力欄にも伝わり、Ctrl+Z で戻せる。
 - お気に入り（`storage.sync`）と最近使ったもの（`storage.local`）は ID・文字・短い名前だけを持つ。Markdown は `lib/api.js` の `urlsOf` で組み立てる。
+- 開くたびに待たせないよう、一覧は前回の結果を `storage.local` に置いて先に出し、裏で取り直す（`lib/cache.js`）。おまかせは次の並びと次の 1 枚を先に取っておく。一覧の画像はサムネイル（`/i/:id.thumb.webp`）を使う。
 - 見た目はサイトと同じ紙とインクの2色に、承認の緑を差す。フォントの Anton（OFL）は `fonts/` に同梱。
 
 ## 開発

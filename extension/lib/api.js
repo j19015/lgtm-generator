@@ -32,8 +32,10 @@ export function compact(image) {
 
 export function urlsOf(item) {
   const imageUrl = `${ORIGIN}/i/${item.id}.webp`;
+  // 一覧に並べる用の 400x250。PR に貼るのは imageUrl
+  const thumbUrl = `${ORIGIN}/i/${item.id}.thumb.webp`;
   const pageUrl = `${ORIGIN}/p/${item.id}`;
-  return { imageUrl, pageUrl, markdown: `[![${item.caption}](${imageUrl})](${pageUrl})` };
+  return { imageUrl, thumbUrl, pageUrl, markdown: `[![${item.caption}](${imageUrl})](${pageUrl})` };
 }
 
 // 右クリックのメニューに出す短い名前。Commons の作品名（File:Cat on a wall.jpg）から作る

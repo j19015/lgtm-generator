@@ -1,5 +1,6 @@
 // service worker。右クリックのメニュー、ショートカット、GitHub の画面からの頼みごとを受ける
 import { countCopy, randomImage, urlsOf } from "./lib/api.js";
+import { dropCache, readCache, writeCache } from "./lib/cache.js";
 import { ORIGIN } from "./lib/config.js";
 import { getFavorites, getRecent, pushRecent } from "./lib/store.js";
 
@@ -45,6 +46,7 @@ function addGroup(add, key, title, items, emptyText) {
 
 chrome.runtime.onInstalled.addListener((details) => {
   rebuildMenus();
+  refillRandom();
   // 入れた直後に、使い方（3つの使い道）を見せる
   if (details.reason === "install") chrome.tabs.create({ url: `${ORIGIN}/extension?installed=1` });
 });
@@ -62,7 +64,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 });
 
 async function resolveMenuItem(menuId) {
-  if (menuId.startsWith("random:")) return randomImage().catch(() => null);
+  if (menuId.startsWith("random:")) return takeRandom().catch(() => null);
   const [group, imageId] = menuId.split(":");
   const list = group === "fav" ? await getFavorites() : group === "recent" ? await getRecent() : [];
   return list.find((x) => x.id === imageId) ?? null;
@@ -77,11 +79,38 @@ async function openPicker() {
   }
 }
 
+// ---- おまかせの 1 枚 ----
+// 押してから通信を待たずに貼れるよう、次の 1 枚を先に選んで chrome.storage.local に置いておく。
+// 使ったらすぐ次を選ぶ。隠された画像を PR に貼らないよう、置いておくのは 1 時間まで
+const NEXT_RANDOM = "random:next";
+const NEXT_RANDOM_MAX_AGE = 60 * 60 * 1000;
+
+// 続けて押されたときに同じ 1 枚を 2 回使わないよう、取り出しは 1 本ずつ順に行う
+let taking = Promise.resolve();
+
+function takeRandom() {
+  const next = taking.then(async () => {
+    const ready = await readCache(NEXT_RANDOM, NEXT_RANDOM_MAX_AGE);
+    await dropCache(NEXT_RANDOM);
+    const item = ready ?? (await randomImage());
+    refillRandom();
+    return item;
+  });
+  taking = next.catch(() => {});
+  return next;
+}
+
+function refillRandom() {
+  randomImage()
+    .then((item) => writeCache(NEXT_RANDOM, item))
+    .catch(() => {});
+}
+
 // ---- ショートカット（Alt+Shift+L） ----
 
 chrome.commands.onCommand.addListener(async (command, tab) => {
   if (command !== "insert-random" || !tab?.id) return;
-  const item = await randomImage().catch(() => null);
+  const item = await takeRandom().catch(() => null);
   if (item) await deliver(tab.id, item);
 });
 
@@ -179,7 +208,7 @@ async function insertOrCopy(markdown) {
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.type === "random") {
-    randomImage()
+    takeRandom()
       .then((item) => sendResponse({ ok: true, item, ...urlsOf(item) }))
       .catch(() => sendResponse({ ok: false }));
     return true;

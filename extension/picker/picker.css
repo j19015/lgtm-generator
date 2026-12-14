@@ -293,3 +293,6 @@ button { font: inherit; color: inherit; }
 }
 
 .skeleton:nth-child(3n) { height: 130px; }
+
+/* 表示できなくなった画像（お気に入り・最近に残っているもの）。☆ で外せるよう残す */
+.tile.is-gone .tile__hit { opacity: 0.35; cursor: default; min-height: 60px; }
