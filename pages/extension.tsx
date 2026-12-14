@@ -2,7 +2,7 @@ import { Link } from "@void/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { CopyButton } from "../components/CopyButton";
 // いちばん新しい版。main の manifest の version を上げると Releases に同じ版が出るので、ここを正とする
-import manifest from "../extension/manifest.json";
+import { version as LATEST } from "../extension/manifest.json";
 
 // ストアに出るまでは、GitHub Releases の ZIP を「パッケージ化されていない拡張機能」として読み込んでもらう
 const ZIP_URL = "https://github.com/j19015/lgtmkit/releases/latest/download/lgtm-extension.zip";
@@ -20,8 +20,6 @@ function useInstalledVersion() {
   }, []);
   return version;
 }
-
-const LATEST = manifest.version;
 
 // "0.10.0" と "0.9.1" のような版を数として比べる。a が古ければ true
 function isOlder(a: string, b: string) {
@@ -56,7 +54,7 @@ export default function Extension() {
           // 誰の何に入っているかを主語で言う。古い版のままなら、更新の手順へ案内する
           <div className="ext__status ext__status--old" role="status">
             <span>
-              このブラウザの拡張はバージョン {version} です。新しいバージョン {LATEST} があります。
+              このブラウザの拡張はバージョン {version} です。新しいバージョン {LATEST} があります
             </span>
             <a href="#update" className="btn btn--small">
               更新のしかた
@@ -124,7 +122,7 @@ export default function Extension() {
         </p>
 
         <h2 id="update">更新のしかた</h2>
-        <p>ZIP から入れた拡張は、自動では新しくなりません。新しいバージョンが出たら、次の手順で入れ替えてください。お気に入りや設定は消えません。</p>
+        <p>ZIP から入れた拡張は、自動では新しくなりません。新しいバージョンが出たら、次の手順で入れ替えてください。前と同じフォルダの中身を入れ替えれば、お気に入りや設定はそのまま残ります。</p>
         <ol className="ext__steps">
           <li>
             新しい <a href={ZIP_URL}>lgtm-extension.zip</a> をダウンロードして展開し、前に読み込んだフォルダの中身と入れ替えます。

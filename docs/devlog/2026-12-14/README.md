@@ -46,6 +46,7 @@
 - [AI の承認にも LGTM 画像を添える MCP サーバー](mcp-server.md): `/mcp` と説明のページ `/docs/mcp`。MCP 2026-07-28 と古い版の両対応、公開 MCP の事例を参考に構成（PR #20）
 - [README とリポジトリの見た目を整える](repo-readme.md): PR #26。英日の README、MIT、CONTRIBUTING・SECURITY、ソーシャルプレビュー
 - [MCP と API の入口を見つけやすくし、コピーボタンを作り直す](docs-findability.md): ヘッダーに「API・MCP」、使い方に「サイトを開かずに使う」、アイコンつきのコピーボタン
+- [押した後の遷移を滑らかにし、拡張の「入っています」を分かりやすくする](smooth-navigation.md): スクロールを保つ、押した直後の表示、View Transitions、拡張の版の案内
 
 ## この日に決まった方針
 

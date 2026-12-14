@@ -10,16 +10,6 @@
   animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-/* ヘッダーは動かさない。ページが変わっても、上の帯がちらつかないように */
-.masthead {
-  view-transition-name: masthead;
-}
-
-::view-transition-old(masthead),
-::view-transition-new(masthead) {
-  animation: none;
-}
-
 /* 押したタブや文字は、読み込みを待たずに選ばれた見た目にする */
 .tab[data-void-pending] {
   color: var(--ink);
@@ -58,4 +48,9 @@
   inset: auto 0 -1px;
   height: 2px;
   background: var(--ink);
+}
+
+/* 読み込み中は、押したタブだけに下線を出す（今のタブの下線は消す） */
+.tabs:has([data-void-pending]) .tab[aria-current="page"]:not([data-void-pending])::after {
+  display: none;
 }
