@@ -22,6 +22,9 @@ export function ImageCard({ image, priority = false }: { image: PublicImage; pri
       >
         <img
           src={image.imageUrl}
+          // 等倍の画面や狭い列では 400px の小さな画像で足りる。高精細の画面では 800px を選ぶ
+          srcSet={`${image.thumbUrl} 400w, ${image.imageUrl} 800w`}
+          sizes="(max-width: 720px) 100vw, (max-width: 1040px) 50vw, 400px"
           width={image.width}
           height={image.height}
           alt={image.caption}

@@ -5,6 +5,14 @@ import { defineConfig } from "void/config";
 export default defineConfig({
   routing: {
     typedRoutes: true,
+    // ブラウザに置いておく時間。Void は名前にハッシュの付いた JS だけを 1 年置き、
+    // 同じくハッシュ付きの CSS と、名前の変わらないフォントは毎回確かめに来る（max-age=0）。
+    // CSS は中身が変わると名前が変わるので 7 日、フォントは差し替えることがまず無いので 30 日にする。
+    // immutable にしないのは、この決まりが 404 にも付くため（デプロイの切り替わりで一時的に 404 になった CSS を長く覚えさせない）
+    headers: {
+      "/assets/*.css": ["Cache-Control: public, max-age=604800"],
+      "/fonts/*": ["Cache-Control: public, max-age=2592000"],
+    },
   },
   // ログインの設定は auth.ts（GitHub だけ。メールとパスワードは使わない）。
   // auth.providers に "github" を書くと、Secret が無いあいだ全ページが 500 になるので書かない

@@ -1,4 +1,4 @@
-import { Link } from "@void/react";
+import { Link, useRouter } from "@void/react";
 import { useState } from "react";
 import { toast } from "../components/clipboard";
 import { StatusBadge } from "../components/StatusBadge";
@@ -39,6 +39,7 @@ function AiNote({ ai }: { ai: Moderation | null }) {
 export default function Admin({ pending, flagged, autoBlocked }: Props) {
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
+  const router = useRouter();
 
   async function act(id: string, action: Action) {
     if ((action === "reject" || action === "delete") && !window.confirm("画像を消します。元に戻せません。")) return;
@@ -51,6 +52,8 @@ export default function Admin({ pending, flagged, autoBlocked }: Props) {
       });
       if (!res.ok) throw new Error();
       setGone((s) => new Set(s).add(id));
+      // 先読みしておいたページ（一覧・自分の投稿など）を捨てる。古い一覧を見せないため
+      router.flushAll();
       toast(DONE[action]);
     } catch {
       toast("できませんでした", "error");

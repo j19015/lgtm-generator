@@ -39,13 +39,13 @@ function normalizeListQuery(name: string, value: string): string {
   return value;
 }
 
-const IMAGE_PATH = /^\/i\/[A-Za-z0-9_-]+\.webp$/;
+const IMAGE_PATH = /^\/i\/[A-Za-z0-9_-]+(\.thumb)?\.webp$/;
 const IMAGE_API_PATH = /^\/api\/images\/[A-Za-z0-9_-]+$/;
 
 export const IMAGE_TTL = 86_400;
 
 const RULES: readonly Rule[] = [
-  // 画像の本体。中身は ID ごとに変わらない
+  // 画像の本体とサムネイル。中身は ID ごとに変わらない
   { match: (p) => IMAGE_PATH.test(p), query: [], ttl: IMAGE_TTL },
   // 一覧。新しい画像やコピー数の変化は 1 分おくれて出る
   {
@@ -144,11 +144,11 @@ function notModified(res: Response, req: Request): Response | null {
   return new Response(null, { status: 304, headers: res.headers });
 }
 
-// 画像を隠した・消したときに、このデータセンターに置いた画像と 1 枚の情報を消す
+// 画像を隠した・消したときに、このデータセンターに置いた画像（サムネイルも）と 1 枚の情報を消す
 export async function forgetImage(id: string, origins: readonly string[]): Promise<void> {
   const store = cache();
   if (!store) return;
-  const keys = [...new Set(origins.filter(Boolean))].flatMap((o) => [`${o}/i/${id}.webp`, `${o}/api/images/${id}`]);
+  const keys = [...new Set(origins.filter(Boolean))].flatMap((o) => [`${o}/i/${id}.webp`, `${o}/i/${id}.thumb.webp`, `${o}/api/images/${id}`]);
   const forget = () => Promise.all(keys.map((k) => store.delete(k).catch(() => false)));
   await forget();
   // 隠す直前に読み始めた配信が、あとから置き直すことがある。少し待ってもう一度消す

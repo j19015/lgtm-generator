@@ -7,6 +7,7 @@ import { type Caption, subline } from "./captions";
 import { newId } from "./ids";
 import { type Moderation, moderateImage } from "./moderation";
 import { getPhoto } from "./photos";
+import { deleteImageFiles, putThumb } from "./thumbs";
 
 // Images binding（void.config.ts の cloudflare.images）。cron からも使うので Worker の env から取る
 const images_ = () => (workerEnv as unknown as { IMAGES: ImagesBinding }).IMAGES;
@@ -95,6 +96,8 @@ export async function createFromUpload(opts: {
   const id = newId();
   const key = `images/${id}.webp`;
   await storage.put(key, webp, { httpMetadata: { contentType: "image/webp" } });
+  // 一覧用の小さな画像も一緒に作る（Images の変換を 1 回使う）。作れなくても先へ進む（配信が元の画像で代わりにする）
+  await putThumb(key, webp);
   try {
     await db.insert(images).values({
       aiStatus: check?.status ?? null,
@@ -113,7 +116,7 @@ export async function createFromUpload(opts: {
       termsVersion: opts.termsVersion,
     });
   } catch (err) {
-    await storage.delete(key);
+    await deleteImageFiles(key);
     throw err;
   }
   return { id };
@@ -163,6 +166,8 @@ export async function createFromPhoto(opts: {
   const id = newId();
   const key = `images/${id}.webp`;
   await storage.put(key, webp, { httpMetadata: { contentType: "image/webp" } });
+  // 一覧用の小さな画像も一緒に作る（Images の変換を 1 回使う）。作れなくても先へ進む（配信が元の画像で代わりにする）
+  await putThumb(key, webp);
 
   try {
     await db.insert(images).values({
@@ -184,7 +189,7 @@ export async function createFromPhoto(opts: {
     });
   } catch (err) {
     // 同時に同じものを作ったとき（unique 制約）は、先にできた方を使う
-    await storage.delete(key);
+    await deleteImageFiles(key);
     const again = await db
       .select({ id: images.id })
       .from(images)
