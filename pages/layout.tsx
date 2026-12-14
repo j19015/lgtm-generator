@@ -1,11 +1,12 @@
 import { Link, useLinkStatus, useShared } from "@void/react";
 import { signInWithGitHub } from "../components/auth";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { ThemeSwitch } from "../components/ThemeSwitch";
 import "../components/skip-link.css";
 import { Toaster } from "../components/Toast";
 import "./style.css";
 import "./transitions.css";
+import "./polish.css";
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { viewer, sponsorsUrl } = useShared();
@@ -19,6 +20,22 @@ export default function Layout({ children }: { children: ReactNode }) {
   // /p だけのページは無いので型付きのルートに無い。比べるのは文字列だけなので型を合わせる
   const onDetail = useLinkStatus("/p" as "/", { activeMatch: "prefix" }).active;
   const onGallery = onHome || onDetail;
+  // 狭い画面でメニューが横にはみ出すとき、いまのページの項目が見える所までずらす。
+  // ページ全体は動かさないよう、scrollIntoView ではなくメニューの横の位置だけを変える
+  const navRef = useRef<HTMLElement>(null);
+  const onExtension = useLinkStatus("/extension").current;
+  const onAbout = useLinkStatus("/about").current;
+  const here = [onGallery, onCreate || onUpload, onExtension, onDocs, onAbout].join();
+  useEffect(() => {
+    const nav = navRef.current;
+    const cur = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !cur || nav.scrollWidth <= nav.clientWidth) return;
+    const box = nav.getBoundingClientRect();
+    const item = cur.getBoundingClientRect();
+    // 右端の薄く消える 28px にかからない所まで
+    if (item.right > box.right - 28) nav.scrollLeft += item.right - (box.right - 28);
+    else if (item.left < box.left) nav.scrollLeft -= box.left - item.left;
+  }, [here]);
   return (
     <div className="shell">
       {/* キーボードで操作する人が、ヘッダーのリンクを飛ばして本文へ行けるように（フォーカスしたときだけ見える） */}
@@ -30,7 +47,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           <span className="wordmark__mark">LGTM</span>
           <span className="wordmark__sub">images for code review</span>
         </Link>
-        <nav className="nav" aria-label="メイン">
+        <nav ref={navRef} className="nav" aria-label="メイン">
           <Link href="/" aria-current={onGallery ? "page" : undefined}>
             ギャラリー
           </Link>

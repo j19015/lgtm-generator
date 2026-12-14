@@ -35,7 +35,7 @@ export async function copyMarkdown(image: RecentImage, { remember = true } = {})
   if (ok) {
     countCopy(image.id);
     if (remember) rememberCopy(image);
-    toast("Markdown をコピーしました。PR のコメント欄に貼り付けてください");
+    toast("Markdown をコピーしました");
   } else {
     toast("コピーできませんでした", "error");
   }

@@ -50,6 +50,7 @@
 - [開発ログを、ブログの連載と Qiita の記事にする](blog-series.md): kt-tech.blog の連載 8 回と、Advent Calendar 向けの Qiita 記事の下書き
 - [押した後の遷移を滑らかにし、拡張の「入っています」を分かりやすくする](smooth-navigation.md): スクロールを保つ、押した直後の表示、View Transitions、拡張の版の案内
 - [UI/UX の改善 146 件を洗い出し、第1弾の 16 件を直す](ui-batch1.md): 3 つの subagent で点検、docs/ui-backlog.md、404・本文へ移動・文字の濃さ
+- [リロードのたびに動くトップを止める（UI 改善の第2弾 17 件）](ui-batch2.md): 最近コピーを Cookie でサーバー描画、CLS 0.09→0.001 未満、トースト・タップ領域・和文の改行
 
 ## この日に決まった方針
 

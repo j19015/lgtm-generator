@@ -10,12 +10,14 @@ export function Toaster() {
       const { message, tone } = (e as CustomEvent).detail;
       setItem({ id: Date.now(), message, tone });
       clearTimeout(timer);
-      timer = setTimeout(() => setItem(null), 2600);
+      // 失敗の文は長めで、読んで次の手を考える時間が要るので長く残す
+      timer = setTimeout(() => setItem(null), tone === "error" ? 6000 : 2600);
     };
     window.addEventListener("lgtm:toast", onToast);
     return () => window.removeEventListener("lgtm:toast", onToast);
   }, []);
   return (
+    // 読み上げは 1 か所の領域だけで行う（入れ子にすると 2 回読まれることがある）
     <div className="toast-region" role="status" aria-live="polite">
       {item && (
         <div key={item.id} className={`toast toast--${item.tone}`}>
@@ -23,6 +25,13 @@ export function Toaster() {
             {item.tone === "ok" ? <Check /> : "!"}
           </span>
           {item.message}
+          {item.tone === "error" && (
+            <button type="button" className="toast__close" onClick={() => setItem(null)} aria-label="閉じる">
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+            </button>
+          )}
         </div>
       )}
     </div>

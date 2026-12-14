@@ -1,0 +1,97 @@
+/* UI の細かな直し（docs/ui-backlog.md の第2弾）。style.css の末尾は並行の作業でぶつかりやすいので分けている */
+
+/* ---- 和文の改行（L12・G14） ---- */
+/* 文節の途中で改行しない。見出しは行の長さをそろえ、本文は最後の行に 1 文字だけ残らないようにする */
+:lang(ja) {
+  word-break: auto-phrase;
+}
+
+h1,
+h2,
+.page-title,
+.intro__title {
+  text-wrap: balance;
+}
+
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
+
+/* ---- トースト（L18・L23） ---- */
+/* 緑の丸の上の ✓ は紙の色で描く。ダークでは緑が明るくなるので白では見えにくい（紙の色なら暗くなる） */
+.toast__mark {
+  color: var(--paper);
+}
+
+.toast__close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px -8px -4px 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0.7;
+}
+
+.toast__close:hover {
+  opacity: 1;
+}
+
+/* ---- 指で押す所の大きさ（L10・G21） ---- */
+@media (pointer: coarse) {
+  .colophon__links {
+    gap: 4px 20px;
+  }
+
+  .colophon__links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .theme-switch__item span {
+    padding-block: 11px;
+  }
+
+  /* 見た目の位置は変えずに、押せる範囲だけ広げる */
+  .card__more {
+    position: relative;
+  }
+
+  .card__more::after {
+    content: "";
+    position: absolute;
+    inset: -12px -10px;
+  }
+}
+
+/* ---- 狭い画面のメニュー（L5） ---- */
+/* 入りきらないとき、右端を薄く消して横にずらせることを見せる。右に余白を足し、最後までずらすと最後の項目は消えない */
+@media (max-width: 560px) {
+  .nav {
+    padding-right: 28px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+}
+
+/* ---- 拡張のページの状態（O2） ---- */
+/* 入っているかは表示の後に分かる。ボタンの段と「入っています」の段のどちらでも高さが変わらないよう、高いほうに合わせて取っておく。
+   古いバージョンの案内は長いので、そのときだけは伸びる（使っている人が少ない） */
+.ext__slot {
+  min-height: 60px;
+}
+
+@media (max-width: 560px) {
+  .ext__slot {
+    min-height: 88px;
+  }
+}
