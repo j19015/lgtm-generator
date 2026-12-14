@@ -45,4 +45,4 @@ GitHub のコメント欄のボタン、右クリック、ショートカット�
 
 ## 関連（PR・コミット）
 
-- PR: （作成後に追記）
+- PR #12 Chrome 拡張と導入ページを追加する: https://github.com/j19015/lgtm-generator/pull/12
