@@ -1,8 +1,97 @@
-# lgtmkit
+<p align="center">
+  <a href="https://lgtmkit.com">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png">
+      <img alt="lgtmkit: LGTM images for your pull requests" src="docs/images/banner-light.png" width="100%">
+    </picture>
+  </a>
+</p>
 
-**LGTM images for your pull requests.** Pick one, click once, and paste the Markdown into your review.
+<p align="center">
+  <b>Approve with a picture.</b> Free LGTM images for code review, one click to copy as Markdown.
+</p>
 
-[lgtmkit.com](https://lgtmkit.com) · [Chrome extension](https://lgtmkit.com/extension) · [MCP server](https://lgtmkit.com/ai) · [API](https://lgtmkit.com/docs/api) · [日本語](README.ja.md)
+<p align="center">
+  <a href="https://lgtmkit.com"><b>lgtmkit.com</b></a> ·
+  <a href="https://lgtmkit.com/extension">Chrome extension</a> ·
+  <a href="https://lgtmkit.com/ai">MCP server</a> ·
+  <a href="https://lgtmkit.com/docs/api">API</a> ·
+  <a href="README.ja.md">日本語</a>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-17794a"></a>
+  <a href="https://github.com/j19015/lgtmkit/releases"><img alt="Chrome extension version" src="https://img.shields.io/github/v/release/j19015/lgtmkit?filter=extension-*&label=extension&color=17794a"></a>
+  <a href="https://github.com/j19015/lgtmkit/actions/workflows/deploy.yml"><img alt="Deploy status" src="https://img.shields.io/github/actions/workflow/status/j19015/lgtmkit/deploy.yml?branch=main&label=deploy"></a>
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/extension-button.jpg" alt="The LGTM button in a GitHub comment box inserts the Markdown"></td>
+    <td width="50%"><img src="docs/images/extension-preview.jpg" alt="The comment preview shows a koala photo with LGTM written across it"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Click <b>LGTM</b> in any GitHub comment box…</sub></td>
+    <td align="center"><sub>…and your approval comes with a picture.</sub></td>
+  </tr>
+</table>
+
+## Highlights
+
+- **No sign-up, no API key.** Open the site, click an image, paste.
+- **Works where you review.** A button inside GitHub's comment box, a right-click menu, and `Alt+Shift+L`.
+- **AI reviewers too.** An MCP server lets Claude Code, Codex and other agents attach an image when they approve.
+- **Safe to paste at work.** Photos come only from [Wikimedia Commons](https://commons.wikimedia.org/) under CC0, public domain or CC BY, and every image links to its credit. Captions are a fixed set, and uploads are reviewed before they go public.
+- **Free and open source.** MIT-licensed, running entirely on Cloudflare.
+
+## Get started
+
+### 1. On the web
+
+Open **[lgtmkit.com](https://lgtmkit.com)**, click any image, and paste into your review. You get:
+
+```md
+[![LGTM](https://lgtmkit.com/i/WdP6FNLNVJ.webp)](https://lgtmkit.com/p/WdP6FNLNVJ)
+```
+
+Can't decide? The first button on the page, おまかせでコピー, copies a random one.
+
+### 2. Chrome extension
+
+Install it from **[lgtmkit.com/extension](https://lgtmkit.com/extension)** (the Chrome Web Store listing is under review). Then on GitHub:
+
+| Do this | To get |
+| --- | --- |
+| Click **LGTM** in a comment box | A random image, inserted at the cursor |
+| Click **▾** next to it | A picker with favorites and recent images |
+| Right-click a text field → **LGTM** | The same, on any site |
+| `Alt+Shift+L` | A random image, no mouse needed |
+
+It runs on GitHub only. On other sites it does nothing until you right-click or press the shortcut.
+
+### 3. MCP server for AI reviewers
+
+```sh
+# Claude Code
+claude mcp add --transport http --scope user lgtm https://lgtmkit.com/mcp
+
+# Codex CLI
+codex mcp add lgtm --url https://lgtmkit.com/mcp
+```
+
+Then ask: *"Review this PR and approve it with an LGTM image if it looks good."* Any client that supports Streamable HTTP works. See [lgtmkit.com/ai](https://lgtmkit.com/ai) for other clients and a one-line instruction for `CLAUDE.md` or `AGENTS.md`.
+
+### 4. API and the command line
+
+```sh
+curl -s https://lgtmkit.com/api/images/random | jq -r .markdown | pbcopy
+```
+
+The read-only JSON API needs no key and allows cross-origin requests. Search by keyword (`q=otter`) or caption (`caption=ship-it`). Full reference: [lgtmkit.com/docs/api](https://lgtmkit.com/docs/api).
+
+## Add your own
+
+Have a photo of your cat that deserves to approve PRs? Sign in with GitHub at [lgtmkit.com](https://lgtmkit.com), upload it, and pick a caption. You can also turn any photo from Wikimedia Commons into an LGTM image. Every new upload is checked automatically and reviewed before it appears in the gallery.
 
 <table>
   <tr>
@@ -12,83 +101,61 @@
   </tr>
 </table>
 
-<sub>Photos via Wikimedia Commons: <a href="https://commons.wikimedia.org/wiki/File:Koala_in_Zoo_Duisburg.jpg">Koala in Zoo Duisburg</a> by Till Niermann (<a href="https://creativecommons.org/licenses/by/3.0">CC BY 3.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Seehund_(Phoca_vitulina)_auf_Spiekeroog_03.jpg">Seehund (Phoca vitulina) auf Spiekeroog 03</a> by Stephan Sprinz (<a href="https://creativecommons.org/licenses/by/4.0">CC BY 4.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Rode_vos_-_red_fox_-_Vulpes_vulpes_7.jpg">Rode vos - red fox - Vulpes vulpes 7</a> by BouketenCate (<a href="https://creativecommons.org/licenses/by/4.0">CC BY 4.0</a>). Cropped to 800×500, darkened, and captioned.</sub>
+<sub>Photos via Wikimedia Commons: <a href="https://commons.wikimedia.org/wiki/File:Koala_in_Zoo_Duisburg.jpg">Koala in Zoo Duisburg</a> by Till Niermann (<a href="https://creativecommons.org/licenses/by/3.0">CC BY 3.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Seehund_(Phoca_vitulina)_auf_Spiekeroog_03.jpg">Seehund (Phoca vitulina) auf Spiekeroog 03</a> by Stephan Sprinz (<a href="https://creativecommons.org/licenses/by/4.0">CC BY 4.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Rode_vos_-_red_fox_-_Vulpes_vulpes_7.jpg">Rode vos - red fox - Vulpes vulpes 7</a> by BouketenCate (<a href="https://creativecommons.org/licenses/by/4.0">CC BY 4.0</a>). Cropped to 800×500, darkened, and captioned. The koala also appears in the screenshot at the top.</sub>
 
-## What it does
+## FAQ
 
-- **A gallery of ready-made images.** Photos come from [Wikimedia Commons](https://commons.wikimedia.org/), limited to CC0, public domain and CC BY works. The caption (`LGTM`, `LGTM!`, `LGTM!!`, `SHIP IT`, `APPROVED`) is rendered on the server.
-- **One click to copy.** You get `[![LGTM](image)](credit page)`, which renders as an image in GitHub comments and links to the image's page (photo credit or uploader).
-- **Make your own.** Search Commons for a photo and pick a caption, or sign in with GitHub and upload your own picture. Uploads are checked automatically and reviewed before they go public.
-- **No account needed** to browse, copy or use the extension, the MCP server or the API.
+<details>
+<summary><b>Is it free? Can I use it at work or in private repositories?</b></summary>
 
-## Use it
+Yes. There is no account, quota or paid plan for using images. Paste them wherever you review code, including private repositories. Images are served from lgtmkit.com, so they are loaded from there (on GitHub, through GitHub's image proxy).
+</details>
 
-### On the web
+<details>
+<summary><b>Do I need to credit the photographer?</b></summary>
 
-Open [lgtmkit.com](https://lgtmkit.com), click an image, and paste into your review comment.
+The Markdown you copy already links to the image's page, which shows the title, author, license and changes. Keep that link and you're covered.
+</details>
 
-### Chrome extension
+<details>
+<summary><b>What do you collect?</b></summary>
 
-<img src="docs/images/extension-button.jpg" width="640" alt="The LGTM button in a GitHub comment box">
+Nothing is needed to use the gallery, the extension, the MCP server or the API. Page views are counted with Cloudflare Web Analytics, which uses no cookies. IP addresses are never stored; rate limits use salted hashes. Signing in with GitHub (only needed to upload) stores your GitHub name, avatar and email. See the [terms](https://lgtmkit.com/terms).
+</details>
 
-A button appears in GitHub comment boxes. Click **LGTM** for a random image, or **▾** to choose one. You can also right-click any text field, or press `Alt+Shift+L`.
+<details>
+<summary><b>I found an image that shouldn't be there.</b></summary>
 
-Install it from [lgtmkit.com/extension](https://lgtmkit.com/extension). The Chrome Web Store listing is under review. The source is in [`extension/`](extension/).
+Use the report button (問題を報告) on the image's page. Three reports hide it until it's reviewed. For copyright claims, email support@lgtmkit.com.
+</details>
 
-### MCP server, for AI reviewers
+<details>
+<summary><b>Why is the site in Japanese?</b></summary>
 
-Let an AI agent attach an LGTM image when it approves a pull request. The server is read-only and needs no sign-in or key.
-
-```sh
-claude mcp add --transport http --scope user lgtm https://lgtmkit.com/mcp
-```
-
-Tools: `get_lgtm_image` (one image, optionally filtered by keyword or caption) and `search_lgtm_images` (up to 10 candidates). Setup for other clients is on [lgtmkit.com/ai](https://lgtmkit.com/ai).
-
-### API
-
-The read-only JSON API allows cross-origin requests.
-
-```sh
-curl 'https://lgtmkit.com/api/images/random'
-```
-
-Every image includes a ready-to-paste `markdown` field. See [lgtmkit.com/docs/api](https://lgtmkit.com/docs/api) for the full reference.
+It started as a tool for Japanese developers. The images, the Markdown, the extension and the API work the same in any language. An English UI is welcome as a contribution.
+</details>
 
 ## How it's built
 
-Everything runs on Cloudflare.
-
-| Part | Built with |
-| --- | --- |
-| App and API | [Void](https://void.cloud) (Vite, Hono, React) on Cloudflare Workers |
-| Data | D1 (images, reports, sign-in) |
-| Image files | R2, served through the Worker |
-| Captions | Cloudflare Images binding (`text()` / `draw()`) |
-| Upload checks | Workers AI |
-| Collecting photos | Cron Triggers, from Wikimedia Commons |
-| Deploy | GitHub Actions |
-
-## Development
-
-Requires Node.js 24.22 or later.
+Everything runs on Cloudflare: [Void](https://void.cloud) (Vite, Hono, React) on Workers, D1 for data, R2 for image files, the Images binding to draw captions, Workers AI to check uploads, and Cron Triggers to collect new photos. Deployed with GitHub Actions.
 
 ```sh
 npm install
 npm run db:migrate   # create tables in the local D1
 npm run dev          # http://localhost:5173
-npm run typecheck
 ```
 
-The local Images simulator can't draw text, so images created in development have no caption. Architecture, the full API, deployment and moderation are described in [docs/development.md](docs/development.md) (Japanese).
+Requires Node.js 24.22 or later. The local Images simulator can't draw text, so images made in development have no caption. Architecture, the full API, deployment and moderation are in [docs/development.md](docs/development.md) (Japanese). The story of building it, decisions and mistakes included, is in [docs/devlog/](docs/devlog/README.md).
 
-Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first. To report a vulnerability, see [SECURITY.md](SECURITY.md).
+## Contributing
 
-The story of how this was built, decisions and mistakes included, is in [docs/devlog/](docs/devlog/README.md) (Japanese).
+Bug reports, ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and report security issues privately as described in [SECURITY.md](SECURITY.md).
+
+If lgtmkit makes your reviews a little brighter, **star the repo** so more developers can find it.
 
 ## License
 
 - **Code:** [MIT](LICENSE).
-- **Photos:** each photo keeps its own license (CC0, public domain or CC BY) from Wikimedia Commons. The credit is on each image's page (`/p/:id`).
+- **Photos:** each keeps its own license (CC0, public domain or CC BY) from Wikimedia Commons. The credit is on each image's page (`/p/:id`).
 - **Uploaded images:** the uploader keeps the rights. Anyone may use them as LGTM images in code review and similar places, as described in the [terms of use](https://lgtmkit.com/terms). They are not covered by the MIT license.
 - **Font:** [Anton](https://fonts.google.com/specimen/Anton), SIL Open Font License 1.1 ([`public/fonts/OFL-Anton.txt`](public/fonts/OFL-Anton.txt)).

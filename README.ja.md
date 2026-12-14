@@ -1,8 +1,97 @@
-# lgtmkit
+<p align="center">
+  <a href="https://lgtmkit.com">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png">
+      <img alt="lgtmkit: PR に貼る LGTM 画像" src="docs/images/banner-light.png" width="100%">
+    </picture>
+  </a>
+</p>
 
-**PR に貼る LGTM 画像を、クリック1回で。** 選んで押すと Markdown がコピーされるので、レビューのコメントにそのまま貼れます。
+<p align="center">
+  <b>承認に、写真を一枚。</b> コードレビュー用の LGTM 画像を、クリック1回で Markdown としてコピーできます。無料です。
+</p>
 
-[lgtmkit.com](https://lgtmkit.com) · [Chrome 拡張](https://lgtmkit.com/extension) · [MCP サーバー](https://lgtmkit.com/ai) · [API](https://lgtmkit.com/docs/api) · [English](README.md)
+<p align="center">
+  <a href="https://lgtmkit.com"><b>lgtmkit.com</b></a> ·
+  <a href="https://lgtmkit.com/extension">Chrome 拡張</a> ·
+  <a href="https://lgtmkit.com/ai">MCP サーバー</a> ·
+  <a href="https://lgtmkit.com/docs/api">API</a> ·
+  <a href="README.md">English</a>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-17794a"></a>
+  <a href="https://github.com/j19015/lgtmkit/releases"><img alt="Chrome 拡張の版" src="https://img.shields.io/github/v/release/j19015/lgtmkit?filter=extension-*&label=extension&color=17794a"></a>
+  <a href="https://github.com/j19015/lgtmkit/actions/workflows/deploy.yml"><img alt="デプロイの状態" src="https://img.shields.io/github/actions/workflow/status/j19015/lgtmkit/deploy.yml?branch=main&label=deploy"></a>
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/extension-button.jpg" alt="GitHub のコメント欄の LGTM ボタンで Markdown が入る"></td>
+    <td width="50%"><img src="docs/images/extension-preview.jpg" alt="コメントのプレビューに、LGTM の文字が入ったコアラの写真が出る"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>GitHub のコメント欄で <b>LGTM</b> を押すと…</sub></td>
+    <td align="center"><sub>…承認のコメントに画像が付きます。</sub></td>
+  </tr>
+</table>
+
+## 特長
+
+- **登録もキーもいりません。** サイトを開いて、画像を押して、貼るだけです。
+- **レビューの場所で使えます。** GitHub のコメント欄のボタン、右クリック、`Alt+Shift+L` から貼れます。
+- **AI のレビューにも。** MCP サーバーを足すと、Claude Code や Codex などが承認するときに画像を添えます。
+- **職場でも安心して貼れます。** 写真は [Wikimedia Commons](https://commons.wikimedia.org/) の CC0・パブリックドメイン・CC BY の作品だけで、どの画像もクレジットのページにつながります。文字は決まった中から選ぶ形で、投稿は確認してから公開します。
+- **無料のオープンソースです。** MIT ライセンスで、Cloudflare の上だけで動いています。
+
+## はじめかた
+
+### 1. サイトで
+
+**[lgtmkit.com](https://lgtmkit.com)** で画像を押し、レビューのコメントに貼ります。コピーされるのはこの形です。
+
+```md
+[![LGTM](https://lgtmkit.com/i/WdP6FNLNVJ.webp)](https://lgtmkit.com/p/WdP6FNLNVJ)
+```
+
+迷ったら、ページの先頭の「おまかせでコピー」で1枚選べます。
+
+### 2. Chrome 拡張
+
+**[lgtmkit.com/extension](https://lgtmkit.com/extension)** から入れられます（Chrome ウェブストアは審査中です）。GitHub ではこう使います。
+
+| 操作 | できること |
+| --- | --- |
+| コメント欄の **LGTM** を押す | おまかせの1枚をカーソルの位置に貼る |
+| となりの **▾** を押す | お気に入りや最近の画像から選んで貼る |
+| 入力欄を右クリック →「LGTM」 | 同じことを GitHub 以外のサイトでも |
+| `Alt+Shift+L` | マウスを使わずにおまかせの1枚 |
+
+動くのは GitHub の上だけです。ほかのサイトでは、右クリックかショートカットを押したときだけ動きます。
+
+### 3. AI のレビュー向けの MCP サーバー
+
+```sh
+# Claude Code
+claude mcp add --transport http --scope user lgtm https://lgtmkit.com/mcp
+
+# Codex CLI
+codex mcp add lgtm --url https://lgtmkit.com/mcp
+```
+
+あとは「この PR をレビューして、良ければ LGTM 画像つきで承認して」と頼むだけです。Streamable HTTP に対応したクライアントなら使えます。ほかのクライアントでの入れ方や、`CLAUDE.md`・`AGENTS.md` に書く1行は [lgtmkit.com/ai](https://lgtmkit.com/ai) にあります。
+
+### 4. API とコマンドライン
+
+```sh
+curl -s https://lgtmkit.com/api/images/random | jq -r .markdown | pbcopy
+```
+
+読み取りの JSON API はキーなしで使え、ほかのサイトからも呼べます（CORS）。言葉（`q=otter`）や文字（`caption=ship-it`）で絞り込めます。詳しくは [lgtmkit.com/docs/api](https://lgtmkit.com/docs/api) にあります。
+
+## 自分の画像を足す
+
+うちの猫にも PR を承認させたい、という方は、[lgtmkit.com](https://lgtmkit.com) に GitHub でログインして画像を投稿し、文字を選んでください。Wikimedia Commons の写真から LGTM 画像を作ることもできます。投稿は自動チェックと確認を経てからギャラリーに並びます。
 
 <table>
   <tr>
@@ -12,79 +101,51 @@
   </tr>
 </table>
 
-<sub>写真（Wikimedia Commons）: <a href="https://commons.wikimedia.org/wiki/File:Koala_in_Zoo_Duisburg.jpg">Koala in Zoo Duisburg</a>（Till Niermann、<a href="https://creativecommons.org/licenses/by/3.0">CC BY 3.0</a>）、<a href="https://commons.wikimedia.org/wiki/File:Seehund_(Phoca_vitulina)_auf_Spiekeroog_03.jpg">Seehund (Phoca vitulina) auf Spiekeroog 03</a>（Stephan Sprinz、<a href="https://creativecommons.org/licenses/by/4.0">CC BY 4.0</a>）、<a href="https://commons.wikimedia.org/wiki/File:Rode_vos_-_red_fox_-_Vulpes_vulpes_7.jpg">Rode vos - red fox - Vulpes vulpes 7</a>（BouketenCate、<a href="https://creativecommons.org/licenses/by/4.0">CC BY 4.0</a>）。800×500 に切り抜き、明るさを下げて文字を加えました。</sub>
+<sub>写真（Wikimedia Commons）: <a href="https://commons.wikimedia.org/wiki/File:Koala_in_Zoo_Duisburg.jpg">Koala in Zoo Duisburg</a>（Till Niermann、<a href="https://creativecommons.org/licenses/by/3.0">CC BY 3.0</a>）、<a href="https://commons.wikimedia.org/wiki/File:Seehund_(Phoca_vitulina)_auf_Spiekeroog_03.jpg">Seehund (Phoca vitulina) auf Spiekeroog 03</a>（Stephan Sprinz、<a href="https://creativecommons.org/licenses/by/4.0">CC BY 4.0</a>）、<a href="https://commons.wikimedia.org/wiki/File:Rode_vos_-_red_fox_-_Vulpes_vulpes_7.jpg">Rode vos - red fox - Vulpes vulpes 7</a>（BouketenCate、<a href="https://creativecommons.org/licenses/by/4.0">CC BY 4.0</a>）。800×500 に切り抜き、明るさを下げて文字を加えました。コアラは先頭のスクリーンショットにも写っています。</sub>
 
-## できること
+## よくある質問
 
-- **すぐ使える画像の一覧。** 写真は [Wikimedia Commons](https://commons.wikimedia.org/) の CC0・パブリックドメイン・CC BY の作品だけを使います。文字（`LGTM`・`LGTM!`・`LGTM!!`・`SHIP IT`・`APPROVED`）はサーバーで載せます。
-- **押すだけでコピー。** `[![LGTM](画像)](詳細ページ)` がコピーされます。GitHub のコメントでは画像として表示され、画像の詳細ページ（写真のクレジットや投稿者）につながります。
-- **自分でも作れます。** Commons の写真を探して文字を選ぶほか、GitHub でログインすれば自分の画像を投稿できます。投稿は自動チェックと運営者の確認を経て公開します。
-- 見る、コピーする、拡張・MCP サーバー・API を使うだけなら、**ログインはいりません**。
+<details>
+<summary><b>無料ですか。仕事やプライベートリポジトリでも使えますか。</b></summary>
 
-## 使い方
+使えます。画像を使うのに、アカウントも回数の上限も有料プランもありません。プライベートリポジトリにも貼れます。画像は lgtmkit.com から配信され、GitHub では GitHub の画像プロキシを通して読み込まれます。
+</details>
 
-### サイトで
+<details>
+<summary><b>写真の作者のクレジットは必要ですか。</b></summary>
 
-[lgtmkit.com](https://lgtmkit.com) で画像を押し、レビューのコメントに貼ります。
+コピーされる Markdown は画像の詳細ページにリンクしていて、そこに作品名・作者・ライセンス・加えた変更が出ています。リンクを消さずに貼れば大丈夫です。
+</details>
 
-### Chrome 拡張
+<details>
+<summary><b>何を記録していますか。</b></summary>
 
-<img src="docs/images/extension-button.jpg" width="640" alt="GitHub のコメント欄に出る LGTM ボタン">
+ギャラリー・拡張・MCP サーバー・API を使うだけなら、何も登録しません。閲覧数は Cookie を使わない Cloudflare Web Analytics で数えます。IP アドレスは保存せず、回数の制限にはソルト付きのハッシュを使います。投稿のために GitHub でログインすると、GitHub の表示名・アイコン・メールアドレスを保存します。詳しくは[利用規約](https://lgtmkit.com/terms)にあります。
+</details>
 
-GitHub のコメント欄にボタンが出ます。**LGTM** でおまかせの1枚、**▾** で選んだ1枚を貼れます。入力欄の右クリックや `Alt+Shift+L` からも使えます。
+<details>
+<summary><b>問題のある画像を見つけました。</b></summary>
 
-入れ方は [lgtmkit.com/extension](https://lgtmkit.com/extension) にあります。Chrome ウェブストアは審査中です。ソースは [`extension/`](extension/) です。
-
-### MCP サーバー（AI のレビュー向け）
-
-AI エージェントが PR を承認するときに、LGTM 画像を添えられます。読み取りだけのサーバーで、ログインもキーもいりません。
-
-```sh
-claude mcp add --transport http --scope user lgtm https://lgtmkit.com/mcp
-```
-
-ツールは `get_lgtm_image`（おまかせで1枚、言葉や文字で絞り込める）と `search_lgtm_images`（候補を最大10枚）です。ほかのクライアントでの入れ方は [lgtmkit.com/ai](https://lgtmkit.com/ai) にあります。
-
-### API
-
-読み取りの JSON API は、ほかのサイトからも呼べます（CORS）。
-
-```sh
-curl 'https://lgtmkit.com/api/images/random'
-```
-
-どの画像にも、そのまま貼れる `markdown` が付いています。詳しくは [lgtmkit.com/docs/api](https://lgtmkit.com/docs/api) にあります。
+画像の詳細ページの「問題を報告」を押してください。報告が3件集まると、確認するまで非公開になります。著作権の申し立ては support@lgtmkit.com へお願いします。
+</details>
 
 ## 構成
 
-すべて Cloudflare の上で動きます。
-
-| 役割 | 使うもの |
-| --- | --- |
-| 画面と API | [Void](https://void.cloud)（Vite・Hono・React）を Cloudflare Workers に |
-| データ | D1（画像・通報・ログイン） |
-| 画像のファイル | R2（Worker から配信） |
-| 文字を載せる | Cloudflare Images binding（`text()` / `draw()`） |
-| 投稿のチェック | Workers AI |
-| 写真の収集 | Cron Triggers（Wikimedia Commons から） |
-| デプロイ | GitHub Actions |
-
-## 開発
-
-Node.js 24.22 以上が必要です。
+すべて Cloudflare の上で動いています。[Void](https://void.cloud)（Vite・Hono・React）を Workers に置き、データは D1、画像のファイルは R2、文字は Images binding で描き、投稿のチェックは Workers AI、写真の収集は Cron Triggers です。デプロイは GitHub Actions です。
 
 ```sh
 npm install
 npm run db:migrate   # ローカルの D1 にテーブルを作る
 npm run dev          # http://localhost:5173
-npm run typecheck
 ```
 
-ローカルの Images シミュレーターは文字を描けないので、開発中に作った画像には文字が入りません。構成、API の一覧、デプロイ、投稿と審査の仕組みは [docs/development.md](docs/development.md) にあります。
+Node.js 24.22 以上が必要です。ローカルの Images シミュレーターは文字を描けないので、開発中に作った画像には文字が入りません。構成、API の一覧、デプロイ、投稿と審査の仕組みは [docs/development.md](docs/development.md) に、作るまでの経緯（判断の理由やつまずき）は [docs/devlog/](docs/devlog/README.md) にあります。
 
-コントリビュートの前に [CONTRIBUTING.md](CONTRIBUTING.md) を読んでください。脆弱性の報告は [SECURITY.md](SECURITY.md) の方法でお願いします。
+## コントリビュート
 
-作るまでの経緯（判断の理由やつまずき）は [docs/devlog/](docs/devlog/README.md) に残しています。
+不具合の報告、アイデア、プルリクエストを歓迎します。先に [CONTRIBUTING.md](CONTRIBUTING.md) を読んでください。脆弱性は [SECURITY.md](SECURITY.md) の方法で、非公開でお知らせください。
+
+レビューが少し楽しくなったら、**スター**を付けてもらえると、ほかの開発者にも見つけてもらいやすくなります。
 
 ## ライセンス
 

@@ -27,6 +27,23 @@ GitHub でリポジトリを開いた人が、何ができて、どう入れる�
 
 ![ソーシャルプレビュー](images/repo-readme-social-preview.png)
 
+## 2 回目: 使ってもらうための README に作り直す
+
+Koki さんから「もっとみんなに使ってもらいたい。有名でよく使われているサービスをガンガン参考に」と追加の依頼。次の README を読んで、取り入れるものを決めた。
+
+| 参考 | 取り入れたもの |
+| --- | --- |
+| [excalidraw/excalidraw](https://github.com/excalidraw/excalidraw) | 中央のバナー（ライト・ダークを `<picture>` で切り替え）、その下に一行の説明とリンクの列 |
+| [astral-sh/uv](https://github.com/astral-sh/uv) | 先頭に結果が一目で分かる画像、「Highlights」の短い箇条書き、最後の FAQ |
+| [refined-github/refined-github](https://github.com/refined-github/refined-github) | 拡張の入れ方を先頭近くに。スターや支援の一言 |
+| [hayato-osh/copy-lgtm](https://github.com/hayato-osh/copy-lgtm)（同じ LGTM の拡張） | 使い方を「押す → 貼られる」の流れで見せる |
+| [honojs/hono](https://github.com/honojs/hono) | バッジは数を絞る（ライセンス・拡張の版・デプロイの3つ） |
+
+- 先頭は「Write でボタンを押す」「Preview で画像になる」の2枚を並べた。ストア用に撮った本番のスクリーンショットを切り抜いて使った。
+- 「はじめかた」を入口ごとに 1〜4 に分け、どれもコピーして貼れる1行から始めた（curl と jq で Markdown をクリップボードへ、も足した）。
+- 職場で貼ってよいか、クレジットは要るか、何を記録しているか、を FAQ に。使う前に迷うところを先に答える。
+- 「自分の画像を足す」で投稿を誘い、最後にスターのお願いを1行だけ入れた。絵文字の見出しは使っていない。
+
 ## つまずき
 
 - **About・Topics を API で書けない。** `gh api -X PATCH repos/j19015/lgtmkit` が `Repository settings writes are not permitted through this proxy.`（403）で止まる。Koki さんの Chrome で画面を開いて設定した。設定の案内は、タブを1つずつ開き、1回に押す場所を1つだけ伝えるほうが伝わる。
