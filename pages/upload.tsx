@@ -136,7 +136,7 @@ function UploadForm() {
         <h1 className="page-title">受け付けました</h1>
         <img className="panel__result" src={done.imageUrl} alt={caption} width={800} height={500} />
         {done.shareable ? (
-          <p className="lede">確認前でも、コピーして PR に貼れます。ギャラリーに出るのは確認が済んでからです。</p>
+          <p className="lede">確認前でも、コピーして PR に貼れます。ギャラリーに出るのは確認が済んでからです。状況は「自分の投稿」で見られます。</p>
         ) : (
           <p className="lede">確認が済むと、PR に貼れるようになり、ギャラリーにも公開されます。状況は「自分の投稿」で見られます。</p>
         )}

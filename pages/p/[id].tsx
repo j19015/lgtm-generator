@@ -83,7 +83,8 @@ export default function Detail({ image, unreviewed, others }: Props) {
   async function copy(value: string, label: string, key: string, stamp = false) {
     if (await copyText(value)) {
       countCopy(image.id);
-      rememberCopy(image);
+      // 確認前の画像は「最近コピーした画像」に入れない（ギャラリーに出ないものなので、枠だけ使ってしまう）
+      if (!unreviewed) rememberCopy(image);
       toast(`${label} をコピーしました`);
       setCopied(key);
       if (stamp) setShot((n) => n + 1);

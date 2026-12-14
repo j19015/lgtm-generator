@@ -89,7 +89,7 @@ function Mine({ images }: { images: Props["images"] }) {
               <p className="row__note">確認が済むと、PR に貼れるようになり、ギャラリーにも公開されます。</p>
             ))}
           {img.status === "rejected" && <p className="row__note">規約に合わないため、公開を見送りました。</p>}
-          {img.status === "hidden" && <p className="row__note">報告が重なったため、確認のあいだ非公開にしています。</p>}
+          {img.status === "hidden" && <p className="row__note">報告を受けたため、確認のあいだ非公開にしています。</p>}
         </div>
         <div className="row__actions">
           {img.shareable && (
