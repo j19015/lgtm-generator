@@ -1,0 +1,29 @@
+/* 詳細ページ（/p/:id）の、コピーの手応えまわり。style.css の末尾は並行の作業でぶつかりやすいので分けている */
+
+/* 画像を押すと Markdown をコピーする（ギャラリーの .card__hit と同じふるまい） */
+.detail__hit {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--paper-sunk);
+  cursor: copy;
+}
+
+/* コピー済みの印に変わっても幅が変わらないよう、広い方に合わせておく */
+.snippet__copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 92px;
+  flex: none;
+}
+
+.snippet__copy[data-copied] {
+  border-color: var(--accent);
+  color: var(--accent);
+}

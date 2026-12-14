@@ -30,7 +30,7 @@ export function countCopy(id: string) {
 }
 
 // remember: 「最近コピーした画像」に残すか。審査待ちの自分の投稿などは残さない
-export async function copyMarkdown(image: RecentImage, { remember = true } = {}) {
+export async function copyMarkdown(image: RecentImage, { remember = true } = {}): Promise<boolean> {
   const ok = await copyText(image.markdown);
   if (ok) {
     countCopy(image.id);
@@ -39,4 +39,5 @@ export async function copyMarkdown(image: RecentImage, { remember = true } = {})
   } else {
     toast("コピーできませんでした", "error");
   }
+  return ok;
 }

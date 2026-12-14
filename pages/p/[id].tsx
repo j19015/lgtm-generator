@@ -1,9 +1,11 @@
 import { Link } from "@void/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { copyText, countCopy, toast } from "../../components/clipboard";
+import { CopyStamp } from "../../components/CopyStamp";
 import { rememberCopy } from "../../components/recent";
 import { ImageCard } from "../../components/ImageCard";
 import type { Props } from "./[id].server";
+import "./detail.css";
 
 const REASONS = [
   "他の人の作品を無断で使っている",
@@ -17,17 +19,34 @@ export default function Detail({ image, others }: Props) {
   const [reporting, setReporting] = useState(false);
   const [reason, setReason] = useState(REASONS[0]);
   const formats = [
-    { key: "md", label: "Markdown", hint: "画像を押すとこのページへ", value: image.markdown },
+    { key: "md", label: "Markdown", hint: "おすすめ。貼った画像からこのページに戻れます", value: image.markdown },
     { key: "md-img", label: "Markdown（画像だけ）", hint: "", value: `![${image.caption}](${image.imageUrl})` },
     { key: "html", label: "HTML", hint: "幅を指定したいとき", value: `<img src="${image.imageUrl}" alt="${image.caption}" width="400">` },
     { key: "url", label: "画像の URL", hint: "", value: image.imageUrl },
   ];
 
-  async function copy(value: string, label: string) {
+  // 押したボタンだけを少しのあいだ「コピーしました」にする。通知は画面の下に出るので、押した場所でも分かるように
+  const [copied, setCopied] = useState<string | null>(null);
+  const [shot, setShot] = useState(0);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(copiedTimer.current), []);
+  // ページを移っても（ほかの画像へ）押した印を持ち越さない
+  const [shownId, setShownId] = useState(image.id);
+  if (shownId !== image.id) {
+    setShownId(image.id);
+    setCopied(null);
+    setShot(0);
+  }
+
+  async function copy(value: string, label: string, key: string) {
     if (await copyText(value)) {
       countCopy(image.id);
       rememberCopy(image);
       toast(`${label} をコピーしました`);
+      setCopied(key);
+      if (key === "md") setShot((n) => n + 1);
+      clearTimeout(copiedTimer.current);
+      copiedTimer.current = setTimeout(() => setCopied(null), 1800);
     } else {
       toast("コピーできませんでした", "error");
     }
@@ -53,7 +72,16 @@ export default function Detail({ image, others }: Props) {
     <>
     <article className="detail">
       <div className="detail__media">
-        <img src={image.imageUrl} width={image.width} height={image.height} alt={image.caption} />
+        {/* ギャラリーと同じく、画像を押すと Markdown をコピーする */}
+        <button
+          type="button"
+          className="detail__hit"
+          onClick={() => copy(image.markdown, "Markdown", "md")}
+          aria-label={`${image.caption} の Markdown をコピー`}
+        >
+          <img src={image.imageUrl} width={image.width} height={image.height} alt={image.caption} />
+          <CopyStamp shot={shot} />
+        </button>
       </div>
 
       <div className="detail__side">
@@ -71,8 +99,22 @@ export default function Detail({ image, others }: Props) {
               </div>
               <div className="snippet__row">
                 <code className="snippet__code">{f.value}</code>
-                <button type="button" className="btn btn--small" onClick={() => copy(f.value, f.label)}>
-                  コピー
+                <button
+                  type="button"
+                  className="btn btn--small snippet__copy"
+                  data-copied={copied === f.key || undefined}
+                  onClick={() => copy(f.value, f.label, f.key)}
+                >
+                  {copied === f.key ? (
+                    <>
+                      <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true">
+                        <path d="M3 8.5l3.2 3L13 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      コピー済み
+                    </>
+                  ) : (
+                    "コピー"
+                  )}
                 </button>
               </div>
             </li>
