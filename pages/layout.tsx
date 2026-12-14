@@ -2,6 +2,7 @@ import { Link, useLinkStatus, useShared } from "@void/react";
 import { signInWithGitHub } from "../components/auth";
 import type { ReactNode } from "react";
 import { ThemeSwitch } from "../components/ThemeSwitch";
+import "../components/skip-link.css";
 import { Toaster } from "../components/Toast";
 import "./style.css";
 import "./transitions.css";
@@ -13,15 +14,26 @@ export default function Layout({ children }: { children: ReactNode }) {
   const onUpload = useLinkStatus("/upload").current;
   // 「API・MCP」は /docs 以下のどのページでも選ばれた見た目にする
   const onDocs = useLinkStatus("/docs", { activeMatch: "prefix" }).active;
+  // 画像の詳細（/p/…）はギャラリーの中の 1 枚なので、「ギャラリー」を選ばれた見た目にする
+  const onHome = useLinkStatus("/").current;
+  // /p だけのページは無いので型付きのルートに無い。比べるのは文字列だけなので型を合わせる
+  const onDetail = useLinkStatus("/p" as "/", { activeMatch: "prefix" }).active;
+  const onGallery = onHome || onDetail;
   return (
     <div className="shell">
+      {/* キーボードで操作する人が、ヘッダーのリンクを飛ばして本文へ行けるように（フォーカスしたときだけ見える） */}
+      <a className="skip-link" href="#main">
+        本文へ移動
+      </a>
       <header className="masthead">
         <Link href="/" className="wordmark" aria-label="LGTM ホーム">
           <span className="wordmark__mark">LGTM</span>
           <span className="wordmark__sub">images for code review</span>
         </Link>
         <nav className="nav" aria-label="メイン">
-          <Link href="/">ギャラリー</Link>
+          <Link href="/" aria-current={onGallery ? "page" : undefined}>
+            ギャラリー
+          </Link>
           <Link href="/create" aria-current={onCreate || onUpload ? "page" : undefined}>
             つくる
           </Link>
@@ -46,11 +58,13 @@ export default function Layout({ children }: { children: ReactNode }) {
           )}
         </div>
       </header>
-      <main className="main">{children}</main>
+      <main id="main" className="main" tabIndex={-1}>
+        {children}
+      </main>
       <footer className="colophon">
         <ThemeSwitch />
         <p>
-          写真は <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a> の CC0・CC BY・パブリックドメインの作品と、利用者の投稿です。
+          写真は <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a> の CC0・CC BY・パブリックドメインの作品と、利用者の投稿です。{""}
           クレジットは各画像の詳細ページにあります。
         </p>
         <p className="colophon__links">

@@ -3,6 +3,7 @@ import { type ChangeEvent, type DragEvent, type FormEvent, useEffect, useRef, us
 import { signInWithGitHub } from "../components/auth";
 import { toast } from "../components/clipboard";
 import { CreateSwitch } from "../components/CreateSwitch";
+import { revealPanel } from "../components/reveal-panel";
 import { CAPTIONS, type Caption, subline } from "../src/captions";
 import { TERMS_VERSION } from "../src/terms";
 
@@ -51,6 +52,7 @@ function UploadForm() {
   const [done, setDone] = useState<{ imageUrl: string } | null>(null);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
 
   useEffect(() => () => {
     if (preview) URL.revokeObjectURL(preview);
@@ -63,6 +65,7 @@ function UploadForm() {
     setFile(f);
     setPreview(URL.createObjectURL(f));
     setDone(null);
+    revealPanel(panelRef.current);
   }
 
   function onDrop(e: DragEvent) {
@@ -165,7 +168,7 @@ function UploadForm() {
         </section>
       </section>
 
-      <aside className="studio__panel" aria-label="仕上がり">
+      <aside ref={panelRef} className="studio__panel" aria-label="仕上がり" tabIndex={-1}>
         <div className="panel">
           <div className={`preview ${preview ? "" : "preview--empty"}`}>
             {preview ? (
@@ -179,7 +182,7 @@ function UploadForm() {
                 </div>
               </>
             ) : (
-              <span>左から画像を選んでください</span>
+              <span>画像を選んでください</span>
             )}
           </div>
 

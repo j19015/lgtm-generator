@@ -6,7 +6,7 @@ export default function About() {
     <article className="prose">
       <h1 className="page-title">使い方</h1>
 
-      <h2>使い方</h2>
+      <h2>貼るまでの手順</h2>
       <ol>
         <li>
           <Link href="/">ギャラリー</Link>で気に入った画像を押します。Markdown がクリップボードに入ります。
@@ -38,7 +38,7 @@ export default function About() {
       <h2>写真とライセンス</h2>
       <ul>
         <li>
-          写真は <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a> で公開されている、CC0・パブリックドメイン・CC BY の作品だけを使います。
+          写真は <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a> で公開されている、CC0・パブリックドメイン・CC BY の作品だけを使います。{""}
           改変を禁じる ND と、同じライセンスでの公開を求める SA は使いません。
         </li>
         <li>CC BY の写真は、詳細ページに作品名・作者・ライセンスと、加えた変更を表示しています。</li>
@@ -64,7 +64,7 @@ export default function About() {
         <>
           <h2>支援について</h2>
           <p>
-            このサイトと Chrome 拡張は、個人で作って無料で公開しています。
+            このサイトと Chrome 拡張は、個人で作って無料で公開しています。{""}
             役に立ったと思ったら、<a href={sponsorsUrl} rel="noopener">GitHub Sponsors</a> で支援していただけるとうれしいです。
           </p>
         </>

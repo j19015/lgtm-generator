@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from "react";
+import { useShared } from "@void/react";
+import { useEffect, useSyncExternalStore } from "react";
 import { THEME_COOKIE, type Theme } from "../src/theme";
 import "./theme-switch.css";
 
@@ -17,6 +18,17 @@ function subscribe(fn: () => void) {
   return () => listeners.delete(fn);
 }
 
+const BAR = { light: "#f4f2ec", dark: "#121211" };
+const osDark = () => window.matchMedia("(prefers-color-scheme: dark)");
+
+// スマホのブラウザのバーの色を、いま見えている画面の色にそろえる。
+// サーバーは Cookie しか知らないので、「自動」で OS がダークのときはここで直す
+function paintBar() {
+  const t = current();
+  const dark = t === "dark" || (t === "system" && osDark().matches);
+  for (const m of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) m.content = dark ? BAR.dark : BAR.light;
+}
+
 function apply(theme: Theme) {
   const root = document.documentElement;
   if (theme === "system") {
@@ -28,13 +40,21 @@ function apply(theme: Theme) {
     const secure = location.protocol === "https:" ? "; Secure" : "";
     document.cookie = `${THEME_COOKIE}=${theme}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
   }
+  paintBar();
   for (const fn of listeners) fn();
 }
 
 export function ThemeSwitch() {
-  // サーバーでは選択を知らない扱いにし、表示後にブラウザの値へそろえる（ハイドレーションの食い違いを避ける）。
-  // 見た目の「選ばれている」は CSS が <html data-theme> から描くので、読み込み直後や JS が無いときも正しく出る
-  const theme = useSyncExternalStore(subscribe, current, () => "system" as Theme);
+  // サーバーは Cookie から読んだ値（shared.theme）で描くので、JS が動く前の読み上げも選んだ値になる。
+  // 見た目の「選ばれている」は CSS が <html data-theme> から描く
+  const initial = useShared().theme ?? "system";
+  const theme = useSyncExternalStore(subscribe, current, () => initial);
+  useEffect(() => {
+    paintBar();
+    const mq = osDark();
+    mq.addEventListener("change", paintBar);
+    return () => mq.removeEventListener("change", paintBar);
+  }, []);
   return (
     <fieldset className="theme-switch">
       <legend className="theme-switch__legend">画面の色</legend>

@@ -1,0 +1,29 @@
+/* 「本文へ移動」。ふだんは画面の外に置き、キーボードでフォーカスしたときだけ左上に出す */
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/* 飛んだ先の本文は枠を出さない（フォーカスを移すためだけに tabindex="-1" を付けている） */
+#main:focus {
+  outline: none;
+}
+
+/* 狭い画面で写真を選んだあと、フォーカスを移す仕上がりの枠（components/reveal-panel.ts）も同じ */
+.studio__panel:focus {
+  outline: none;
+}
