@@ -13,6 +13,7 @@ PR のレビューに貼る LGTM 画像を、誰でもクリック1回で Markdo
 - 画像に載せる文字は `src/captions.ts` の決まった中から選ぶ。自由入力にすると荒らしの文字を載せられるので、入れるならログイン（ステップ2）の後にする。
 - IP アドレスは保存しない。連投の制限と通報の重複には、ソルト付きのハッシュだけを使う。
 
+- コミットと PR のタイトルは Conventional Commits（`feat:` `fix:` `docs:` `chore:` など、説明は日本語で句点なし）にする。main へは squash で入り PR のタイトルがそのまま履歴に残る（CI の PR title が確かめる）。API でマージするときは `commit_title` に「PR のタイトル (#番号)」を渡す。公開済みの履歴は書き換えない。詳しくは docs/development.md の「コミットとマージ」。
 - 作業が終わったら、開発ログを `docs/devlog/YYYY-MM-DD/<slug>.md` に書いて PR に含める（Koki さんがブログにする）。書き方とテンプレートは `docs/devlog/README.md`。秘密の値は書かない。
 
 ## UI

@@ -28,6 +28,18 @@ More details, including how to try sign-in and uploads locally, are in [docs/dev
 - Keep each PR to one change, and describe what you checked (screenshots help for UI changes).
 - Write UI text in Japanese, short and polite (です・ます).
 
+## Commit messages
+
+The history of `main` is public, so keep it readable. We follow [Conventional Commits](https://www.conventionalcommits.org/).
+
+- PRs are merged with **squash**, and the PR title becomes the commit on `main`. Write the PR title as `type(scope): description`. CI checks it (`.github/workflows/pr-title.yml`).
+- Types: `feat` (new for users), `fix` (bug fix), `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` (maintenance, dependencies), `revert`.
+- Scope is optional. Use it when the change is limited to one part, for example `extension`, `api`, `mcp`, `upload`, `admin`, `devlog`, `deps`.
+- The description can be in Japanese or English. Don't start it with a capital letter or end it with a period. Add `!` after the type for a breaking change (`feat(api)!: ...`).
+- Commits inside a branch are squashed away, but please give them the same prefix too.
+
+Examples: `feat: お気に入りを入れる`, `fix(extension): 挿入位置のずれを直す`, `docs(devlog): 2026-12-15 の記録を足す`
+
 ## Project rules
 
 These keep the service safe and free to run. PRs that break them can't be merged.
@@ -50,6 +62,7 @@ By contributing, you agree that your contributions are licensed under the [MIT L
 - 小さな修正より大きな変更は、先に Issue で方向をそろえてください。
 - セキュリティの問題は公開の Issue ではなく [SECURITY.md](SECURITY.md) の方法で、画像の削除依頼は詳細ページの「問題を報告」からお願いします。
 - 開発の始め方は上の Setup、詳しい手順は [docs/development.md](docs/development.md) にあります。
+- コミットと PR のタイトルは [Conventional Commits](https://www.conventionalcommits.org/ja/v1.0.0/) の形にします。main へは squash でマージし、PR のタイトルがそのままコミットになるので、`feat: お気に入りを入れる` のように `種類(範囲): 説明` で書きます（CI が確かめます）。種類と範囲の一覧は上の「Commit messages」にあります。説明は日本語でよく、句点で終えません。
 - push の前に `npm run typecheck` と `npm run build` を通してください。PR は1つの変更にまとめ、確かめたことを書いてください（画面の変更はスクリーンショットがあると助かります）。
 - 画面の文言は日本語で、短く、です・ます調にします。
 - 守ること: Cloudflare だけで動かす。写真は Commons の CC0・パブリックドメイン・CC BY だけで、BY-SA・ND・注意書き（Restrictions）付きは使わない。画像の文字は `src/captions.ts` から選ぶ。IP アドレスは保存しない（ソルト付きハッシュだけ）。デザインは紙とインクの2色に緑の差し色で、グラデーション・大きな影・絵文字のアイコンは使わない。拡張に `<all_urls>` などの広い権限を足さない。
