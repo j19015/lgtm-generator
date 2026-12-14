@@ -29,7 +29,8 @@
 - [計画と技術選定](plan-and-stack.md): 要件のヒアリング、4 ステップの計画、Void を選んだ理由
 - [MVP を作って本番に出す](mvp.md): PR #3。Openverse の 429 と Commons への切り替え、CI でのつまずき
 - [秘密の値は Koki さんが貼る](secrets-workflow.md): Cloudflare トークン、OAuth App、Actions secrets の準備の分担
-- [画像を増やし、ログインと投稿を足す](login-and-upload.md): PR #4・#5
+- [画像を増やし、ログインと投稿を足す](login-and-upload.md): PR #4・#5・#7
+- [投稿画像を Workers AI で自動チェックする](upload-moderation.md): PR #9
 - [シャッフルと既存サイトの調査](shuffle-and-research.md): PR #6（別スレッドが記録）
 - [ペルソナを立てて UI の課題を洗い出す](persona-ui-audit.md): PR #11。スマホのメニュー崩れ、最近コピーした画像
 - [検索と SNS の土台、独自ドメイン、収益化の調べもの](seo-and-monetization.md): PR #10。lgtmkit.com を取得

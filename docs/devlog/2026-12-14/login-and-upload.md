@@ -1,7 +1,7 @@
 # 画像を増やし、ログインと投稿を足す
 
 - 日付: 2026-12-14
-- PR: #4、#5
+- PR: #4、#5、#7
 - スレッド: ユーザー画像投稿を追加し画像を増やす
 
 ## ひとことで
@@ -16,7 +16,11 @@ MVP の公開直後、ギャラリーの画像は 1 枚でした。Commons か�
 - 15:00 ログインと投稿をローカルで実装し、投稿から公開までの流れを確認。
 - 15:02 PR #5 を作成。OAuth App と secrets の準備を Koki さんに依頼（[秘密の値は Koki さんが貼る](secrets-workflow.md)）。
 - 15:05 secrets を登録したらマージしてよいかをカードで確認し、Koki さんが OK。
-- 15:07 secrets の登録を確かめて PR #5 をマージ。
+- 15:07 secrets の登録を確かめて PR #5 をマージ。デプロイの最後の「Sync secrets」が失敗（下の「つまずき」）。
+- 15:10 修正の PR #7 を作成し、Koki さんの OK でマージ。デプロイは成功し、GitHub の許可画面まで進むことを確認。
+- 15:12 `HASH_SALT` が未登録だと分かり、Koki さんが登録。Claude からはデプロイを再実行できないため、次の PR（#9）のデプロイで Worker に入れた。
+- 16:00 毎時の自動収集が初めて動き、6 枚増えた（21 → 27 枚）。15:00 の回は、スケジュールの登録（14:56）の直後だったためか動かなかった。
+- 16:13 本番（この間に lgtmkit.com へ移った）で Koki さんが GitHub ログイン。Claude が Koki さんのブラウザから試しに 2 枚投稿し、審査画面に自動チェックの結果が出ることを確認してから消した。
 
 ## PR #4: 画像を増やす
 
@@ -56,14 +60,29 @@ MVP の公開直後、ギャラリーの画像は 1 枚でした。Commons か�
 
 `void.config.ts` の `auth.providers` に `github` を書くと、Secret が無い環境では全ページが 500 になりました。かといって `auth.providers: []` は設定エラーになります。GitHub は `auth.ts` で、値があるときだけ足すようにしました。secrets が無いあいだもログインできないだけで、ほかのページは動きます。
 
+### Secret を入れる手順が「env.ts に宣言がない」で止まる
+
+PR #5 のデプロイで、Worker に Secret を入れる手順が次のエラーで止まりました。
+
+```
+■ secret: AUTH_GITHUB_CLIENT_ID is not declared in env.ts.
+```
+
+`void secret put` は `env.ts` に宣言した名前しか受け付けません。`env.ts` に `AUTH_GITHUB_CLIENT_ID` と `AUTH_GITHUB_CLIENT_SECRET` を `string().optional()` で足して直しました（PR #7）。デプロイ本体は先に終わっていたので、サイトは動いたままでした。
+
+### GitHub の許可画面が時間切れになる
+
+許可画面を開いたまま 30 分ほど置くと、Authorize を押したときに GitHub のエラーページ（Unicorn!）になりました。ログインをやり直して、新しい許可画面で押してもらいました。
+
 ### ローカルで管理者を試す
 
 ローカルでは GitHub ログインを使えないので、`auth.ts` の `emailAndPassword` を一時的に有効にしてユーザーを作り、`account` の表に `providerId='github'` と Koki さんの数字 ID の行を足して、管理者として試しました（手順は CLAUDE.md）。
 
-## まだ確かめていないこと
+## 確かめたこと（本番）
 
-- 本番での GitHub ログインと投稿（PR #5 のマージ後に確かめる）
-- 毎時の自動収集で、本番の件数が増えること
+- GitHub ログイン（lgtmkit.com）。Koki さんの数字 ID で管理者になり、ヘッダーに「審査」が出る。
+- 投稿すると審査待ちになり、審査画面に並ぶ。
+- 毎時の自動収集で件数が増える（16:00 に 6 枚）。
 
 ## ブログに使えそうな話
 
@@ -74,3 +93,5 @@ MVP の公開直後、ギャラリーの画像は 1 枚でした。Commons か�
 
 - [PR #4](https://github.com/j19015/lgtm-generator/pull/4)
 - [PR #5](https://github.com/j19015/lgtm-generator/pull/5)
+- [PR #7](https://github.com/j19015/lgtm-generator/pull/7)
+- 続き: [投稿画像を Workers AI で自動チェックする](upload-moderation.md)
