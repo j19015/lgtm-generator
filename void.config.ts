@@ -76,7 +76,7 @@ export default defineConfig({
       { property: "og:site_name", content: "lgtmkit" },
       { property: "og:locale", content: "ja_JP" },
       { property: "og:type", content: "website" },
-      { property: "og:image", content: "/og.png" },
+      { property: "og:image", content: "/og.png?v=2" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { property: "og:image:alt", content: "lgtmkit のロゴ。PR に貼る LGTM 画像" },
