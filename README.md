@@ -25,6 +25,7 @@ pages/      画面（ギャラリー / つくる / 詳細 / 使い方）。*.ser
 routes/     API と画像の配信
 src/        生成処理・Commons との通信など、画面と API で共有するもの
 crons/      定期実行
+extension/  Chrome 拡張（Manifest V3、ビルドなし。extension/README.md）
 db/         Drizzle のスキーマとマイグレーション
 public/     フォント（Anton、OFL）など
 ```
@@ -49,6 +50,10 @@ Chrome 拡張（計画のステップ3）からも使う前提の JSON API で�
 | `GET /i/:id.webp` | 画像（公開中以外は投稿者と管理者だけ） |
 
 各画像には `markdown`（`[![LGTM](画像)](詳細ページ)`）が付いています。
+
+## Chrome 拡張
+
+`extension/` にあります。GitHub のコメント欄のボタン、右クリック、`Alt+Shift+L` から LGTM の Markdown を貼れます。使う人向けの説明はサイトの [/extension](https://lgtm-generator.koki-weben-main.workers.dev/extension)、開発と公開の手順は [extension/README.md](extension/README.md) です。
 
 ## 開発
 
