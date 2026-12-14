@@ -11,6 +11,11 @@ updates:
       time: "09:00"
       timezone: Asia/Tokyo
     open-pull-requests-limit: 3
+    # hono は Void が ^4 を使っている。アプリだけ上げると Worker に hono が2つ入り、
+    # HTTPException などのクラスが別物になる。Void が 5 に上がるまで、メジャーの版上げは出さない
+    ignore:
+      - dependency-name: "hono"
+        update-types: ["version-update:semver-major"]
     groups:
       void:
         patterns: ["void", "@void/*"]
