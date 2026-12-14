@@ -1,30 +1,84 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-type Item = { id: number; message: string; tone: "ok" | "error" };
+// thumb: コピーした画像の小さな見本（どれが入ったか分かるように）。action: 「元に戻す」などの 1 つの操作
+export type ToastExtra = { thumb?: string; action?: { label: string; run: () => void } };
+type Item = { id: number; message: string; tone: "ok" | "error" } & ToastExtra;
 
 export function Toaster() {
   const [item, setItem] = useState<Item | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // 操作を押した後にフォーカスを返す先（トーストを出した時点でフォーカスがあった所）
+  const returnTo = useRef<HTMLElement | null>(null);
+
+  function startTimer(it: Item) {
+    clearTimeout(timer.current);
+    // 失敗の文と、操作の付いた知らせは、読んで次の手を考える時間が要るので長く残す
+    timer.current = setTimeout(() => setItem(null), it.tone === "error" || it.action ? 6000 : 2600);
+  }
+
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const onToast = (e: Event) => {
-      const { message, tone } = (e as CustomEvent).detail;
-      setItem({ id: Date.now(), message, tone });
-      clearTimeout(timer);
-      // 失敗の文は長めで、読んで次の手を考える時間が要るので長く残す
-      timer = setTimeout(() => setItem(null), tone === "error" ? 6000 : 2600);
+      const { message, tone, thumb, action } = (e as CustomEvent).detail;
+      const it: Item = { id: Date.now(), message, tone, thumb, action };
+      returnTo.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setItem(it);
+      startTimer(it);
     };
     window.addEventListener("lgtm:toast", onToast);
-    return () => window.removeEventListener("lgtm:toast", onToast);
+    return () => {
+      window.removeEventListener("lgtm:toast", onToast);
+      clearTimeout(timer.current);
+    };
   }, []);
+
+  // カーソルを載せている・フォーカスしているあいだは消さない（「元に戻す」を押す前に消えないように）
+  const hold = () => clearTimeout(timer.current);
+  const release = () => item && startTimer(item);
+
   return (
-    // 読み上げは 1 か所の領域だけで行う（入れ子にすると 2 回読まれることがある）
-    <div className="toast-region" role="status" aria-live="polite">
+    <div className="toast-region">
+      {/* 読み上げは文だけ。ボタンの名前まで続けて読まれないよう、知らせる領域を分けている */}
+      <p className="sr-only" role="status" aria-live="polite">
+        {item?.message ?? ""}
+      </p>
       {item && (
-        <div key={item.id} className={`toast toast--${item.tone}`}>
-          <span className="toast__mark" aria-hidden="true">
-            {item.tone === "ok" ? <Check /> : "!"}
-          </span>
-          {item.message}
+        <div
+          key={item.id}
+          className={`toast toast--${item.tone}`}
+          onMouseEnter={hold}
+          onMouseLeave={release}
+          onFocus={hold}
+          onBlur={release}
+        >
+          {item.thumb ? (
+            <img className="toast__thumb" src={item.thumb} alt="" width={40} height={25} />
+          ) : (
+            <span className="toast__mark" aria-hidden="true">
+              {item.tone === "ok" ? <Check /> : "!"}
+            </span>
+          )}
+          <span aria-hidden="true">{item.message}</span>
+          {item.action && (
+            <button
+              type="button"
+              className="toast__action"
+              onClick={() => {
+                item.action?.run();
+                setItem(null);
+                // 押したボタンは消えるので、元の場所へフォーカスを返す。
+                // 元の要素が描き直されていたら、同じ id の新しい要素か本文へ
+                const prev = returnTo.current;
+                requestAnimationFrame(() => {
+                  const next =
+                    (prev?.isConnected ? prev : prev?.id ? document.getElementById(prev.id) : null) ??
+                    document.getElementById("main");
+                  next?.focus({ preventScroll: true });
+                });
+              }}
+            >
+              {item.action.label}
+            </button>
+          )}
           {item.tone === "error" && (
             <button type="button" className="toast__close" onClick={() => setItem(null)} aria-label="閉じる">
               <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">

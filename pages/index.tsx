@@ -1,8 +1,10 @@
 import { Link, useNavigation, useRouter } from "@void/react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { copyMarkdown, toast } from "../components/clipboard";
+import { copyMarkdown, thumbOf, toast } from "../components/clipboard";
+import { CopyStamp } from "../components/CopyStamp";
 import { ImageCard } from "../components/ImageCard";
-import { clearRecent, useRecent } from "../components/recent";
+import { markFromGallery } from "../components/from-gallery";
+import { clearRecent, restoreRecent, snapshotRecent, useRecent } from "../components/recent";
 import { CAPTION_GROUPS, type CaptionGroup } from "../src/captions";
 import { type Filter, filterParams, isFiltered } from "../src/filter";
 import type { PublicImage } from "../src/present";
@@ -18,11 +20,6 @@ function galleryHref(sort: string, seed: number | null, filter: Filter): "/" | `
   return qs ? `/?${qs}` : "/";
 }
 
-// 最近コピーした画像は小さく並べるので、サムネイル（/i/:id.thumb.webp）で足りる。
-// 一覧はブラウザに保存した imageUrl しか持たないので、そこから作る
-function thumbOf(imageUrl: string): string {
-  return imageUrl.replace(/(\/i\/[A-Za-z0-9_-]+)\.webp$/, "$1.thumb.webp");
-}
 
 export default function Gallery({ sort, seed, filter, total, images, hasMore, recent: initialRecent }: Props) {
   const router = useRouter();
@@ -76,6 +73,15 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   }
   useEffect(pickRandom, []);
 
+  const gridRef = useRef<HTMLDivElement>(null);
+  const firstNew = useRef<number | null>(null);
+  const [announce, setAnnounce] = useState("");
+  useEffect(() => {
+    if (firstNew.current === null) return;
+    gridRef.current?.querySelectorAll<HTMLElement>(".card__hit")[firstNew.current]?.focus({ preventScroll: true });
+    firstNew.current = null;
+  }, [list]);
+
   async function loadMore() {
     setLoading(true);
     try {
@@ -83,9 +89,13 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
       const f = filterParams(filter);
       const res = await fetch(`/api/images?sort=${sort}${seedParam}&page=${page + 1}${f ? `&${f}` : ""}`);
       const data = (await res.json()) as { images: PublicImage[]; nextPage: number | null };
+      // 足した最初の画像へフォーカスを移す（最後の読み込みでボタンが消えても、居場所を失わないように）
+      firstNew.current = list.length;
       setList((prev) => [...prev, ...data.images]);
       setPage(page + 1);
       setMore(data.nextPage !== null);
+      // 同じ文だと読み上げが変化に気づかないので、合計も入れる
+      setAnnounce(`${data.images.length}枚を追加しました（全${list.length + data.images.length}枚）`);
     } catch {
       toast("読み込めませんでした", "error");
     } finally {
@@ -126,24 +136,41 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
     // Safari は、押してから通信を待つとコピーを許さない。先に1枚選んでおき、押した瞬間にコピーする
     const picked = nextRandom.current;
     nextRandom.current = null;
-    const done = picked ? copyMarkdown(picked) : null;
+    // 何が入ったか見えるよう、トーストに画像の見本と「別の1枚」を出す
+    const opts = { thumb: true, action: { label: "別の1枚", run: copyRandom } };
+    const done = picked ? copyMarkdown(picked, opts) : null;
     pickRandom();
     if (done) return done;
     const image = await fetchRandom();
     if (!image) return toast("まだ画像がありません", "error");
-    await copyMarkdown(image);
+    await copyMarkdown(image, opts);
   }
 
   // 最近コピーした画像があれば「2回目以降の人」とみなす。サーバーが Cookie から描くので、開いた後に段組みが変わらない。
   // 見ている途中にコピーしても、ここは次に開くまで変えない
   const [recent, setRecent] = useRecent(initialRecent);
+  // 最近の列でも、押した画像にカードと同じスタンプを押す
+  const [stamped, setStamped] = useState<{ id: string; n: number } | null>(null);
   // 説明を畳むかは開いた時点で決め、並べ替えやシャッフルで読み直しても変えない（変えると上の段組みが動く）。
   // 変わるのは、Cookie を使う前の履歴を一度だけ写したときだけ
   const [returning, setReturning] = useState(() => initialRecent.length > 0);
   if (!returning && recent.length > 0) setReturning(true);
   function forgetAll() {
+    // 戻すときは、画面の列ではなく保存していた中身（この訪問でコピーした分も含む）を戻す
+    const shown = recent;
+    const saved = snapshotRecent();
     clearRecent();
     setRecent([]);
+    toast("履歴を消しました", "ok", {
+      action: {
+        label: "元に戻す",
+        run: () => {
+          restoreRecent(saved);
+          setRecent(shown);
+          router.flushAll();
+        },
+      },
+    });
     // 先読みしておいたトップには消す前の列が入っているので、捨てて読み直させる
     router.flushAll();
   }
@@ -194,7 +221,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
             <h2 id="recent-title" className="recent__title">
               最近コピーした画像
             </h2>
-            <button type="button" className="linkish" onClick={forgetAll}>
+            <button type="button" id="recent-clear" className="linkish" onClick={forgetAll}>
               履歴を消す
             </button>
           </div>
@@ -204,10 +231,14 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
                 <button
                   type="button"
                   className="recent__item"
-                  onClick={() => copyMarkdown(img)}
+                  onClick={async () => {
+                    if (await copyMarkdown(img)) setStamped((s) => ({ id: img.id, n: (s?.n ?? 0) + 1 }));
+                  }}
+                  data-stamping={stamped?.id === img.id || undefined}
                   aria-label={`${img.caption} の Markdown をもう一度コピー`}
                 >
                   <img src={thumbOf(img.imageUrl)} alt="" width={160} height={100} loading="lazy" />
+                  {stamped?.id === img.id && <CopyStamp shot={stamped.n} onDone={() => setStamped(null)} />}
                 </button>
               </li>
             ))}
@@ -334,6 +365,11 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
       {list.length === 0 && filtered ? (
         <div className="empty">
           <p>合う画像はまだありません。</p>
+          {filter.q && filter.caption && (
+            <Link href={galleryHref(sort, seed, { q: filter.q, caption: null })} preserveScroll className="btn btn--line">
+              文字の絞り込みを外す
+            </Link>
+          )}
           {filter.q ? (
             <Link href={`/create?q=${encodeURIComponent(filter.q)}`} className="btn btn--ink">
               「{filter.q}」の写真から作る
@@ -352,20 +388,42 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
           </Link>
         </div>
       ) : (
-        <div className="grid" data-busy={busy || undefined} aria-busy={busy || undefined}>
+        <div
+          ref={gridRef}
+          className="grid"
+          data-busy={busy || undefined}
+          aria-busy={busy || undefined}
+          // 一覧から詳細へ移ったことを覚えておく（詳細の「← ギャラリー」で、この位置に戻すため）
+          onClickCapture={(e) => {
+            // 新しいタブで開く押し方（Cmd・Ctrl・中ボタンなど）は、このタブの移動ではないので覚えない
+            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            const a = (e.target as HTMLElement).closest<HTMLAnchorElement>("a.card__more");
+            if (a) markFromGallery(new URL(a.href).pathname);
+          }}
+        >
           {list.map((img, i) => (
             <ImageCard key={img.id} image={img} priority={i < 6} />
           ))}
         </div>
       )}
 
-      {more && (
+      {more ? (
         <div className="more">
           <button type="button" className="btn btn--line" onClick={loadMore} disabled={loading}>
             {loading ? "読み込み中…" : "もっと見る"}
           </button>
         </div>
+      ) : (
+        list.length > 0 && (
+          // 最後まで見たことを伝え、次の一手（作る）を置く
+          <p className="list-end">
+            ここまでです。好みの画像がなければ、<Link href="/create">写真から作れます</Link>。
+          </p>
+        )
       )}
+      <p className="sr-only" aria-live="polite">
+        {announce}
+      </p>
     </>
   );
 }

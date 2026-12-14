@@ -4,6 +4,7 @@ import { copyText, countCopy, toast } from "../../components/clipboard";
 import { CopyStamp } from "../../components/CopyStamp";
 import { rememberCopy } from "../../components/recent";
 import { ImageCard } from "../../components/ImageCard";
+import { takeFromGallery } from "../../components/from-gallery";
 import type { Props } from "./[id].server";
 import "./detail.css";
 
@@ -24,6 +25,9 @@ export default function Detail({ image, others }: Props) {
     if (reporting) reportRef.current?.querySelector("input")?.focus();
   }, [reporting]);
   const [reason, setReason] = useState(REASONS[0]);
+  const [note, setNote] = useState("");
+  // ギャラリーの一覧から来たか（開いた時点で一度だけ読む）
+  const [backToGallery, setBackToGallery] = useState(() => typeof window !== "undefined" && takeFromGallery(`/p/${image.id}`));
   const formats = [
     { key: "md", label: "Markdown", hint: "おすすめ。貼った画像からこのページに戻れます", value: image.markdown },
     { key: "md-img", label: "Markdown（画像だけ）", hint: "", value: `![${image.caption}](${image.imageUrl})` },
@@ -42,6 +46,12 @@ export default function Detail({ image, others }: Props) {
     setShownId(image.id);
     setCopied(null);
     setShot(0);
+    // 報告の状態も、戻る道も、画像ごとに決め直す（「ほかの画像」へ移ると同じ画面のまま中身だけ変わる）
+    setReported(false);
+    setReporting(false);
+    setReason(REASONS[0]);
+    setNote("");
+    setBackToGallery(takeFromGallery(`/p/${image.id}`));
   }
 
   // stamp: 画像を押したときだけ、画像にもスタンプを押す
@@ -63,14 +73,16 @@ export default function Detail({ image, others }: Props) {
     const res = await fetch(`/api/images/${image.id}/report`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reason }),
+      // 「その他」は、書いてもらった中身を理由として送る（何が問題か分からないと確かめられない）
+      body: JSON.stringify({ reason: reason === "その他" && note.trim() ? `その他: ${note.trim()}` : reason }),
     });
     if (res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { duplicate?: boolean };
       setReported(true);
       // 報告が重なると画像が隠れる。先読みしておいた一覧を捨てて、隠れた画像を出さない
       router.flushAll();
       setReporting(false);
-      toast("報告を受け付けました。ありがとうございます");
+      toast(data.duplicate ? "この画像の報告は、すでに受け付けています" : "報告を受け付けました。ありがとうございます");
     } else {
       toast("報告できませんでした", "error");
     }
@@ -99,7 +111,19 @@ export default function Detail({ image, others }: Props) {
 
       <div className="detail__side">
         <p className="eyebrow">
-          <Link href="/">ギャラリー</Link>
+          {/* ギャラリーから来たときは履歴で戻る。絞り込みと見ていた位置がそのまま残る */}
+          <Link
+            href="/"
+            className="detail__back"
+            onClick={(e) => {
+              if (backToGallery) {
+                e.preventDefault();
+                history.back();
+              }
+            }}
+          >
+            ← ギャラリー
+          </Link>
         </p>
         <h1 className="page-title">{image.caption}</h1>
 
@@ -190,6 +214,17 @@ export default function Detail({ image, others }: Props) {
                 <span>{r}</span>
               </label>
             ))}
+            {reason === "その他" && (
+              <textarea
+                className="report__note"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                maxLength={200}
+                rows={3}
+                placeholder="どんな問題か、短く教えてください（200字まで）"
+                aria-label="報告の中身"
+              />
+            )}
             <div className="report__actions">
               <button type="button" className="btn btn--small" onClick={report}>
                 報告する
@@ -223,3 +258,4 @@ export default function Detail({ image, others }: Props) {
     </>
   );
 }
+

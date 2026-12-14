@@ -36,5 +36,6 @@ export const POST = defineHandler(async (c) => {
     // 隠れたら、このデータセンターのキャッシュからも消す
     if (after?.status === "hidden") await forgetImage(id, [siteUrl(), originOf(c.req.url)]);
   }
-  return { ok: true };
+  // 同じ人からの 2 回目は数えない。画面で「すでに受け付けています」と伝えられるよう、そのことを返す
+  return { ok: true, duplicate: inserted.length === 0 };
 });

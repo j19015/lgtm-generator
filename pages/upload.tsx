@@ -8,6 +8,9 @@ import { CAPTIONS, type Caption, subline } from "../src/captions";
 import { TERMS_VERSION } from "../src/terms";
 
 const MAX_BYTES = 8 * 1024 * 1024;
+// 小さすぎる画像は断る。src/lgtm.ts の UPLOAD_MIN_W・UPLOAD_MIN_H と同じ値（あちらは cloudflare:workers を読むので画面から import できない）
+const MIN_WIDTH = 400;
+const MIN_HEIGHT = 250;
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 export default function Upload() {
@@ -36,7 +39,9 @@ function SignInFirst() {
         GitHub でログイン
       </button>
       <p className="panel__note">
-        名前とアイコンは投稿者として表示されます。<Link href="/terms">利用規約</Link>
+        名前とアイコンは投稿者として表示されます。
+        <br />
+        <Link href="/terms">利用規約を読む</Link>
       </p>
     </div>
   );
@@ -58,15 +63,38 @@ function UploadForm() {
     if (preview) URL.revokeObjectURL(preview);
   }, [preview]);
 
-  function pick(f: File | undefined) {
-    if (!f) return;
+  async function pick(f: File | undefined) {
+    if (!f || sending) return;
     if (!TYPES.includes(f.type)) return toast("JPEG・PNG・WebP の画像を選んでください", "error");
     if (f.size > MAX_BYTES) return toast("画像は 8MB までです", "error");
+    // 小さすぎる画像は、送る前にここで断る（サーバーでも確かめるが、8MB 送ってから断られるのを避ける）
+    const url = URL.createObjectURL(f);
+    const size = await imageSize(url);
+    if (size && (size.width < MIN_WIDTH || size.height < MIN_HEIGHT)) {
+      URL.revokeObjectURL(url);
+      return toast(`${MIN_WIDTH}×${MIN_HEIGHT} 以上の画像を選んでください`, "error");
+    }
     setFile(f);
-    setPreview(URL.createObjectURL(f));
+    setPreview(url);
     setDone(null);
     revealPanel(panelRef.current);
   }
+
+  // スクリーンショットなどを、そのまま貼り付けても選べるように（送っている途中は受け付けない）
+  const pickRef = useRef(pick);
+  pickRef.current = pick;
+  const sendingRef = useRef(sending);
+  sendingRef.current = sending;
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const f = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith("image/"));
+      if (!f || sendingRef.current) return;
+      e.preventDefault();
+      pickRef.current(f);
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, []);
 
   function onDrop(e: DragEvent) {
     e.preventDefault();
@@ -219,4 +247,14 @@ function UploadForm() {
       </aside>
     </form>
   );
+}
+
+// 画像の縦横の大きさ。読めない形式なら null（そのときはサーバーの確認に任せる）
+function imageSize(url: string): Promise<{ width: number; height: number } | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
 }
