@@ -1,7 +1,7 @@
 # lgtmkit の作業メモ（Claude 向け）
 
 PR のレビューに貼る LGTM 画像を、誰でもクリック1回で Markdown としてコピーできる公開 Web アプリ。
-構成と開発手順は README.md、Void の使い方は AGENTS.md（`node_modules/void/docs/`）を見る。
+構成と開発手順は docs/development.md、Void の使い方は AGENTS.md（`node_modules/void/docs/`）を見る。
 
 ## 守ること
 
@@ -19,6 +19,7 @@ PR のレビューに貼る LGTM 画像を、誰でもクリック1回で Markdo
 
 - 洗練されて使いやすく、AI が作ったように見えないデザインにする（Koki さんの希望）。紙（#f4f2ec）とインクの2色に、承認の緑を差し色に使う。グラデーション、大きな影、絵文字のアイコンは使わない。
 - 文言は日本語で、短く、です・ます調。
+- README は英語の README.md と日本語の README.ja.md の2つ。片方を変えたら、もう片方もそろえる。開発の細かい話は docs/development.md に書く。
 
 ## 開発のこつ
 
