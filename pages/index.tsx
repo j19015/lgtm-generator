@@ -2,7 +2,7 @@ import { Link, useNavigation, useRouter } from "@void/react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { copyMarkdown, toast } from "../components/clipboard";
 import { ImageCard } from "../components/ImageCard";
-import { forgetCopy, useRecent } from "../components/recent";
+import { clearRecent, useRecent } from "../components/recent";
 import { CAPTION_GROUPS, type CaptionGroup } from "../src/captions";
 import { type Filter, filterParams, isFiltered } from "../src/filter";
 import type { PublicImage } from "../src/present";
@@ -24,7 +24,7 @@ function thumbOf(imageUrl: string): string {
   return imageUrl.replace(/(\/i\/[A-Za-z0-9_-]+)\.webp$/, "$1.thumb.webp");
 }
 
-export default function Gallery({ sort, seed, filter, total, images, hasMore }: Props) {
+export default function Gallery({ sort, seed, filter, total, images, hasMore, recent: initialRecent }: Props) {
   const router = useRouter();
   const [list, setList] = useState<PublicImage[]>(images);
   const [page, setPage] = useState(1);
@@ -134,19 +134,23 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
     await copyMarkdown(image);
   }
 
-  // 最近コピーした画像があれば「2回目以降の人」とみなす。この一覧はこのブラウザにだけ保存している
-  // 開いた時点で決める。見ている途中にコピーしても、上の段組みが動かないようにする
-  const recentOrNull = useRecent();
-  const recent = recentOrNull ?? [];
-  const [returning, setReturning] = useState<boolean | null>(null);
-  if (returning === null && recentOrNull !== null) setReturning(recentOrNull.length > 0);
-  function clearRecent() {
-    for (const img of recent) forgetCopy(img.id);
+  // 最近コピーした画像があれば「2回目以降の人」とみなす。サーバーが Cookie から描くので、開いた後に段組みが変わらない。
+  // 見ている途中にコピーしても、ここは次に開くまで変えない
+  const [recent, setRecent] = useRecent(initialRecent);
+  // 説明を畳むかは開いた時点で決め、並べ替えやシャッフルで読み直しても変えない（変えると上の段組みが動く）。
+  // 変わるのは、Cookie を使う前の履歴を一度だけ写したときだけ
+  const [returning, setReturning] = useState(() => initialRecent.length > 0);
+  if (!returning && recent.length > 0) setReturning(true);
+  function forgetAll() {
+    clearRecent();
+    setRecent([]);
+    // 先読みしておいたトップには消す前の列が入っているので、捨てて読み直させる
+    router.flushAll();
   }
 
   return (
     <>
-      {returning === true ? (
+      {returning ? (
         // 2回目からは、説明を1行に畳んで画像を先に見せる
         <section className="intro intro--compact">
           <h1 className="intro__title">LGTM 画像を、PR にそのまま。</h1>
@@ -184,13 +188,13 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
         </section>
       )}
 
-      {returning === true && recent.length > 0 && (
+      {recent.length > 0 && (
         <section className="recent" aria-labelledby="recent-title">
           <div className="recent__head">
             <h2 id="recent-title" className="recent__title">
               最近コピーした画像
             </h2>
-            <button type="button" className="linkish" onClick={clearRecent}>
+            <button type="button" className="linkish" onClick={forgetAll}>
               履歴を消す
             </button>
           </div>
@@ -203,7 +207,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
                   onClick={() => copyMarkdown(img)}
                   aria-label={`${img.caption} の Markdown をもう一度コピー`}
                 >
-                  <img src={thumbOf(img.imageUrl)} alt="" width={160} height={100} loading="lazy" onError={() => forgetCopy(img.id)} />
+                  <img src={thumbOf(img.imageUrl)} alt="" width={160} height={100} loading="lazy" />
                 </button>
               </li>
             ))}
@@ -238,7 +242,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
                 strokeLinejoin="round"
               />
             </svg>
-            {sort === "random" ? "もう一度シャッフル" : "シャッフル"}
+            シャッフル
           </button>
         </div>
         <button

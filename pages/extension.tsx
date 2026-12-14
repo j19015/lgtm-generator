@@ -50,6 +50,8 @@ export default function Extension() {
         <p className="lede">
           コメント欄のボタン、右クリック、ショートカットの3つから使えます。ログインはいりません。
         </p>
+        {/* 入っているかは表示の後に分かる。どの表示でも同じ高さの枠に入れ、切り替わっても下が動かないようにする */}
+        <div className="ext__slot">
         {version && isOlder(version, LATEST) ? (
           // 誰の何に入っているかを主語で言う。古い版のままなら、更新の手順へ案内する
           <div className="ext__status ext__status--old" role="status">
@@ -77,6 +79,7 @@ export default function Extension() {
             </a>
           </div>
         )}
+        </div>
       </header>
 
       <section className="ext__uses" aria-label="使い方">

@@ -18,6 +18,11 @@ export default function Detail({ image, others }: Props) {
   const router = useRouter();
   const [reported, setReported] = useState(false);
   const [reporting, setReporting] = useState(false);
+  // 報告の欄を開いたら、最初の理由へフォーカスを移す（開いたことがキーボードや読み上げでも分かるように）
+  const reportRef = useRef<HTMLFieldSetElement>(null);
+  useEffect(() => {
+    if (reporting) reportRef.current?.querySelector("input")?.focus();
+  }, [reporting]);
   const [reason, setReason] = useState(REASONS[0]);
   const formats = [
     { key: "md", label: "Markdown", hint: "おすすめ。貼った画像からこのページに戻れます", value: image.markdown },
@@ -165,12 +170,19 @@ export default function Detail({ image, others }: Props) {
 
         <p className="detail__foot">
           <span>{image.copyCount} 回コピーされました</span>
-          <button type="button" className="linkish" onClick={() => setReporting((v) => !v)} disabled={reported}>
+          <button
+            type="button"
+            className="linkish"
+            onClick={() => setReporting((v) => !v)}
+            disabled={reported}
+            aria-expanded={reporting && !reported}
+            aria-controls="report"
+          >
             {reported ? "報告済み" : "問題を報告"}
           </button>
         </p>
         {reporting && !reported && (
-          <fieldset className="report">
+          <fieldset className="report" id="report" ref={reportRef}>
             <legend>報告の理由</legend>
             {REASONS.map((r) => (
               <label key={r} className="report__item">
