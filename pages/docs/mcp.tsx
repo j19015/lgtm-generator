@@ -68,12 +68,12 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
         </p>
 
         <h3 className="docs-mcp-client">Claude Code</h3>
-        <CodeBlock label="ターミナル" code={claude} copyable />
+        <CodeBlock label="ターミナル（Claude Code）" code={claude} />
         <p>
           <code>--scope user</code> でどのリポジトリでも使えます。チームで使うなら、リポジトリで <code>--scope project</code> を付けて実行し、できた{" "}
           <code>.mcp.json</code> をコミットします。
         </p>
-        <CodeBlock label="チームで使う" code={claudeProject} copyable />
+        <CodeBlock label="チームで使う" code={claudeProject} />
 
         <h3 className="docs-mcp-client">Claude（デスクトップ・Web）</h3>
         <ol className="docs-mcp-steps">
@@ -84,13 +84,13 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
         </ol>
 
         <h3 className="docs-mcp-client">Codex CLI</h3>
-        <CodeBlock label="ターミナル" code={codex} copyable />
+        <CodeBlock label="ターミナル（Codex CLI）" code={codex} />
 
         <h3 className="docs-mcp-client">Cursor</h3>
         <p>
           コマンドパレットの「View: Open MCP Settings」から「Add custom MCP」を開き、<code>mcpServers</code> に足します。
         </p>
-        <CodeBlock label="mcp.json" code={cursor} copyable />
+        <CodeBlock label="mcp.json" code={cursor} />
 
         <h3 className="docs-mcp-client">VS Code</h3>
         <ol className="docs-mcp-steps">
@@ -120,7 +120,7 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
           </dd>
         </dl>
         <p>リポジトリの CLAUDE.md や AGENTS.md に次の1行を足すと、頼まなくても承認のたびに画像が付きます。</p>
-        <CodeBlock label="CLAUDE.md・AGENTS.md" code={MEMO} copyable />
+        <CodeBlock label="CLAUDE.md・AGENTS.md" code={MEMO} />
       </DocsSection>
 
       <DocsSection id="tools" title="ツール">
