@@ -1,6 +1,6 @@
 import { Link } from "@void/react";
 import { useEffect, useState, type ReactNode } from "react";
-import { copyText, toast } from "../components/clipboard";
+import { CopyButton } from "../components/CopyButton";
 
 // ストアに出るまでは、GitHub Releases の ZIP を「パッケージ化されていない拡張機能」として読み込んでもらう
 const ZIP_URL = "https://github.com/j19015/lgtmkit/releases/latest/download/lgtm-extension.zip";
@@ -87,15 +87,7 @@ export default function Extension() {
           </li>
           <li>
             アドレスバーに <code>chrome://extensions</code> を入れて開きます。
-            <button
-              type="button"
-              className="btn btn--small"
-              onClick={async () => {
-                if (await copyText("chrome://extensions")) toast("コピーしました。アドレスバーに貼ってください");
-              }}
-            >
-              コピー
-            </button>
+            <CopyButton text="chrome://extensions" label="chrome://extensions をコピー" className="ext__copy" />
           </li>
           <li>右上の「デベロッパー モード」をオンにします。</li>
           <li>「パッケージ化されていない拡張機能を読み込む」を押し、展開したフォルダを選びます。</li>

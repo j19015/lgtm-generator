@@ -10,6 +10,8 @@ export default function Layout({ children }: { children: ReactNode }) {
   // 「つくる」は写真から作る画面と投稿の画面の両方を受け持つ
   const onCreate = useLinkStatus("/create").current;
   const onUpload = useLinkStatus("/upload").current;
+  // 「API・MCP」は /docs 以下のどのページでも選ばれた見た目にする
+  const onDocs = [useLinkStatus("/docs").current, useLinkStatus("/docs/api").current, useLinkStatus("/docs/mcp").current].some(Boolean);
   return (
     <div className="shell">
       <header className="masthead">
@@ -23,6 +25,10 @@ export default function Layout({ children }: { children: ReactNode }) {
             つくる
           </Link>
           <Link href="/extension">拡張</Link>
+          {/* MCP（AI のレビュー）と API の入口。「開発者向け」だと何があるか分からないので、中身の名前で出す */}
+          <Link href="/docs" aria-current={onDocs ? "page" : undefined}>
+            API・MCP
+          </Link>
           <Link href="/about">使い方</Link>
           {viewer?.isAdmin && <Link href="/admin">審査</Link>}
         </nav>
@@ -49,7 +55,8 @@ export default function Layout({ children }: { children: ReactNode }) {
         <p className="colophon__links">
           <Link href="/about">使い方</Link>
           <Link href="/extension">Chrome 拡張</Link>
-          <Link href="/docs">開発者向け</Link>
+          <Link href="/docs/api">API</Link>
+          <Link href="/docs/mcp">MCP</Link>
           <Link href="/terms">利用規約</Link>
           <a href="https://github.com/j19015/lgtmkit" rel="noopener">GitHub</a>
           {sponsorsUrl && (

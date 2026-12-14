@@ -183,6 +183,18 @@ button {
   background: var(--paper-sunk);
 }
 
+/* iPhone SE などの狭い画面でも、メニューがなるべく1画面に収まるよう詰める（収まらなければ横にずらせる） */
+@media (max-width: 380px) {
+  .nav {
+    gap: 0;
+  }
+
+  .nav a {
+    padding-inline: 9px;
+    font-size: 13.5px;
+  }
+}
+
 .main {
   flex: 1;
   padding-block: 0 80px;
