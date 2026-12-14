@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 画像の削除依頼 / Remove an image
+    url: https://lgtmkit.com/terms
+    about: 画像の詳細ページの「問題を報告」を使ってください。権利の侵害は support@lgtmkit.com へ。 Use the report button on the image page.
+  - name: 脆弱性の報告 / Report a vulnerability
+    url: https://github.com/j19015/lgtmkit/security/advisories/new
+    about: 公開の Issue には書かず、非公開で報告してください。 Please report privately.

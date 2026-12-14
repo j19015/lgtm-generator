@@ -1,102 +1,94 @@
-# lgtm
+# lgtmkit
 
-PR のレビューに貼る LGTM 画像を、クリック1回で Markdown としてコピーできる Web アプリです。
-写真は [Wikimedia Commons](https://commons.wikimedia.org/) の CC0・CC BY・パブリックドメインの作品を使い、Cloudflare の Images binding で「LGTM」の文字を焼き込みます。
+**LGTM images for your pull requests.** Pick one, click once, and paste the Markdown into your review.
 
-本番: https://lgtmkit.com
+[lgtmkit.com](https://lgtmkit.com) · [Chrome extension](https://lgtmkit.com/extension) · [MCP server](https://lgtmkit.com/ai) · [API](https://lgtmkit.com/docs/api) · [日本語](README.ja.md)
 
-## 構成
+<table>
+  <tr>
+    <td><a href="https://lgtmkit.com/p/WdP6FNLNVJ"><img src="https://lgtmkit.com/i/WdP6FNLNVJ.webp" width="260" alt="LGTM"></a></td>
+    <td><a href="https://lgtmkit.com/p/QUEUK7dr9J"><img src="https://lgtmkit.com/i/QUEUK7dr9J.webp" width="260" alt="SHIP IT"></a></td>
+    <td><a href="https://lgtmkit.com/p/wBCEDdG4PP"><img src="https://lgtmkit.com/i/wBCEDdG4PP.webp" width="260" alt="APPROVED"></a></td>
+  </tr>
+</table>
 
-すべて Cloudflare の上で動きます。
+<sub>Photos via Wikimedia Commons: <a href="https://commons.wikimedia.org/wiki/File:Koala_in_Zoo_Duisburg.jpg">Koala in Zoo Duisburg</a> by Till Niermann (<a href="https://creativecommons.org/licenses/by/3.0">CC BY 3.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Seehund_(Phoca_vitulina)_auf_Spiekeroog_03.jpg">Seehund (Phoca vitulina) auf Spiekeroog 03</a> by Stephan Sprinz (<a href="https://creativecommons.org/licenses/by/4.0">CC BY 4.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Rode_vos_-_red_fox_-_Vulpes_vulpes_7.jpg">Rode vos - red fox - Vulpes vulpes 7</a> by BouketenCate (<a href="https://creativecommons.org/licenses/by/4.0">CC BY 4.0</a>). Cropped to 800×500, darkened, and captioned.</sub>
 
-| 役割 | 使うもの |
-| --- | --- |
-| アプリ（画面と API） | [Void](https://void.cloud)（Vite + Hono + React）を Workers にデプロイ |
-| 画像のメタデータ・通報・ログイン | D1 `lgtm-generator` |
-| ログイン | Void の Better Auth（GitHub だけ、`auth.ts`） |
-| 画像の本体（WebP） | R2 `lgtm-generator-images`（公開せず `/i/:id.webp` から配る） |
-| 文字の焼き込み | Images binding の `text()` / `draw()` |
-| 投稿の自動チェック | Workers AI（Clef、無料枠の中で使う） |
-| 自動収集 | Cron Trigger（`crons/collect.ts`。300 枚までは毎時 6 枚、その後は毎日 04:00 JST に 8 枚） |
-| デプロイ | GitHub Actions（`.github/workflows/deploy.yml`） |
+## What it does
 
+- **A gallery of ready-made images.** Photos come from [Wikimedia Commons](https://commons.wikimedia.org/), limited to CC0, public domain and CC BY works. The caption (`LGTM`, `LGTM!`, `LGTM!!`, `SHIP IT`, `APPROVED`) is rendered on the server.
+- **One click to copy.** You get `[![LGTM](image)](credit page)`, which renders as an image in GitHub comments and links back to the photo credit.
+- **Make your own.** Search Commons for a photo and pick a caption, or sign in with GitHub and upload your own picture. Uploads are checked automatically and reviewed before they go public.
+- **No account needed** to browse, copy or use the extension, the MCP server or the API.
+
+## Use it
+
+### On the web
+
+Open [lgtmkit.com](https://lgtmkit.com), click an image, and paste into your review comment.
+
+### Chrome extension
+
+<img src="docs/images/extension-button.jpg" width="640" alt="The LGTM button in a GitHub comment box">
+
+A button appears in GitHub comment boxes. Click **LGTM** for a random image, or **▾** to choose one. You can also right-click any text field, or press `Alt+Shift+L`.
+
+Install it from [lgtmkit.com/extension](https://lgtmkit.com/extension). The Chrome Web Store listing is under review. The source is in [`extension/`](extension/).
+
+### MCP server, for AI reviewers
+
+Let an AI agent attach an LGTM image when it approves a pull request. The server is read-only and needs no sign-in or key.
+
+```sh
+claude mcp add --transport http --scope user lgtm https://lgtmkit.com/mcp
 ```
-pages/      画面（ギャラリー / つくる / 詳細 / 使い方）。*.server.ts がデータを読む
-routes/     API と画像の配信
-src/        生成処理・Commons との通信など、画面と API で共有するもの
-crons/      定期実行
-extension/  Chrome 拡張（Manifest V3、ビルドなし。extension/README.md）
-db/         Drizzle のスキーマとマイグレーション
-public/     フォント（Anton、OFL）など
+
+Tools: `get_lgtm_image` (one image, optionally filtered by keyword or caption) and `search_lgtm_images` (up to 10 candidates). Setup for other clients is on [lgtmkit.com/ai](https://lgtmkit.com/ai).
+
+### API
+
+The read-only JSON API allows cross-origin requests.
+
+```sh
+curl 'https://lgtmkit.com/api/images/random'
 ```
 
-## API
+Every image includes a ready-to-paste `markdown` field. See [lgtmkit.com/docs/api](https://lgtmkit.com/docs/api) for the full reference.
 
-Chrome 拡張（計画のステップ3）からも使う前提の JSON API です。
+## How it's built
 
-| メソッドとパス | 内容 |
+Everything runs on Cloudflare.
+
+| Part | Built with |
 | --- | --- |
-| `GET /api/images?sort=new\|popular&page=1` | 一覧（24件ずつ） |
-| `GET /api/images/random` | ランダムに1枚 |
-| `GET /api/images/:id` | 1枚 |
-| `POST /api/images` | `{ photoId, caption }` から LGTM を作る（1時間20枚まで） |
-| `POST /api/images/:id/copy` | コピー回数を数える |
-| `POST /api/images/:id/report` | 通報（別々の人から3件で非公開） |
-| `GET /api/photos/search?q=cat` | 使える写真を探す |
-| `GET /api/uploads` | 自分の投稿（要ログイン） |
-| `POST /api/uploads` | 画像を投稿（multipart: `file`, `caption`, `agree`。審査待ちで保存、1日10枚まで） |
-| `DELETE /api/uploads/:id` | 自分の投稿を消す |
-| `POST /api/admin/images/:id` | 審査（`{ action: approve\|reject\|hide\|restore\|delete }`、管理者だけ） |
-| `GET /i/:id.webp` | 画像（公開中以外は投稿者と管理者だけ） |
+| App and API | [Void](https://void.cloud) (Vite, Hono, React) on Cloudflare Workers |
+| Data | D1 (images, reports, sign-in) |
+| Image files | R2, served through the Worker |
+| Captions | Cloudflare Images binding (`text()` / `draw()`) |
+| Upload checks | Workers AI |
+| Collecting photos | Cron Triggers, from Wikimedia Commons |
+| Deploy | GitHub Actions |
 
-各画像には `markdown`（`[![LGTM](画像)](詳細ページ)`）が付いています。
+## Development
 
-## Chrome 拡張
-
-`extension/` にあります。GitHub のコメント欄のボタン、右クリック、`Alt+Shift+L` から LGTM の Markdown を貼れます。使う人向けの説明はサイトの [/extension](https://lgtmkit.com/extension)、開発と公開の手順は [extension/README.md](extension/README.md) です。
-
-## 開発
-
-Node.js 24.22 以上が必要です（`.nvmrc`）。
+Requires Node.js 24.22 or later.
 
 ```sh
 npm install
-npm run db:migrate   # ローカルの D1 にテーブルを作る
+npm run db:migrate   # create tables in the local D1
 npm run dev          # http://localhost:5173
 npm run typecheck
 ```
 
-- ローカルで GitHub ログインを試すには、`.env` に `AUTH_GITHUB_CLIENT_ID` / `AUTH_GITHUB_CLIENT_SECRET`（Callback が `http://localhost:5173/api/auth/callback/github` の OAuth App）を入れます。
-- ローカルの Images シミュレーターは `text()` / `draw()` を持たないため、開発中は文字なしの画像で保存されます。文字の仕上がりは本番で確かめます。
-- スキーマを変えたら `npx void db generate` でマイグレーションを作り、コミットします。本番には `void deploy` が当てます。
+The local Images simulator can't draw text, so images created in development have no caption. Architecture, the full API, deployment and moderation are described in [docs/development.md](docs/development.md) (Japanese).
 
-## デプロイ
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first. To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
-main に入ると GitHub Actions が `void deploy` を実行します。リポジトリの secrets に次の2つが必要です。
+The story of how this was built, decisions and mistakes included, is in [docs/devlog/](docs/devlog/README.md) (Japanese).
 
-- `CLOUDFLARE_API_TOKEN`: Workers Scripts Edit（初回は Workers Admin 相当）、D1 Edit、Workers R2 Storage Edit を持つトークン
-- `CLOUDFLARE_ACCOUNT_ID`
+## License
 
-Worker の Secret に入れるもの（deploy.yml が GitHub の secrets から入れる。無いものは飛ばす）:
-
-- `HASH_SALT`
-- `AUTH_GITHUB_CLIENT_ID` / `AUTH_GITHUB_CLIENT_SECRET`: GitHub の OAuth App。Redirect URI は `https://lgtmkit.com/api/auth/callback/github`（旧 workers.dev のものも残してある）。無いあいだはログインできないだけで、他は動く
-
-## 投稿と審査
-
-- 投稿は保存の前に Workers AI（`@cf/cloudflare/clef-flash`、`src/moderation.ts`）で自動チェックする。性的・暴力・差別の確率が高いものは保存せずに断り、気になる点（人の顔・キャラクター・個人情報・透かしなど）があるものは「要注意」として審査画面の先頭に出す。要注意の画像は報告 1 件で非公開になる。ローカル開発では AI を呼ばない。
-- 投稿は審査待ち（`pending`）で保存し、管理者が `/admin` で公開する。管理者は `void.config.ts` の `ADMIN_GITHUB_IDS`（GitHub の数字の ID）で決める。
-- 元の画像は保存せず、800×500 の WebP に作り直したものだけを R2 に置く。
-- 報告が 3 件で自動で非公開（`hidden`）になり、`/admin` に出る。
-- 利用規約は `pages/terms.tsx`。中身を変えたら `src/terms.ts` の `TERMS_VERSION` を上げる。
-
-秘密の値は Worker の Secret に入れます（`npx void secret put HASH_SALT`）。
-
-## 開発ログ
-
-開発の経緯（判断の理由、つまずき、スクリーンショット）を [`docs/devlog/`](docs/devlog/README.md) に日付ごとに残しています。作業が終わったら、`docs/devlog/YYYY-MM-DD/<slug>.md` をテンプレートどおりに書いて PR に含めます。手順は [docs/devlog/README.md](docs/devlog/README.md) にあります。
-
-## ライセンス表示
-
-- 写真のクレジットは各画像の詳細ページ（`/p/:id`）に出します。
-- 文字のフォントは [Anton](https://fonts.google.com/specimen/Anton)（SIL Open Font License 1.1、`public/fonts/OFL-Anton.txt`）です。
+- **Code:** [MIT](LICENSE).
+- **Photos:** each photo keeps its own license (CC0, public domain or CC BY) from Wikimedia Commons. The credit is on each image's page (`/p/:id`).
+- **Uploaded images:** the uploader keeps the rights. Anyone may use them as LGTM images in code review, as described in the [terms of use](https://lgtmkit.com/terms). They are not covered by the MIT license.
+- **Font:** [Anton](https://fonts.google.com/specimen/Anton), SIL Open Font License 1.1 ([`public/fonts/OFL-Anton.txt`](public/fonts/OFL-Anton.txt)).

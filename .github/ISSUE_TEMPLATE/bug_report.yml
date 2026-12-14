@@ -1,0 +1,35 @@
+name: 不具合の報告 / Bug report
+description: サイト、Chrome 拡張、MCP サーバー、API の不具合 / Something isn't working
+labels: [bug]
+body:
+  - type: dropdown
+    id: where
+    attributes:
+      label: どこで / Where
+      options:
+        - サイト / Website
+        - Chrome 拡張 / Chrome extension
+        - MCP サーバー / MCP server
+        - API
+        - そのほか / Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 起きたこと / What happened
+      description: 手順と、期待した動き / Steps to reproduce and what you expected
+      placeholder: |
+        1. lgtmkit.com で…
+        2. …
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 環境 / Environment
+      description: ブラウザ、OS、拡張の版、MCP クライアントなど / Browser, OS, extension version, MCP client
+  - type: textarea
+    id: extra
+    attributes:
+      label: スクリーンショットやログ / Screenshots or logs
