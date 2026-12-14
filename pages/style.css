@@ -301,6 +301,211 @@ button {
   gap: 10px;
 }
 
+/* ギャラリーの絞り込み。並び順のタブと同じ行に、言葉の検索と、焼き込んだ文字の切り替えを置く */
+.finder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 8px 0;
+}
+
+.finder__search {
+  position: relative;
+  display: flex;
+  width: 300px;
+  height: 36px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  transition: border-color 0.15s;
+}
+
+.finder__search:focus-within {
+  border-color: var(--ink);
+}
+
+.finder__icon {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  color: var(--muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.finder__input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px 0 32px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.finder__input::placeholder {
+  color: var(--muted);
+}
+
+/* 入力欄の「×」はブラウザごとに色や形が違うので出さない。外すときは「絞り込みを外す」から */
+.finder__input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.finder__submit {
+  padding: 0 12px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.finder__submit:hover {
+  color: var(--ink);
+}
+
+.finder__captions {
+  display: inline-flex;
+  height: 36px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.seg {
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.seg--display {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 13.5px;
+  letter-spacing: 0.04em;
+}
+
+.seg:hover {
+  color: var(--ink);
+}
+
+.seg[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.finder__result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: -8px 0 20px;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+
+.finder__term {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.finder__term--display {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+
+/* スマホだけで使う、文字の選択肢 */
+.finder__pick {
+  position: relative;
+  display: none;
+  flex: none;
+  color: var(--ink-soft);
+}
+
+.finder__pick select {
+  width: 116px;
+  height: 44px;
+  padding: 0 30px 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.finder__pick svg {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* 狭い画面では検索を上の行に出し、タブを下の線に付ける */
+@media (max-width: 900px) {
+  .finder {
+    order: -1;
+    width: 100%;
+    margin: 0;
+  }
+
+  .finder__search {
+    flex: 1 1 260px;
+    width: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .finder {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .finder__search {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 44px;
+  }
+
+  /* iOS は 16px 未満の入力欄にフォーカスすると画面を拡大する */
+  .finder__input {
+    font-size: 16px;
+  }
+
+  .finder__submit {
+    display: none;
+  }
+
+  .finder__captions {
+    display: none;
+  }
+
+  .finder__pick {
+    display: block;
+  }
+}
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -366,20 +571,6 @@ button {
   inset: auto 0 -1px;
   height: 2px;
   background: var(--ink);
-}
-
-.toolbar__hint {
-  margin: 0;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.toolbar__hint code {
-  margin-left: 6px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--paper-sunk);
-  color: var(--ink-soft);
 }
 
 .grid {
@@ -933,6 +1124,177 @@ button {
   margin-top: 6px;
 }
 
+/* ---- API の説明（/docs/api） ---- */
+
+.apidoc {
+  max-width: 820px;
+  padding-top: clamp(32px, 5vw, 56px);
+}
+
+.apidoc__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.apidoc__facts div {
+  padding: 12px 16px 12px 0;
+}
+
+.apidoc__facts dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.apidoc__facts dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.apidoc__toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 20px 0 8px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+.apidoc__toc a {
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.apidoc__toc a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.apidoc__section {
+  padding-top: 40px;
+  scroll-margin-top: 16px;
+}
+
+.apidoc__section h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.apidoc__section p,
+.apidoc__section li {
+  color: var(--ink-soft);
+}
+
+.apidoc__section ul {
+  padding-left: 1.3em;
+}
+
+.apidoc__section li + li {
+  margin-top: 6px;
+}
+
+.apidoc__endpoint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.apidoc__endpoint code {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.apidoc__method {
+  padding: 2px 7px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.apidoc__method--get {
+  color: var(--accent);
+}
+
+.apidoc__method--post {
+  color: var(--ink-soft);
+}
+
+.apidoc__summary {
+  margin: 0 0 12px;
+}
+
+.apidoc__table {
+  width: 100%;
+  margin: 12px 0 16px;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.apidoc__table th,
+.apidoc__table td {
+  padding: 9px 12px 9px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.apidoc__table thead th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.apidoc__table tbody th {
+  width: 120px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.apidoc__table td {
+  color: var(--ink-soft);
+}
+
+.apidoc__code {
+  margin: 12px 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+}
+
+.apidoc__code figcaption {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.apidoc__code pre {
+  margin: 0;
+  padding: 12px;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+  .apidoc__table tbody th {
+    width: auto;
+  }
+}
+
 /* ---- 通知 ---- */
 
 .toast-region {
@@ -1018,10 +1380,6 @@ button {
   .nav a {
     padding: 6px 10px;
     font-size: 13px;
-  }
-
-  .toolbar__hint {
-    display: none;
   }
 }
 

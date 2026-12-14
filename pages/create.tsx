@@ -31,7 +31,15 @@ export default function Create() {
   const [created, setCreated] = useState<PublicImage | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => inputRef.current?.focus(), []);
+  // ギャラリーで見つからなかった言葉（/create?q=cat）を引き継いで、そのまま探す
+  useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get("q")?.trim().slice(0, 80);
+    if (initial) {
+      setQ(initial);
+      search(initial);
+    }
+    inputRef.current?.focus();
+  }, []);
 
   async function search(nextQuery: string, nextPage = 1) {
     if (!nextQuery.trim()) return;

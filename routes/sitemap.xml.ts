@@ -7,7 +7,7 @@ import { siteUrl } from "../src/site";
 // サイトマップ1つに入れられる URL は 50,000 件まで。超えそうになったら分割する
 const MAX_URLS = 45_000;
 
-const STATIC_PAGES = ["/", "/create", "/upload", "/about", "/terms"];
+const STATIC_PAGES = ["/", "/create", "/upload", "/about", "/extension", "/docs/api", "/terms"];
 
 function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");

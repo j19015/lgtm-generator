@@ -32,11 +32,11 @@ public/     フォント（Anton、OFL）など
 
 ## API
 
-Chrome 拡張（計画のステップ3）からも使う前提の JSON API です。
+Chrome 拡張からも使う JSON API です。公開している読み取りの API は、サイトの [/docs/api](https://lgtmkit.com/docs/api)（`pages/docs/api.tsx`）に仕様を書いています。挙動を変えたら、そのページもそろえます。
 
 | メソッドとパス | 内容 |
 | --- | --- |
-| `GET /api/images?sort=new\|popular&page=1` | 一覧（24件ずつ） |
+| `GET /api/images?sort=new\|popular\|random&page=1&q=cat&caption=lgtm` | 一覧（24件ずつ）。`q` は言葉、`caption` は `lgtm`・`ship-it`・`approved` で絞り込む |
 | `GET /api/images/random` | ランダムに1枚 |
 | `GET /api/images/:id` | 1枚 |
 | `POST /api/images` | `{ photoId, caption }` から LGTM を作る（1時間20枚まで） |

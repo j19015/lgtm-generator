@@ -10,3 +10,15 @@ export function isCaption(v: unknown): v is Caption {
 export function subline(caption: Caption): string | null {
   return caption.startsWith("LGTM") ? "LOOKS GOOD TO ME" : null;
 }
+
+// ギャラリーで文字ごとに絞り込むときのまとまり。LGTM / LGTM! / LGTM!! は1つに数える
+export const CAPTION_GROUPS = {
+  lgtm: { label: "LGTM", captions: ["LGTM", "LGTM!", "LGTM!!"] },
+  "ship-it": { label: "SHIP IT", captions: ["SHIP IT"] },
+  approved: { label: "APPROVED", captions: ["APPROVED"] },
+} as const satisfies Record<string, { label: string; captions: readonly Caption[] }>;
+export type CaptionGroup = keyof typeof CAPTION_GROUPS;
+
+export function isCaptionGroup(v: unknown): v is CaptionGroup {
+  return typeof v === "string" && Object.hasOwn(CAPTION_GROUPS, v);
+}

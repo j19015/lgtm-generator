@@ -10,5 +10,6 @@ export const GET = defineHandler(async (c) => {
   if (!isImageId(id)) return c.json({ error: "見つかりません" }, 404);
   const row = await db.select().from(images).where(and(eq(images.id, id), eq(images.status, "published"))).get();
   if (!row) return c.json({ error: "見つかりません" }, 404);
+  c.header("Access-Control-Allow-Origin", "*");
   return { image: present(row, originOf(c.req.url)) };
 });
