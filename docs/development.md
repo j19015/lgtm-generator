@@ -16,7 +16,7 @@ lgtmkit の構成、API、開発とデプロイの手順、投稿と審査の仕
 | 画像の本体（WebP） | R2 `lgtm-generator-images`（公開せず `/i/:id.webp` から配る） |
 | 文字の焼き込み | Images binding の `text()` / `draw()` |
 | 投稿の自動チェック | Workers AI（Clef、無料枠の中で使う） |
-| 自動収集 | Cron Trigger（`crons/collect.ts`。300 枚までは毎時 6 枚、その後は毎日 04:00 JST に 8 枚） |
+| 自動収集 | Cron Trigger（`crons/collect.ts`。Commons の Featured pictures・Quality images のカテゴリから取る。1,000 枚までは毎時 8 枚、その後は毎日 04:00 JST に 8 枚） |
 | デプロイ | GitHub Actions（`.github/workflows/deploy.yml`） |
 
 ```
