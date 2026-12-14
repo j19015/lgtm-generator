@@ -1,0 +1,121 @@
+/* お気に入りの ☆（components/FavoriteButton.tsx）。style.css の末尾は並行の作業でぶつかりやすいので分けている */
+
+.fav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  cursor: pointer;
+}
+
+.fav svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  transition: fill 0.15s, stroke 0.15s, transform 0.2s;
+}
+
+.fav:hover {
+  color: var(--ink);
+}
+
+.fav[data-on] {
+  color: var(--accent);
+}
+
+.fav[data-on] svg {
+  fill: currentColor;
+}
+
+/* 入れた瞬間だけ、☆ を小さく弾ませる */
+@media (prefers-reduced-motion: no-preference) {
+  .fav[data-on] svg[data-pop] {
+    animation: fav-pop 0.28s ease-out;
+  }
+}
+
+@keyframes fav-pop {
+  40% {
+    transform: scale(1.25);
+  }
+}
+
+/* カードの下の行。「詳細」と同じ高さで、指でも押せるよう押せる範囲を広げる */
+.fav--card {
+  position: relative;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: -4px 0;
+}
+
+.fav--card::after {
+  content: "";
+  position: absolute;
+  inset: -8px -6px;
+}
+
+/* 詳細ページ。コピーのボタンと同じ線のボタン */
+.fav--detail {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--paper);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.fav--detail[data-on] {
+  border-color: var(--accent);
+}
+
+/* トップの列の画像の左上（スマホでは列の右端がぼかしで薄くなるため左）。画像の上でも見えるよう、紙の色の丸に載せる */
+.fav--row {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+}
+
+.fav--row::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.fav--row svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* カードの下の行の右側（☆ と「詳細」） */
+.card__actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+/* トップの「お気に入り」の列（pages/index.tsx）。見た目は「最近コピーした画像」の列と同じ */
+.recent__cell {
+  position: relative;
+}
+
+.recent__count {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.recent--fav + .recent {
+  margin-top: -8px;
+}

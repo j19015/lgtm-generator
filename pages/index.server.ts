@@ -6,6 +6,7 @@ import { isFiltered, parseFilter } from "../src/filter";
 import { whereFor } from "../src/gallery";
 import { orderFor, parseSeed, parseSort } from "../src/order";
 import { originOf, present } from "../src/present";
+import { favoriteIdsFromCookie } from "../src/favorites";
 import { recentIdsFromCookie } from "../src/recent";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, jsonLd, siteUrl } from "../src/site";
 
@@ -22,8 +23,11 @@ export const loader = defineHandler(async (c) => {
   // 最近コピーした画像（Cookie の ID）。サーバーで描いておけば、開いた後に一覧が差し込まれて画面が動くことがない。
   // 主キーで引くので、読む行は ID の数（12 行）まで。消えた・非公開の画像は出さない
   const recentIds = recentIdsFromCookie(c.req.header("Cookie"));
+  // お気に入り（Cookie の ID、60 件まで）も同じ作り。最近の分とまとめて 1 回で引く（読む行は合わせて 72 行まで）
+  const favoriteIds = favoriteIdsFromCookie(c.req.header("Cookie"));
+  const savedIds = [...new Set([...favoriteIds, ...recentIds])];
   // 3 つの読み取りは互いに関係しないので同時に投げる（D1 への往復は 1 回ずつ数十 ms かかる）
-  const [rows, total, recentRows] = await Promise.all([
+  const [rows, total, savedRows] = await Promise.all([
     db
       .select()
       .from(images)
@@ -32,18 +36,20 @@ export const loader = defineHandler(async (c) => {
       .limit(PAGE_SIZE + 1),
     // 絞り込んだときだけ件数を出す（「12枚」）。絞り込まないときは数えない
     isFiltered(filter) ? db.select({ n: count() }).from(images).where(where).get().then((r) => r?.n ?? 0) : Promise.resolve(null),
-    recentIds.length
-      ? db.select().from(images).where(and(inArray(images.id, recentIds), eq(images.status, "published")))
+    savedIds.length
+      ? db.select().from(images).where(and(inArray(images.id, savedIds), eq(images.status, "published")))
       : Promise.resolve([]),
   ]);
   const origin = originOf(c.req.url);
-  const recentById = new Map(recentRows.map((r) => [r.id, r]));
-  const recent = recentIds.flatMap((id) => {
-    const r = recentById.get(id);
-    return r ? [present(r, origin)] : [];
-  });
+  const savedById = new Map(savedRows.map((r) => [r.id, r]));
+  const pick = (ids: string[]) =>
+    ids.flatMap((id) => {
+      const r = savedById.get(id);
+      return r ? [present(r, origin)] : [];
+    });
   return {
-    recent,
+    favorites: pick(favoriteIds),
+    recent: pick(recentIds),
     sort,
     seed,
     filter,
