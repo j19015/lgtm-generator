@@ -33,8 +33,8 @@ jobs:
             ci
             chore
             revert
-          # 説明は小文字か日本語で始め、句点（。.）で終えない
-          subjectPattern: ^(?![A-Z]).+[^.。]$
+          # 説明は句点（。．.）で終えない。README や OGP のような英大文字始まりはよい
+          subjectPattern: ^.*[^.。．]$
           subjectPatternError: |
-            "{title}" の説明（{subject}）は、英大文字で始めず、句点（。や .）で終えないでください。
+            "{title}" の説明（{subject}）を、句点（。や .）で終えないでください。
             例: "feat: お気に入りを入れる"、"fix(extension): 挿入位置のずれを直す"

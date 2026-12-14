@@ -126,8 +126,8 @@ Worker の Secret に入れるもの（deploy.yml が GitHub の secrets から�
 
 main の履歴は公開されるので、[Conventional Commits](https://www.conventionalcommits.org/ja/v1.0.0/) の形にそろえます。種類・範囲・例は [CONTRIBUTING.md](../CONTRIBUTING.md#commit-messages) にあります。
 
-- PR は squash でマージし、PR のタイトルが main のコミットの1行目になります。タイトルは `feat: お気に入りを入れる` のように `種類(範囲): 説明` で書きます。`.github/workflows/pr-title.yml`（[amannn/action-semantic-pull-request](https://github.com/amannn/action-semantic-pull-request)）が形を確かめ、外れていると PR のチェックが赤くなります。タイトルを直すと再実行されます。
-- リポジトリの設定は squash だけを許し、コミットの既定を「Pull request title」（本文なし）にします。マージコミットと rebase は使いません。これで GitHub の画面からマージしても、ブランチの途中のコミットや `Co-Authored-By` が本文に並びません。
+- PR は squash でマージし、PR のタイトルが main のコミットの1行目になります。タイトルは `feat: お気に入りを入れる` のように `種類(範囲): 説明` で書きます。`.github/workflows/pr-title.yml`（[amannn/action-semantic-pull-request](https://github.com/amannn/action-semantic-pull-request)）が形を確かめ、外れていると PR のチェックが赤くなります。タイトルを直すと再実行されます。GitHub の Revert ボタンで作った PR（`Revert "..."`）は `revert: ...` に直します。
+- リポジトリの設定は squash だけを許し、コミットの既定を「Pull request title」（本文なし）にします。マージコミットと rebase は使いません。ルールセットで main へのマージに「Conventional Commits」のチェックを必須にし、形の外れたタイトルではマージできないようにします。これで GitHub の画面からマージしても、ブランチの途中のコミットや `Co-Authored-By` が本文に並びません。
 - API でマージするときは、タイトルと本文を明示します（設定の既定に頼らない）。
 
   ```sh
