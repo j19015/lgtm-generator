@@ -79,7 +79,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           <Link href="/create" aria-current={onCreate || onUpload ? "page" : undefined}>
             作る
           </Link>
-          <Link href="/extension">拡張</Link>
+          <Link href="/extension">Chrome 拡張</Link>
           {/* MCP（AI のレビュー）と API の入口。「開発者向け」だと何があるか分からないので、中身の名前で出す */}
           <Link href="/docs" aria-current={onDocs ? "page" : undefined}>
             API・MCP

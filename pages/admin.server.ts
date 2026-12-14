@@ -2,7 +2,7 @@ import { images, reports } from "@schema";
 import { HTTPException } from "hono/http-exception";
 import { defineHandler, defineHead } from "void";
 import type { InferProps } from "void";
-import { requireAuth } from "void/auth";
+import { getUser } from "void/auth";
 import { and, asc, count, db, desc, eq, gt, inArray, or, sql } from "void/db";
 import type { Moderation } from "../src/moderation-labels";
 import { originOf, presentOwn } from "../src/present";
@@ -11,9 +11,9 @@ import { isAdminUser } from "../src/viewer";
 export type Props = InferProps<typeof loader>;
 
 export const loader = defineHandler(async (c) => {
-  const user = requireAuth(c, { throwRedirect: "/" });
-  // 管理者でなければ、ページがあることも見せない
-  if (!(await isAdminUser(user.id))) throw new HTTPException(404, { message: "見つかりません" });
+  // ログインしていない人にも、管理者でない人にも、ページがあることを見せない（どちらも 404。黙って / へ飛ばさない）
+  const user = getUser();
+  if (!user || !(await isAdminUser(user.id))) throw new HTTPException(404, { message: "見つかりません" });
 
   const origin = originOf(c.req.url);
   // 自動チェックで要注意・失敗だったものを先に出す

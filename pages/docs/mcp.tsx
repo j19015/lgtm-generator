@@ -158,27 +158,28 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
       </DocsSection>
 
       <DocsSection id="faq" title="よくある質問">
-        <dl className="docs-mcp-faq">
-          <dt>お金はかかりますか</dt>
-          <dd>
+        {/* O24: 質問を見出し（h3）にして、見出しの一覧からも飛べるように */}
+        <div className="docs-mcp-faq">
+          <h3>お金はかかりますか</h3>
+          <p>
             かかりません。呼べるのは1つの IP あたり1分に120回までで、<Link href="/docs/api#rules">API</Link>
             の読み取りと同じ数え方です。超えると HTTP の 429 を返します。
-          </dd>
-          <dt>何が記録されますか</dt>
-          <dd>検索の言葉は保存しません。サーバーは PR やリポジトリの中身を受け取らず、書き込みもしません。承認のコメントを書くのは、使っている AI です。</dd>
-          <dt>Markdown を書き換えてもいいですか</dt>
-          <dd>
+          </p>
+          <h3>何が記録されますか</h3>
+          <p>検索の言葉は保存しません。サーバーは PR やリポジトリの中身を受け取らず、書き込みもしません。承認のコメントを書くのは、使っている AI です。</p>
+          <h3>Markdown を書き換えてもいいですか</h3>
+          <p>
             そのまま使ってください。画像から詳細ページへのリンクが、CC BY の写真のクレジット表示になっています。決まりは <Link href="/docs/api#rules">API の説明</Link>と同じです。
-          </dd>
-          <dt>ブラウザで URL を開くと、このページに移るのはなぜですか</dt>
-          <dd>
+          </p>
+          <h3>ブラウザで URL を開くと、このページに移るのはなぜですか</h3>
+          <p>
             MCP のクライアントは POST で呼ぶので、正しく動いています。クライアントから使えないときは、URL の末尾が <code>/mcp</code> になっているか確かめてください。
-          </dd>
-          <dt>対応している MCP のバージョンは</dt>
-          <dd>
+          </p>
+          <h3>対応している MCP のバージョンは</h3>
+          <p>
             2026-07-28 と、2025-03-26〜2025-11-25 です。状態を持たないサーバーなので、セッションと SSE の常時接続は使いません。
-          </dd>
-        </dl>
+          </p>
+        </div>
         <DocsNote>
           コードは <a href="https://github.com/j19015/lgtmkit/blob/main/src/mcp.ts">GitHub</a> で公開しています。不具合や要望は{" "}
           <a href="https://github.com/j19015/lgtmkit/issues" rel="noopener">GitHub の Issues</a> へどうぞ。

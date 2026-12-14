@@ -15,15 +15,9 @@ function SignInFirst() {
   return (
     <div className="gate">
       <h1 className="page-title">自分の投稿</h1>
-      <p className="lede">
-        自分の投稿を見るには、GitHub でログインしてください。
-      </p>
+      <p className="lede">自分の投稿を見るには、GitHub でログインしてください。</p>
       <div className="gate__actions">
-        <button
-          type="button"
-          className="btn btn--ink"
-          onClick={() => signInWithGitHub("/me")}
-        >
+        <button type="button" className="btn btn--ink" onClick={() => signInWithGitHub("/me")}>
           GitHub でログイン
         </button>
         <Link href="/upload" className="btn btn--line">
@@ -76,82 +70,42 @@ function Mine({ images }: { images: Props["images"] }) {
         {img.status === "rejected" ? (
           <div className="row__ph" aria-hidden="true" />
         ) : (
-          <img
-            src={img.imageUrl}
-            width={img.width}
-            height={img.height}
-            alt={img.caption}
-            loading="lazy"
-          />
+          <img src={img.imageUrl} width={img.width} height={img.height} alt={img.caption} loading="lazy" />
         )}
         <div className="row__body">
           <p className="row__title">
             <StatusBadge status={img.status} />
-            {img.status === "published" ? (
-              <Link href={`/p/${img.id}`}>{img.caption}</Link>
-            ) : (
-              <span>{img.caption}</span>
-            )}
+            {img.status === "published" ? <Link href={`/p/${img.id}`}>{img.caption}</Link> : <span>{img.caption}</span>}
           </p>
           <p className="row__meta">
             {jstDate(img.createdAt)} 投稿
             {img.status === "published" && ` · ${img.copyCount}回コピー`}
           </p>
-          {img.status === "pending" && (
-            <p className="row__note">確認が済むとギャラリーに公開されます。</p>
-          )}
-          {img.status === "rejected" && (
-            <p className="row__note">
-              規約に合わないため、公開を見送りました。
-            </p>
-          )}
-          {img.status === "hidden" && (
-            <p className="row__note">
-              報告が重なったため、確認のあいだ非公開にしています。
-            </p>
-          )}
+          {img.status === "pending" && <p className="row__note">確認が済むとギャラリーに公開されます。</p>}
+          {img.status === "rejected" && <p className="row__note">規約に合わないため、公開を見送りました。</p>}
+          {img.status === "hidden" && <p className="row__note">報告が重なったため、確認のあいだ非公開にしています。</p>}
         </div>
         <div className="row__actions">
           {img.status === "published" && (
-            <button
-              type="button"
-              className="btn btn--small"
-              onClick={() => copyMarkdown(img)}
-            >
+            <button type="button" className="btn btn--small" onClick={() => copyMarkdown(img)}>
               コピー
             </button>
           )}
           {img.status !== "rejected" &&
             (confirming === img.id ? (
-              <span
-                className="row__confirm"
-                role="group"
-                aria-label="消すか確かめる"
-              >
-                <span className="row__confirm-text">元に戻せません。</span>
-                <button
-                  type="button"
-                  className="linkish linkish--danger"
-                  onClick={() => remove(img.id)}
-                  autoFocus
-                >
+              <span className="row__confirm" role="group" aria-label="消すか確かめる" aria-describedby={`confirm-${img.id}`}>
+                <span id={`confirm-${img.id}`} className="row__confirm-text">
+                  元に戻せません。
+                </span>
+                <button type="button" className="linkish linkish--danger" onClick={() => remove(img.id)}>
                   本当に消す
                 </button>
-                <button
-                  type="button"
-                  className="linkish"
-                  onClick={() => cancel(img.id)}
-                >
+                <button type="button" className="linkish" onClick={() => cancel(img.id)} autoFocus>
                   やめる
                 </button>
               </span>
             ) : (
-              <button
-                type="button"
-                id={`del-${img.id}`}
-                className="linkish"
-                onClick={() => setConfirming(img.id)}
-              >
+              <button type="button" id={`del-${img.id}`} className="linkish" onClick={() => setConfirming(img.id)}>
                 消す
               </button>
             ))}
@@ -192,9 +146,7 @@ function Mine({ images }: { images: Props["images"] }) {
         </div>
       ) : (
         <>
-          {active.length > 0 && (
-            <ul className="rows">{active.map(renderRow)}</ul>
-          )}
+          {active.length > 0 && <ul className="rows">{active.map(renderRow)}</ul>}
           {rejected.length > 0 && (
             <details className="mine__rejected">
               <summary>公開を見送った投稿（{rejected.length}件）</summary>

@@ -91,11 +91,14 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
       const data = (await res.json()) as { images: PublicImage[]; nextPage: number | null };
       // 足した最初の画像へフォーカスを移す（最後の読み込みでボタンが消えても、居場所を失わないように）
       firstNew.current = list.length;
-      setList((prev) => [...prev, ...data.images]);
+      // 読んでいるあいだに並びが動くと（新しい公開・コピー数の変化）、同じ画像が次のページにも来る。重ねて出さない
+      const seen = new Set(list.map((i) => i.id));
+      const added = data.images.filter((i) => !seen.has(i.id));
+      setList([...list, ...added]);
       setPage(page + 1);
       setMore(data.nextPage !== null);
       // 同じ文だと読み上げが変化に気づかないので、合計も入れる
-      setAnnounce(`${data.images.length}枚を追加しました（全${list.length + data.images.length}枚）`);
+      setAnnounce(`${added.length}枚を追加しました（全${list.length + added.length}枚）`);
     } catch {
       toast("読み込めませんでした", "error");
     } finally {
@@ -417,7 +420,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
         list.length > 0 && (
           // 最後まで見たことを伝え、次の一手（作る）を置く
           <p className="list-end">
-            ここまでです。好みの画像がなければ、<Link href="/create">写真から作れます</Link>。
+            ここまでです（全{total ?? list.length}枚）。好みの画像がなければ、<Link href="/create">写真から作れます</Link>。
           </p>
         )
       )}

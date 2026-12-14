@@ -375,3 +375,31 @@
     border-top: 0;
   }
 }
+
+/* O21: デスクトップでは目次を画面の上に留め、いまの節に下線を引く */
+.docs-toc a[aria-current="location"] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (min-width: 801px) {
+  .docs-toc {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+  }
+
+  /* 上に留めた目次の分だけ、スクロールの上端を下げる。節へ飛んだとき（節の上の線が目次の下の線に重なる位置）にも、
+     Tab で本文の中へ戻ったときにも、目次の下に隠れないように */
+  html:has(.docs-toc) {
+    scroll-padding-top: calc(var(--docs-toc-h, 48px) - 1px);
+  }
+
+  .docs-section {
+    scroll-margin-top: 0;
+  }
+}
