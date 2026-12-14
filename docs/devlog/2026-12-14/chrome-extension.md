@@ -38,10 +38,10 @@ GitHub のコメント欄のボタン、右クリック、ショートカット�
 - GitHub のような React の入力欄に拡張から文字を入れるなら `execCommand("insertText")`。非推奨の API だが、Chrome では今も入力イベントと Undo の履歴が正しく残る。
 - サイトと拡張の連携は、content script が `<html>` に data 属性を付けるだけで足りる。「入っています」の表示や、ストアと ZIP の出し分けに使える。
 
-![GitHub のコメント欄に出るボタン](images/ext-github-button.png)
-![▾ で開く選ぶ画面](images/ext-github-picker.png)
-![ツールバーのポップアップ](images/ext-popup-copied.png)
-![入れた直後に開くページ](images/ext-welcome.png)
+![GitHub のコメント欄に出るボタン](images/chrome-extension-github-button.png)
+![▾ で開く選ぶ画面](images/chrome-extension-github-picker.png)
+![ツールバーのポップアップ](images/chrome-extension-popup-copied.png)
+![入れた直後に開くページ](images/chrome-extension-welcome.png)
 
 ## 関連（PR・コミット）
 
