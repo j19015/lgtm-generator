@@ -38,13 +38,14 @@ export default function Detail({ image, others }: Props) {
     setShot(0);
   }
 
-  async function copy(value: string, label: string, key: string) {
+  // stamp: 画像を押したときだけ、画像にもスタンプを押す
+  async function copy(value: string, label: string, key: string, stamp = false) {
     if (await copyText(value)) {
       countCopy(image.id);
       rememberCopy(image);
       toast(`${label} をコピーしました`);
       setCopied(key);
-      if (key === "md") setShot((n) => n + 1);
+      if (stamp) setShot((n) => n + 1);
       clearTimeout(copiedTimer.current);
       copiedTimer.current = setTimeout(() => setCopied(null), 1800);
     } else {
@@ -76,11 +77,15 @@ export default function Detail({ image, others }: Props) {
         <button
           type="button"
           className="detail__hit"
-          onClick={() => copy(image.markdown, "Markdown", "md")}
+          onClick={() => copy(image.markdown, "Markdown", "md", true)}
           aria-label={`${image.caption} の Markdown をコピー`}
+          data-stamping={shot > 0 || undefined}
         >
           <img src={image.imageUrl} width={image.width} height={image.height} alt={image.caption} />
-          <CopyStamp shot={shot} />
+          <span className="card__cta" aria-hidden="true">
+            押すとコピー
+          </span>
+          <CopyStamp shot={shot} onDone={() => setShot(0)} />
         </button>
       </div>
 
@@ -103,18 +108,20 @@ export default function Detail({ image, others }: Props) {
                   type="button"
                   className="btn btn--small snippet__copy"
                   data-copied={copied === f.key || undefined}
+                  // 読み上げは画面下の通知に任せ、ボタンの名前は変えない
+                  aria-label={`${f.label} をコピー`}
                   onClick={() => copy(f.value, f.label, f.key)}
                 >
-                  {copied === f.key ? (
-                    <>
-                      <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true">
-                        <path d="M3 8.5l3.2 3L13 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                      コピー済み
-                    </>
-                  ) : (
-                    "コピー"
-                  )}
+                  {/* 2つの文言を重ねて置き、広い方の幅に合わせる（押しても横の欄が動かない） */}
+                  <span className="snippet__copy-label" data-show={copied !== f.key || undefined}>
+                    コピー
+                  </span>
+                  <span className="snippet__copy-label" data-show={copied === f.key || undefined}>
+                    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true">
+                      <path d="M3 8.5l3.2 3L13 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    コピー済み
+                  </span>
                 </button>
               </div>
             </li>

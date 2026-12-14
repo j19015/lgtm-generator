@@ -18,6 +18,7 @@ export function ImageCard({ image, priority = false }: { image: PublicImage; pri
         className="card__hit"
         onClick={copy}
         aria-label={`${image.caption} の Markdown をコピー`}
+        data-stamping={shot > 0 || undefined}
       >
         <img
           src={image.imageUrl}
@@ -30,7 +31,7 @@ export function ImageCard({ image, priority = false }: { image: PublicImage; pri
         <span className="card__cta" aria-hidden="true">
           押すとコピー
         </span>
-        <CopyStamp shot={shot} />
+        <CopyStamp shot={shot} onDone={() => setShot(0)} />
       </button>
       <figcaption className="card__meta">
         <span className="card__credit">

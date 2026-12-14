@@ -90,6 +90,7 @@
 }
 
 /* スタンプを押しているあいだは「押すとコピー」の札を引っ込める */
-.card__hit:has(.stamp) .card__cta {
+.card .card__hit[data-stamping] .card__cta,
+.detail .detail__hit[data-stamping] .card__cta {
   opacity: 0;
 }
