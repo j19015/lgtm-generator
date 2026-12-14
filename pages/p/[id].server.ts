@@ -44,7 +44,7 @@ export const head = defineHead<Props>((c, { image }) => {
   const credit = image.credit;
   const by = credit?.creator ? `写真: ${credit.creator}（${credit.license ?? "ライセンス不明"}）` : image.uploader?.name ? `投稿: ${image.uploader.name}` : "";
   const description = `「${image.caption}」の LGTM 画像。押すだけで Markdown をコピーして、GitHub の PR レビューに貼れます。${by ? ` ${by}` : ""}`;
-  const title = `${image.caption}${credit?.creator ? ` — Photo by ${credit.creator}` : ""}`;
+  const title = `${image.caption}${credit?.creator ? ` — Photo by ${credit.creator}` : image.uploader?.name ? ` — ${image.uploader.name}` : ""}`;
 
   // Google 画像検索のライセンス表示に使われる ImageObject。
   // ライセンスは Commons から取り直した値（DB）だけを使う。投稿画像はライセンスを付けない

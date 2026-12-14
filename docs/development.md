@@ -20,7 +20,7 @@ lgtmkit の構成、API、開発とデプロイの手順、投稿と審査の仕
 | デプロイ | GitHub Actions（`.github/workflows/deploy.yml`） |
 
 ```
-pages/      画面（ギャラリー・つくる・投稿・詳細・拡張・AI・API の説明・使い方・規約・管理）。*.server.ts がデータを読む
+pages/      画面（ギャラリー・作る・投稿・詳細・拡張・AI・API の説明・使い方・規約・管理）。*.server.ts がデータを読む
 scripts/    手で動かす補助（ソーシャルプレビュー画像の生成）
 routes/     API と画像の配信
 src/        生成処理・Commons との通信など、画面と API で共有するもの

@@ -233,10 +233,21 @@
 
 .docs-code pre {
   margin: 0;
-  padding: 12px;
+  padding: 12px 28px 12px 12px;
   overflow-x: auto;
   font-size: 13px;
   line-height: 1.6;
+  /* O18: 長いコマンドに続きがあると分かるよう、右端を薄く消す。右の余白があるので、最後までずらせば文字は消えない */
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
+
+/* キーボードで横にずらすときは、薄くするのをやめてフォーカスの枠を見せる（枠もマスクで消えるため） */
+.docs-code pre:focus-visible {
+  -webkit-mask-image: none;
+  mask-image: none;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 /* ---- /docs の一覧 ---- */
@@ -334,5 +345,33 @@
 @media (max-width: 359px) {
   .docs-facts {
     grid-template-columns: 1fr;
+  }
+}
+
+/* O22: 見出しのリンク。カーソルを載せたとき・フォーカスしたときだけ濃くする */
+.docs-anchor {
+  margin-left: 0.4em;
+  color: var(--muted);
+  opacity: 0.5;
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.docs-section h2:hover .docs-anchor {
+  opacity: 1;
+}
+
+/* O25: 横の一覧で、開発者向けのページと分けて置く拡張 */
+.docs-nav__other {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 800px) {
+  .docs-nav__other {
+    margin: 0;
+    padding: 0;
+    border-top: 0;
   }
 }

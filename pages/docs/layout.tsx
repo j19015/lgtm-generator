@@ -15,6 +15,10 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
               <Link href={item.href}>{item.label}</Link>
             </li>
           ))}
+          {/* O25: 概要のカードにある拡張も、横の一覧から行けるように */}
+          <li className="docs-nav__other">
+            <Link href="/extension">Chrome 拡張</Link>
+          </li>
         </ul>
       </nav>
       <article className="docs-body">{children}</article>

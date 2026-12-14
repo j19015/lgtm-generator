@@ -1,4 +1,4 @@
-// LGTM 画像を作って R2 と D1 に保存する。Web の「つくる」「投稿」と、cron から呼ぶ。
+// LGTM 画像を作って R2 と D1 に保存する。Web の「作る」「投稿」と、cron から呼ぶ。
 import { env as workerEnv } from "cloudflare:workers";
 import { images } from "@schema";
 import { and, db, eq } from "void/db";

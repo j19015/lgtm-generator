@@ -1,10 +1,12 @@
 // いま見ている人（ログインしていれば GitHub のユーザー）と、審査ができる管理者かどうか。
 import { env } from "cloudflare:workers";
 import { accountTable } from "@auth-schema";
+import { images } from "@schema";
 import { getUser } from "void/auth";
-import { and, db, eq } from "void/db";
+import { and, count, db, eq, inArray } from "void/db";
 
-export type Viewer = { id: string; name: string; image: string | null; isAdmin: boolean };
+// reviewCount: 管理者がページを開いたときだけ。確認待ちと非公開（報告が重なったもの）の件数。ナビの「審査」に添える（M10）
+export type Viewer = { id: string; name: string; image: string | null; isAdmin: boolean; reviewCount?: number };
 
 function adminGithubIds(): string[] {
   const raw = (env as unknown as { ADMIN_GITHUB_IDS?: string }).ADMIN_GITHUB_IDS ?? "";
@@ -28,4 +30,13 @@ export async function getViewer(): Promise<Viewer | null> {
   const user = getUser();
   if (!user) return null;
   return { id: user.id, name: user.name, image: user.image ?? null, isAdmin: await isAdminUser(user.id) };
+}
+
+// 審査を待っている件数（images_status_created の索引で、該当する行だけを読む）
+export async function countReviews(): Promise<number> {
+  const [{ n }] = await db
+    .select({ n: count() })
+    .from(images)
+    .where(inArray(images.status, ["pending", "hidden"]));
+  return n;
 }
