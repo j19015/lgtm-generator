@@ -75,11 +75,11 @@ export const head = defineHead<Props>((c, { image }) => {
 
   return {
     title,
-    titleTemplate: "%s — lgtm",
+    titleTemplate: "%s — lgtmkit",
     meta: [
       { name: "description", content: description },
       { property: "og:type", content: "article" },
-      { property: "og:title", content: `${image.caption} — lgtm` },
+      { property: "og:title", content: `${image.caption} — lgtmkit` },
       { property: "og:description", content: description },
       // 一覧と同じ LGTM 画像そのものをプレビューに使う（800×500 の WebP）
       { property: "og:image", content: imageUrl },

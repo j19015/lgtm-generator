@@ -4,10 +4,10 @@ const description = "LGTM 画像を PR に貼る手順と、写真のライセ�
 
 export const head = defineHead(() => ({
   title: "使い方",
-  titleTemplate: "%s — lgtm",
+  titleTemplate: "%s — lgtmkit",
   meta: [
     { name: "description", content: description },
-    { property: "og:title", content: "使い方 — lgtm" },
+    { property: "og:title", content: "使い方 — lgtmkit" },
     { property: "og:description", content: description },
   ],
 }));

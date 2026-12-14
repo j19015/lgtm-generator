@@ -43,9 +43,10 @@ export default function Layout({ children }: { children: ReactNode }) {
         本文へ移動
       </a>
       <header className="masthead">
-        <Link href="/" className="wordmark" aria-label="LGTM ホーム">
+        <Link href="/" className="wordmark" aria-label="lgtmkit トップ">
           <span className="wordmark__mark">LGTM</span>
-          <span className="wordmark__sub">images for code review</span>
+          {/* サービスの名前。アドレス（lgtmkit.com）と画面の名前をそろえる */}
+          <span className="wordmark__sub">lgtmkit</span>
         </Link>
         <nav ref={navRef} className="nav" aria-label="メイン">
           <Link href="/" aria-current={onGallery ? "page" : undefined}>
@@ -69,7 +70,7 @@ export default function Layout({ children }: { children: ReactNode }) {
               <span>{viewer.name}</span>
             </Link>
           ) : (
-            <button type="button" className="nav__login" onClick={() => signInWithGitHub()}>
+            <button type="button" className="nav__login" onClick={() => signInWithGitHub()} title="GitHub でログインします。画像の投稿にだけ必要です">
               ログイン
             </button>
           )}

@@ -31,6 +31,16 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
         ]}
       />
 
+      <DocsToc
+        items={[
+          { id: "install", label: "入れ方" },
+          { id: "usage", label: "頼み方" },
+          { id: "tools", label: "ツール" },
+          { id: "prompt", label: "プロンプト" },
+          { id: "faq", label: "よくある質問" },
+        ]}
+      />
+
       <figure className="docs-mcp-sample" aria-label="承認コメントの見本">
         <div className="docs-mcp-review">
           <p className="docs-mcp-review__head">
@@ -43,23 +53,13 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
             <p>型の変更と追加したテストを確認しました。境界の値も扱えていて、問題ありません。</p>
             {sample ? (
               <a href={sample.pageUrl}>
-                <img src={sample.imageUrl} alt={sample.caption} width={sample.width} height={sample.height} />
+                <img src={sample.imageUrl} alt={`${sample.caption}（詳細ページとクレジットを開く）`} width={sample.width} height={sample.height} />
               </a>
             ) : null}
           </div>
         </div>
         <figcaption>画像は AI がおまかせで選びます。押すと詳細ページ（写真のクレジット）に移ります。</figcaption>
       </figure>
-
-      <DocsToc
-        items={[
-          { id: "install", label: "入れ方" },
-          { id: "usage", label: "頼み方" },
-          { id: "tools", label: "ツール" },
-          { id: "prompt", label: "プロンプト" },
-          { id: "faq", label: "よくある質問" },
-        ]}
-      />
 
       <DocsSection id="install" title="入れ方">
         <p>
@@ -134,7 +134,7 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
         <p>おまかせで1枚返します。承認のコメントに添えるときに使います。</p>
         <DocsTable head={["引数", "内容"]}>
           <DocsRow name="query">
-            省略可。言葉で絞り込みます（60 文字まで）。写真の名前・作者・投稿者に当たるものから選びます。「猫」「海」など、よく使う日本語は英語にも広げて探します
+            省略可。言葉で絞り込みます（60文字まで）。写真の名前・作者・投稿者に当たるものから選びます。「猫」「海」など、よく使う日本語は英語にも広げて探します
           </DocsRow>
           <DocsRow name="caption">
             省略可。焼き込んだ文字で絞り込みます。<code>lgtm</code>（LGTM・LGTM!・LGTM!!）・<code>ship-it</code>・<code>approved</code>
@@ -143,9 +143,9 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
         <h3 className="docs-mcp-client">
           <code>search_lgtm_images</code>
         </h3>
-        <p>言葉に合う画像をランダムに最大 10 枚返します。AI が文脈に合う1枚を選ぶときに使います。</p>
+        <p>言葉に合う画像をランダムに最大10枚返します。AI が文脈に合う1枚を選ぶときに使います。</p>
         <DocsTable head={["引数", "内容"]}>
-          <DocsRow name="query">必須。言葉（60 文字まで）</DocsRow>
+          <DocsRow name="query">必須。言葉（60文字まで）</DocsRow>
           <DocsRow name="limit">省略可。1〜10（既定 5）</DocsRow>
         </DocsTable>
       </DocsSection>
@@ -161,7 +161,7 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
         <dl className="docs-mcp-faq">
           <dt>お金はかかりますか</dt>
           <dd>
-            かかりません。呼べるのは 1 つの IP あたり 1 分に 120 回までで、<Link href="/docs/api#rules">API</Link>
+            かかりません。呼べるのは1つの IP あたり1分に120回までで、<Link href="/docs/api#rules">API</Link>
             の読み取りと同じ数え方です。超えると HTTP の 429 を返します。
           </dd>
           <dt>何が記録されますか</dt>
@@ -170,11 +170,11 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
           <dd>
             そのまま使ってください。画像から詳細ページへのリンクが、CC BY の写真のクレジット表示になっています。決まりは <Link href="/docs/api#rules">API の説明</Link>と同じです。
           </dd>
-          <dt>ブラウザで URL を開くと、このページに移ります</dt>
+          <dt>ブラウザで URL を開くと、このページに移るのはなぜですか</dt>
           <dd>
             MCP のクライアントは POST で呼ぶので、正しく動いています。クライアントから使えないときは、URL の末尾が <code>/mcp</code> になっているか確かめてください。
           </dd>
-          <dt>対応している MCP の版は</dt>
+          <dt>対応している MCP のバージョンは</dt>
           <dd>
             2026-07-28 と、2025-03-26〜2025-11-25 です。状態を持たないサーバーなので、セッションと SSE の常時接続は使いません。
           </dd>

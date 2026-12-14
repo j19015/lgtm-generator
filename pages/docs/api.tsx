@@ -46,7 +46,7 @@ const SAMPLE_IMAGE = `{
 }`;
 
 const LIST_RESPONSE = `{
-  "images": [ /* 上の形の画像が最大 24 件 */ ],
+  "images": [ /* 上の形の画像が最大24件 */ ],
   "nextPage": 2,
   "seed": null
 }`;
@@ -118,7 +118,7 @@ export default function ApiDocs() {
           </li>
           <li>
             <strong>短い間に何度も呼ばない。</strong>
-            1 つの IP あたり、読み取りは 1 分に 120 回までです。超えると <code>429</code> を返すので、<code>Retry-After</code> の秒数だけ待ってください。{""}
+            1つの IP あたり、読み取りは1分に120回までです。超えると <code>429</code> を返すので、<code>Retry-After</code> の秒数だけ待ってください。{""}
             一覧はなるべくキャッシュしてください。
           </li>
         </ol>
@@ -131,7 +131,7 @@ export default function ApiDocs() {
         <p>どの API も、画像を次の形で返します。</p>
         <CodeBlock label="画像" code={SAMPLE_IMAGE} />
         <DocsTable head={["フィールド", "内容"]}>
-          <DocsRow name="id">10 文字の ID</DocsRow>
+          <DocsRow name="id">10文字の ID</DocsRow>
           <DocsRow name="caption">焼き込んだ文字。{joined(CAPTIONS)} のどれか</DocsRow>
           <DocsRow name="imageUrl">画像（WebP、800×500）の URL</DocsRow>
           <DocsRow name="thumbUrl">一覧に並べる用の小さな画像（WebP、400×250）の URL。PR に貼るのは imageUrl です</DocsRow>
@@ -155,7 +155,7 @@ export default function ApiDocs() {
         </DocsNote>
       </DocsSection>
 
-      <DocsEndpoint id="list" method="GET" path="/api/images" summary="公開中の画像の一覧です。24 件ずつ返します。">
+      <DocsEndpoint id="list" method="GET" path="/api/images" summary="公開中の画像の一覧です。24件ずつ返します。">
         <DocsTable head={["クエリ", "内容"]}>
           <DocsRow name="sort">
             <code>new</code>（新着、既定）・<code>popular</code>（よく使われている）・<code>random</code>（シャッフル）
@@ -168,7 +168,7 @@ export default function ApiDocs() {
           <DocsRow name="q">
             言葉で絞り込みます。写真の名前・作者・投稿者・文字のどれかに当たるものを返します。英数字は語の頭から比べ（<code>otter</code> は
             Sea-otter に当たり、<code>cat</code> は Bobcat に当たりません）、日本語は部分一致です。記号（<code>_ - ( ) , . ' /</code>
-            ）は空白として扱い、空白で区切ると、すべてに当たるものだけを返します。全角の英数字は半角として扱います。「ねこ」「犬」など、よく使う日本語は英語にも広げて探します（60 文字・5 語まで）
+            ）は空白として扱い、空白で区切ると、すべてに当たるものだけを返します。全角の英数字は半角として扱います。「ねこ」「犬」など、よく使う日本語は英語にも広げて探します（60文字・5語まで）
           </DocsRow>
           <DocsRow name="caption">
             文字で絞り込みます。{joined(captionKeys)}。<code>lgtm</code> は LGTM・LGTM!・LGTM!! をまとめて返します
@@ -177,7 +177,7 @@ export default function ApiDocs() {
         <CodeBlock label="レスポンス" code={LIST_RESPONSE} />
         <p>
           おかしな値はエラーにせず、既定の値に読み替えます（知らない <code>sort</code> は <code>new</code>、<code>page</code> は 1〜500 に収める、知らない{" "}
-          <code>caption</code> は無視）。ページ送りは <code>nextPage</code> を次の <code>page</code> に渡します。<code>null</code> なら最後のページです。応答はサーバー側で 1 分キャッシュするので、新しい画像やコピー数は少し遅れて出ます。
+          <code>caption</code> は無視）。ページ送りは <code>nextPage</code> を次の <code>page</code> に渡します。<code>null</code> なら最後のページです。応答はサーバー側で1分キャッシュするので、新しい画像やコピー数は少し遅れて出ます。
         </p>
         <CodeBlock label="例" code={LIST_CURL} />
       </DocsEndpoint>
@@ -190,7 +190,7 @@ export default function ApiDocs() {
 
       <DocsEndpoint id="one" method="GET" path="/api/images/:id" summary="1枚を返します。">
         <p>
-          <code>{`{ "image": 画像 }`}</code> を返します。サーバー側で 5 分キャッシュします。
+          <code>{`{ "image": 画像 }`}</code> を返します。サーバー側で5分キャッシュします。
         </p>
       </DocsEndpoint>
 

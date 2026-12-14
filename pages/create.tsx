@@ -34,6 +34,8 @@ export default function Create() {
   const [created, setCreated] = useState<PublicImage | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  // ギャラリーから日本語で来たとき、英語に言い換えて探したことを知らせる（打った言葉が消えたと思われないように）
+  const [translated, setTranslated] = useState<{ from: string; to: string } | null>(null);
 
   // ギャラリーで見つからなかった言葉（/create?q=cat）を引き継いで、そのまま探す。日本語は英語にして Commons に渡す
   useEffect(() => {
@@ -42,8 +44,10 @@ export default function Create() {
     if (initial) {
       setQ(initial);
       search(initial);
+      if (raw && initial.toLowerCase() !== raw.toLowerCase()) setTranslated({ from: raw, to: initial });
     }
-    inputRef.current?.focus();
+    // スマホではキーボードが開いて候補のボタンを隠すので、マウスのある画面か、言葉を受け取ったときだけ入力欄へ
+    if (initial || window.matchMedia("(hover: hover)").matches) inputRef.current?.focus();
   }, []);
 
   async function search(nextQuery: string, nextPage = 1) {
@@ -123,6 +127,11 @@ export default function Create() {
             探す
           </button>
         </form>
+        {translated && q === translated.to && (
+          <p className="search__note">
+            「{translated.from}」を英語の「{translated.to}」で探しています。
+          </p>
+        )}
         <div className="chips" aria-label="キーワードの例">
           {SUGGESTIONS.map((s) => (
             <button

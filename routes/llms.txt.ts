@@ -7,7 +7,7 @@ import { siteUrl } from "../src/site";
 export const GET = defineHandler((c) => {
   const base = siteUrl(new URL(c.req.url).origin);
   const captions = Object.keys(CAPTION_GROUPS).join(" / ");
-  const body = `# lgtm
+  const body = `# lgtmkit
 
 > GitHub のプルリクエストに貼る LGTM 画像のギャラリー（${base}）。画像を押すと Markdown がコピーされる。写真は Wikimedia Commons の CC0・パブリックドメイン・CC BY の作品と、審査を通った利用者の投稿。公開 API はキーもログインもいらない。
 
@@ -17,19 +17,19 @@ export const GET = defineHandler((c) => {
 
 - [API](${base}/docs/api): 公開 API の説明。すぐ試す例、使うときの決まり、画像の形、エンドポイント、エラー
 - [MCP](${base}/docs/mcp): AI エージェントが PR を承認するときに LGTM 画像を添える MCP サーバーの入れ方、頼み方、ツール
-- [開発者向けの一覧](${base}/docs): API・Chrome 拡張など、ブラウザの外から使う方法
+- [API・MCP の一覧](${base}/docs): API・Chrome 拡張など、ブラウザの外から使う方法
 
 ## API
 
 - [GET /api/images/random](${base}/docs/api#random): おまかせの1枚。\`{ "image": 画像 }\`。${base}/api/images/random
-- [GET /api/images](${base}/docs/api#list): 一覧（24 件ずつ）。\`sort\`（new / popular / random）、\`seed\`、\`page\`、\`q\`（言葉）、\`caption\`（${captions}）
+- [GET /api/images](${base}/docs/api#list): 一覧（24件ずつ）。\`sort\`（new / popular / random）、\`seed\`、\`page\`、\`q\`（言葉）、\`caption\`（${captions}）
 - [GET /api/images/:id](${base}/docs/api#one): 1枚。\`{ "image": 画像 }\`
 
 ## MCP
 
 - [MCP サーバー](${base}/docs/mcp#install): ${base}/mcp（Streamable HTTP、認証なし、読み取りのみ）。Claude Code なら \`claude mcp add --transport http --scope user lgtm ${base}/mcp\`
 - [get_lgtm_image](${base}/docs/mcp#tools): おまかせの1枚の Markdown。\`query\`（言葉）、\`caption\`（${captions}）で絞り込める
-- [search_lgtm_images](${base}/docs/mcp#tools): 言葉に合う画像を最大 10 枚
+- [search_lgtm_images](${base}/docs/mcp#tools): 言葉に合う画像を最大10枚
 
 ## Optional
 

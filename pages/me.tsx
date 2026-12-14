@@ -4,6 +4,7 @@ import { signOut } from "../components/auth";
 import { copyMarkdown, toast } from "../components/clipboard";
 import { StatusBadge } from "../components/StatusBadge";
 import type { Props } from "./me.server";
+import { jstDate } from "../src/jst";
 
 export default function Me({ images }: Props) {
   const { viewer } = useShared();
@@ -44,7 +45,7 @@ export default function Me({ images }: Props) {
         <div className="empty">
           <p>まだ投稿がありません。</p>
           <Link href="/upload" className="btn btn--line">
-            最初の 1 枚を投稿する
+            最初の1枚を投稿する
           </Link>
         </div>
       ) : (
@@ -59,11 +60,11 @@ export default function Me({ images }: Props) {
               <div className="row__body">
                 <p className="row__title">
                   <StatusBadge status={img.status} />
-                  <span>{img.caption}</span>
+                  {img.status === "published" ? <Link href={`/p/${img.id}`}>{img.caption}</Link> : <span>{img.caption}</span>}
                 </p>
                 <p className="row__meta">
-                  {img.createdAt.slice(0, 10)} 投稿
-                  {img.status === "published" && ` · ${img.copyCount} 回コピー`}
+                  {jstDate(img.createdAt)} 投稿
+                  {img.status === "published" && ` · ${img.copyCount}回コピー`}
                 </p>
                 {img.status === "pending" && <p className="row__note">確認が済むとギャラリーに公開されます。</p>}
                 {img.status === "rejected" && <p className="row__note">規約に合わないため、公開を見送りました。</p>}

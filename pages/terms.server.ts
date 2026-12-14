@@ -4,10 +4,10 @@ const description = "LGTM 画像ギャラリーの利用規約です。画像の
 
 export const head = defineHead(() => ({
   title: "利用規約",
-  titleTemplate: "%s — lgtm",
+  titleTemplate: "%s — lgtmkit",
   meta: [
     { name: "description", content: description },
-    { property: "og:title", content: "利用規約 — lgtm" },
+    { property: "og:title", content: "利用規約 — lgtmkit" },
     { property: "og:description", content: description },
   ],
 }));

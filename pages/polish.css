@@ -95,3 +95,69 @@ dd {
     min-height: 88px;
   }
 }
+
+/* ---- 利用規約の更新日（O13） ---- */
+.terms__updated {
+  margin-top: -8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ---- 開発者向けのページ（O17・O23。O19 は pages/docs/docs.css） ---- */
+/* 目次は指でも押しやすい高さに（コピーボタンは components/copy-button.css） */
+.docs-toc a {
+  display: inline-block;
+  padding-block: 6px;
+}
+
+/* 概要のカードの題は見出し（h2）にした。見た目はこれまでの小さな題のまま */
+h2.docs-card__title {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+  text-wrap: wrap;
+}
+
+/* ---- つくる・投稿（C6・C9） ---- */
+.search__note {
+  margin: -4px 0 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.send-hint {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* 同意のチェックは小さすぎるので大きくし、文全体を押せる範囲にする */
+.consent input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+/* 押せる枠は、ただの区切り線より濃い線にする（L21）。薄い線だと押せるものに見えない */
+.docs-card {
+  border-color: var(--line-strong);
+}
+
+/* 拡張のページ: スマホでは ZIP を入れられないので、ダウンロードを控えめな線のボタンにし、入れ方を先に出す（O1） */
+@media (max-width: 760px) and (pointer: coarse) {
+  .ext__actions .btn--line {
+    order: -1;
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+
+  .ext__actions .btn--ink {
+    background: transparent;
+    color: var(--ink);
+    border-color: var(--line-strong);
+  }
+}

@@ -55,7 +55,7 @@ export const head = defineHead((c) => {
   // 絞り込んだ一覧は題も説明も同じなので、検索結果に出さない
   const filtered = isFiltered(parseFilter(c.req.query("q"), c.req.query("caption")));
   return {
-    // ホームはサイト名を含めた題にするので、末尾の「— lgtm」を付けない
+    // ホームはサイト名を含めた題にするので、末尾の「— lgtmkit」を付けない
     title: SITE_TITLE,
     titleTemplate: "",
     meta: [

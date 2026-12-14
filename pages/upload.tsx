@@ -205,10 +205,16 @@ function UploadForm() {
             </span>
           </label>
 
-          <button type="submit" className="btn btn--ink btn--block" disabled={!file || !agree || sending}>
+          <button type="submit" className="btn btn--ink btn--block" disabled={!file || !agree || sending} aria-describedby="send-hint">
             {sending ? "送っています…" : "確認に送る"}
           </button>
-          <p className="panel__note">公開までに少し時間がかかります。投稿は 1 日 10 枚までです。</p>
+          {/* 押せない理由を、押せないあいだだけ出す */}
+          {(!file || !agree) && !sending && (
+            <p id="send-hint" className="send-hint">
+              {!file ? "画像を選ぶと送れます。" : "利用規約への同意にチェックすると送れます。"}
+            </p>
+          )}
+          <p className="panel__note">公開までに少し時間がかかります。投稿は1日10枚までです。</p>
         </div>
       </aside>
     </form>
