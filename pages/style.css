@@ -39,8 +39,9 @@
   font-feature-settings: "palt" 1;
 }
 
+/* ダーク。OS の設定に合わせるほか、フッターで選んだときは <html data-theme> で決める（middleware/05.theme.ts） */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --paper: #121211;
     --paper-raised: #191917;
     --paper-sunk: #20201d;
@@ -53,6 +54,20 @@
     --danger: #f2827a;
     color-scheme: dark;
   }
+}
+
+:root[data-theme="dark"] {
+  --paper: #121211;
+  --paper-raised: #191917;
+  --paper-sunk: #20201d;
+  --ink: #edebe4;
+  --ink-soft: #c9c5ba;
+  --muted: #8d897e;
+  --line: #2d2c28;
+  --line-strong: #46443e;
+  --accent: #4cc38a;
+  --danger: #f2827a;
+  color-scheme: dark;
 }
 
 *,
