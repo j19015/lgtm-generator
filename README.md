@@ -15,7 +15,7 @@ PR のレビューに貼る LGTM 画像を、クリック1回で Markdown とし
 | 画像のメタデータ・通報 | D1 `lgtm-generator` |
 | 画像の本体（WebP） | R2 `lgtm-generator-images`（公開せず `/i/:id.webp` から配る） |
 | 文字の焼き込み | Images binding の `text()` / `draw()` |
-| 毎日の自動収集 | Cron Trigger（`crons/daily-collect.ts`、毎日 04:00 JST） |
+| 自動収集 | Cron Trigger（`crons/collect.ts`。300 枚までは毎時 6 枚、その後は毎日 04:00 JST に 8 枚） |
 | デプロイ | GitHub Actions（`.github/workflows/deploy.yml`） |
 
 ```
