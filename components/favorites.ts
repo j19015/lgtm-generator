@@ -5,6 +5,7 @@
 // 7 日で消すので、開くたびに localStorage から Cookie を書き直し、消えていたらそこから戻す。
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { FAVORITES_COOKIE, FAVORITES_LIMIT, favoriteIdsFromCookie } from "../src/favorites";
+import { isImageId } from "../src/ids";
 import type { RecentImage } from "./recent";
 
 export type FavoriteImage = RecentImage;
@@ -24,7 +25,8 @@ function readStored(): Entry[] | null {
     const raw = localStorage.getItem(KEY);
     if (raw === null) return null;
     const list = JSON.parse(raw);
-    return Array.isArray(list) ? list.filter((x) => x && typeof x.id === "string") : [];
+    // 配列でない値（{}・null など）は読めなかったものとして扱い、Cookie から戻す（空の配列として扱うと、Cookie まで消してしまう）
+    return Array.isArray(list) ? list.filter((x) => x && isImageId(x.id)) : null;
   } catch {
     return null;
   }
@@ -46,6 +48,9 @@ let entries: Entry[] | null = null;
 let ids: ReadonlySet<string> = new Set();
 // 開いた時点で Cookie が消えていたのに localStorage には残っていたか（サーバーが列を描けなかった）
 let cookieWasMissing = false;
+// この読み込みで ☆ を押して入れた ID。トップの列に後から足すのはこれだけ
+// （サーバーが描かなかった ID には、消えた・非公開になった画像もあるので足さない）
+const addedNow = new Set<string>();
 
 // 読むだけ（描画中に呼ばれるので、Cookie は書かない）
 function load(): Entry[] {
@@ -95,6 +100,7 @@ export function toggleFavorite(image: FavoriteImage): ToggleResult {
   }
   if (list.length >= FAVORITES_LIMIT) return "full";
   const { id, caption, imageUrl, markdown } = image;
+  addedNow.add(id);
   save([{ id, caption, imageUrl, markdown }, ...list]);
   return "added";
 }
@@ -106,6 +112,18 @@ export function restoreFavorite(image: FavoriteImage, index: number): boolean {
   const { id, caption, imageUrl, markdown } = image;
   save([...list.slice(0, index), { id, caption, imageUrl, markdown }, ...list.slice(index)]);
   return true;
+}
+
+// サーバーが「もう無い」と返した ID を外す（消えた画像が 60 枚の枠を使い続けないように）
+function forget(gone: readonly string[]) {
+  const list = load();
+  const drop = new Set(gone);
+  if (list.some((x) => drop.has(x.id))) save(list.filter((x) => !drop.has(x.id)));
+}
+
+// トップの列がいま出ているか（☆ を押したときの知らせの文言を選ぶため）
+export function favoriteRowShown(): boolean {
+  return !!pinned?.length;
 }
 
 export function favoriteIndex(id: string): number {
@@ -141,15 +159,18 @@ export function useIsFavorite(id: string, initial = false): boolean {
 
 // トップの「お気に入り」の列。最初はサーバーが Cookie から描いた列（initial）を使う。
 // - 外したものはすぐ消す（押した場所の列なので）
-// - 入れたものは、列が出ているときだけ末尾に足す。列が無いときに出すと、下の画像が押し下げられて動くので、次に開いたときに出す
+// - 入れたものは、列が出ているときだけ末尾に足す。列が無いときに出すと、下の画像が押し下げられて動くので、
+//   トップを開き直したとき（ほかのページから来たときも含む。ページが替わる時点なので、画面は動いて見えない）に出す
 // - この読み込みのあいだは並びを入れ替えない（最近コピーした画像と同じ。戻ったときに段組みが動かないように）
 let pinned: FavoriteImage[] | null = null;
 let migrated = false;
 
-export function useFavoriteRow(initial: FavoriteImage[]): FavoriteImage[] {
+export function useFavoriteRow(initial: FavoriteImage[], gone: readonly string[] = []): FavoriteImage[] {
   const [base, setBase] = useState<FavoriteImage[]>(() => {
     if (typeof window === "undefined") return initial;
-    pinned ??= initial;
+    if (pinned === null) pinned = initial;
+    // 列が無かったトップに、ほかのページで入れたものを持って戻ってきた。描き始める前なので、ここで出しても画面は動かない
+    else if (pinned.length === 0) pinned = load().filter((x): x is FavoriteImage => addedNow.has(x.id) && isFull(x));
     return pinned;
   });
   const current = useSyncExternalStore(
@@ -160,6 +181,10 @@ export function useFavoriteRow(initial: FavoriteImage[]): FavoriteImage[] {
 
   // Cookie が消えていて（Safari の 7 日）サーバーが列を描けなかったときだけ、localStorage の中身で一度だけ出す。
   // この読み込みで入れたもの（列が無いときに ☆ を押した）は、ほかのページから戻っても出さない（下の画像が押し下げられるため）
+  useEffect(() => {
+    if (gone.length) forget(gone);
+  }, [gone]);
+
   useEffect(() => {
     if (migrated || base.length > 0) return;
     migrated = true;
@@ -176,6 +201,6 @@ export function useFavoriteRow(initial: FavoriteImage[]): FavoriteImage[] {
   const shown = base.filter((x) => live.has(x.id));
   if (shown.length === 0) return shown;
   const seen = new Set(shown.map((x) => x.id));
-  const added = current.filter((x): x is FavoriteImage => !seen.has(x.id) && isFull(x)).reverse();
+  const added = current.filter((x): x is FavoriteImage => !seen.has(x.id) && addedNow.has(x.id) && isFull(x)).reverse();
   return [...shown, ...added];
 }

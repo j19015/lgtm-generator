@@ -2,6 +2,7 @@ import { Link, useRouter } from "@void/react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { copyMarkdown, toast } from "../components/clipboard";
 import { CreateSwitch } from "../components/CreateSwitch";
+import { errorText } from "../components/errors";
 import { revealPanel } from "../components/reveal-panel";
 import { CAPTIONS, type Caption, subline } from "../src/captions";
 import { toCommonsQuery } from "../src/filter";
@@ -72,7 +73,7 @@ export default function Create() {
       }
     } catch (err) {
       // 欄の中に理由とやり直しを出す（トーストだけだと、消えたあとに空の欄しか残らない）
-      setFailed({ query: nextQuery, page: nextPage, message: err instanceof Error && err.message ? err.message : "写真を取得できませんでした" });
+      setFailed({ query: nextQuery, page: nextPage, message: errorText(err, "写真を取得できませんでした") });
     } finally {
       setSearching(false);
       setPending(null);
@@ -100,7 +101,7 @@ export default function Create() {
       router.flushAll();
       if (data.existed) toast("同じ組み合わせの画像がすでにあったので、それを使います");
     } catch (err) {
-      toast(err instanceof Error && err.message ? err.message : "作れませんでした", "error");
+      toast(errorText(err, "作れませんでした"), "error");
     } finally {
       setCreating(false);
     }

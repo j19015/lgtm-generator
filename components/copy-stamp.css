@@ -70,10 +70,16 @@
   }
 }
 
-/* 動きを減らす設定では、押し込む動きをやめて、出して消すだけにする */
+/* 動きを減らす設定では、押し込む動きをやめて、出して消すだけにする。
+   style.css の「動きを減らす」は animation: none !important で全部止めるので、ここも !important で上書きする
+   （止まったままだと animationend が来ず、スタンプが画像の文字の上に残る） */
 @media (prefers-reduced-motion: reduce) {
+  .stamp {
+    animation: stamp-veil 1.25s ease-out both !important;
+  }
+
   .stamp__mark {
-    animation-name: stamp-fade;
+    animation: stamp-fade 1.25s linear both !important;
   }
 }
 

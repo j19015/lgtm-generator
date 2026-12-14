@@ -2,6 +2,7 @@
 // Cookie には画像の ID だけを入れ、サーバーがそれを読んで一覧を描く（src/recent.ts）。
 // 画面に出た後で一覧を差し込むと、リロードのたびに下の画像が押し下げられて動くため
 import { useEffect, useState } from "react";
+import { isImageId } from "../src/ids";
 import { RECENT_COOKIE, RECENT_LIMIT, recentIdsFromCookie } from "../src/recent";
 
 export type RecentImage = { id: string; caption: string; imageUrl: string; markdown: string };
@@ -13,7 +14,7 @@ const EVENT = "lgtm:recent";
 export function readRecent(): RecentImage[] {
   try {
     const list = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    return Array.isArray(list) ? list.filter((x) => x && typeof x.id === "string" && typeof x.markdown === "string") : [];
+    return Array.isArray(list) ? list.filter((x) => x && isImageId(x.id) && typeof x.markdown === "string") : [];
   } catch {
     return [];
   }

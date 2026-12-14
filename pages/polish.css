@@ -57,10 +57,6 @@ dd {
     min-height: 44px;
   }
 
-  .theme-switch__item span {
-    padding-block: 11px;
-  }
-
   /* 見た目の位置は変えずに、押せる範囲だけ広げる */
   .card__more {
     position: relative;
@@ -559,4 +555,69 @@ h2.docs-card__title {
 /* L18: いまは viewport-fit=cover を使っていないので env() は 0。画面の端まで描く設定にしたときに、ホームバーの上に余白を取るための備え */
 .toast-region:not([data-top]) {
   bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+/* ---- ヘッダーを 2 段にする幅（第2期 A・T1） ---- */
+/* メニュー・画面の色・ログインが 1 行に収まらない幅（〜860px。1280〜1440px の画面を 200% に拡大したときも含む）では、
+   1 段目にロゴと画面の色・ログイン、2 段目にメニューを置く。メニューが入りきらなければ横にずらす */
+.account {
+  gap: 12px;
+}
+
+@media (max-width: 860px) {
+  .masthead {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding-block: 14px 10px;
+  }
+
+  .masthead .nav {
+    order: 3;
+    width: calc(100% + 20px);
+    margin: 0 -10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-right: 28px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+
+  .masthead .nav::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .account {
+    gap: 8px;
+  }
+}
+
+/* ---- 強制カラー（Windows のハイコントラスト、第2期 A） ---- */
+/* 背景色が消えるので、選ばれている印を枠と下線で描き直す（色だけに頼らない） */
+@media (forced-colors: active) {
+  .nav a[aria-current="page"],
+  .account .nav__me[aria-current="page"],
+  .docs-nav a[aria-current="page"],
+  .seg[aria-current="true"],
+  .chip[aria-pressed="true"],
+  .switch__item[aria-current="page"],
+  .segmented__item input:checked + span {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .picker__item[aria-pressed="true"] {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .tab[aria-current="page"]::after {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .docs-toc a[aria-current="location"] {
+    text-decoration: underline 2px;
+  }
 }

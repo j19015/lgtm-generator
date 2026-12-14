@@ -12,5 +12,6 @@ export const GET = defineHandler(async (c) => {
   if (!isImageId(id)) return c.json({ error: "見つかりません" }, 404);
   const row = await db.select().from(images).where(and(eq(images.id, id), eq(images.status, "published"))).get();
   if (!row) return c.json({ error: "見つかりません" }, 404);
-  return { image: present(row, originOf(c.req.url)) };
+  // c.json() で返す（素のオブジェクトだと c.header() の CORS が消える）
+  return c.json({ image: present(row, originOf(c.req.url)) });
 });

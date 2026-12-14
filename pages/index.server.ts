@@ -1,7 +1,7 @@
 import { images } from "@schema";
 import { defineHandler, defineHead } from "void";
 import type { InferProps } from "void";
-import { and, count, db, eq, inArray } from "void/db";
+import { count, db, inArray } from "void/db";
 import { isFiltered, parseFilter } from "../src/filter";
 import { whereFor } from "../src/gallery";
 import { orderFor, parseSeed, parseSort } from "../src/order";
@@ -37,11 +37,15 @@ export const loader = defineHandler(async (c) => {
     // 絞り込んだときだけ件数を出す（「12枚」）。絞り込まないときは数えない
     isFiltered(filter) ? db.select({ n: count() }).from(images).where(where).get().then((r) => r?.n ?? 0) : Promise.resolve(null),
     savedIds.length
-      ? db.select().from(images).where(and(inArray(images.id, savedIds), eq(images.status, "published")))
+      ? db.select().from(images).where(inArray(images.id, savedIds))
       : Promise.resolve([]),
   ]);
   const origin = originOf(c.req.url);
-  const savedById = new Map(savedRows.map((r) => [r.id, r]));
+  const savedById = new Map(savedRows.filter((r) => r.status === "published").map((r) => [r.id, r]));
+  // 消えた・見送られた画像のお気に入りは、画面がブラウザから消す（60 枚の枠を使い続け、列にも出ないので外せないため）。
+  // 確認待ち・一時的に隠したものは、戻ることがあるので残す
+  const gone = new Set(savedRows.filter((r) => r.status === "deleted" || r.status === "rejected").map((r) => r.id));
+  const found = new Set(savedRows.map((r) => r.id));
   const pick = (ids: string[]) =>
     ids.flatMap((id) => {
       const r = savedById.get(id);
@@ -49,6 +53,7 @@ export const loader = defineHandler(async (c) => {
     });
   return {
     favorites: pick(favoriteIds),
+    goneFavorites: favoriteIds.filter((id) => !found.has(id) || gone.has(id)),
     recent: pick(recentIds),
     sort,
     seed,
