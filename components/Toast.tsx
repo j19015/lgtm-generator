@@ -2,13 +2,18 @@ import { useEffect, useRef, useState } from "react";
 
 // thumb: コピーした画像の小さな見本（どれが入ったか分かるように）。action: 「元に戻す」などの 1 つの操作
 export type ToastExtra = { thumb?: string; action?: { label: string; run: () => void } };
-type Item = { id: number; message: string; tone: "ok" | "error" } & ToastExtra;
+type Item = { id: number; message: string; tone: "ok" | "error"; top: boolean } & ToastExtra;
+
+// 知らせの高さ＋下の余白。押した場所がこれより下なら、知らせが指先の項目にかぶるので上に出す（D2）
+const BOTTOM_ZONE = 96;
 
 export function Toaster() {
   const [item, setItem] = useState<Item | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // 操作を押した後にフォーカスを返す先（トーストを出した時点でフォーカスがあった所）
   const returnTo = useRef<HTMLElement | null>(null);
+  // 最後にクリックした位置と時刻（Safari はボタンを押してもフォーカスを移さないので、押した位置で判断する）
+  const lastClick = useRef<{ y: number; at: number } | null>(null);
 
   function startTimer(it: Item) {
     clearTimeout(timer.current);
@@ -19,14 +24,26 @@ export function Toaster() {
   useEffect(() => {
     const onToast = (e: Event) => {
       const { message, tone, thumb, action } = (e as CustomEvent).detail;
-      const it: Item = { id: Date.now(), message, tone, thumb, action };
-      returnTo.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const active = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+      returnTo.current = active;
+      const rect = active?.getBoundingClientRect();
+      // 2 秒より前のクリックは、この知らせのきっかけではないとみなす（送信を待つあいだのスクロールなど）
+      const click = lastClick.current && Date.now() - lastClick.current.at < 2000 ? lastClick.current : null;
+      const y = click ? click.y : rect ? rect.bottom : null;
+      const top = y !== null && y > window.innerHeight - BOTTOM_ZONE;
+      const it: Item = { id: Date.now(), message, tone, thumb, action, top };
       setItem(it);
       startTimer(it);
     };
+    // キーボードで押したとき（detail が 0）は、フォーカスのある項目の位置で判断する
+    const onClick = (e: MouseEvent) => {
+      lastClick.current = e.detail === 0 ? null : { y: e.clientY, at: Date.now() };
+    };
     window.addEventListener("lgtm:toast", onToast);
+    window.addEventListener("click", onClick, true);
     return () => {
       window.removeEventListener("lgtm:toast", onToast);
+      window.removeEventListener("click", onClick, true);
       clearTimeout(timer.current);
     };
   }, []);
@@ -36,7 +53,7 @@ export function Toaster() {
   const release = () => item && startTimer(item);
 
   return (
-    <div className="toast-region">
+    <div className="toast-region" data-top={item?.top || undefined}>
       {/* 読み上げは文だけ。ボタンの名前まで続けて読まれないよう、知らせる領域を分けている */}
       <p className="sr-only" role="status" aria-live="polite">
         {item?.message ?? ""}

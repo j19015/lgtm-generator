@@ -15,6 +15,25 @@ const REASONS = [
   "その他",
 ];
 
+// 報告した画像の ID（このブラウザだけ。最大 50 件）
+const REPORTED_KEY = "lgtm:reported";
+function readReported(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(REPORTED_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function rememberReported(id: string) {
+  try {
+    const list = [id, ...readReported().filter((x) => x !== id)].slice(0, 50);
+    localStorage.setItem(REPORTED_KEY, JSON.stringify(list));
+  } catch {
+    // 保存できなくても報告そのものは届いている
+  }
+}
+
 export default function Detail({ image, others }: Props) {
   const router = useRouter();
   const [reported, setReported] = useState(false);
@@ -54,6 +73,11 @@ export default function Detail({ image, others }: Props) {
     setBackToGallery(takeFromGallery(`/p/${image.id}`));
   }
 
+  // D8: このブラウザで報告した画像は、読み直しても「報告済み」にする
+  useEffect(() => {
+    if (readReported().includes(image.id)) setReported(true);
+  }, [image.id]);
+
   // stamp: 画像を押したときだけ、画像にもスタンプを押す
   async function copy(value: string, label: string, key: string, stamp = false) {
     if (await copyText(value)) {
@@ -79,6 +103,7 @@ export default function Detail({ image, others }: Props) {
     if (res.ok) {
       const data = (await res.json().catch(() => ({}))) as { duplicate?: boolean };
       setReported(true);
+      rememberReported(image.id);
       // 報告が重なると画像が隠れる。先読みしておいた一覧を捨てて、隠れた画像を出さない
       router.flushAll();
       setReporting(false);
@@ -126,6 +151,15 @@ export default function Detail({ image, others }: Props) {
           </Link>
         </p>
         <h1 className="page-title">{image.caption}</h1>
+        {/* D6: 文字だけだとどの画像か区別できないので、元の作品名と作者を添える */}
+        {image.credit ? (
+          <p className="detail__sub">
+            {image.credit.title || "無題"}
+            {image.credit.creator ? ` — ${image.credit.creator}` : ""}
+          </p>
+        ) : image.uploader?.name ? (
+          <p className="detail__sub">投稿: {image.uploader.name}</p>
+        ) : null}
 
         <ul className="snippets">
           {formats.map((f) => (

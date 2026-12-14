@@ -10,7 +10,7 @@ import "./polish.css";
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { viewer, sponsorsUrl } = useShared();
-  // 「つくる」は写真から作る画面と投稿の画面の両方を受け持つ
+  // 「作る」は写真から作る画面と投稿の画面の両方を受け持つ
   const onCreate = useLinkStatus("/create").current;
   const onUpload = useLinkStatus("/upload").current;
   // 「API・MCP」は /docs 以下のどのページでも選ばれた見た目にする
@@ -77,7 +77,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             ギャラリー
           </Link>
           <Link href="/create" aria-current={onCreate || onUpload ? "page" : undefined}>
-            つくる
+            作る
           </Link>
           <Link href="/extension">拡張</Link>
           {/* MCP（AI のレビュー）と API の入口。「開発者向け」だと何があるか分からないので、中身の名前で出す */}
@@ -85,7 +85,12 @@ export default function Layout({ children }: { children: ReactNode }) {
             API・MCP
           </Link>
           <Link href="/about">使い方</Link>
-          {viewer?.isAdmin && <Link href="/admin">審査</Link>}
+          {viewer?.isAdmin && (
+            <Link href="/admin" aria-label={viewer.reviewCount ? `審査（${viewer.reviewCount}件）` : undefined}>
+              審査
+              {viewer.reviewCount ? <span className="nav__count">{viewer.reviewCount}</span> : null}
+            </Link>
+          )}
         </nav>
         <div className="account">
           {viewer ? (

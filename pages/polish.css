@@ -276,11 +276,12 @@ h2.docs-card__title {
 
 /* ---- つくる（C1・C2） ---- */
 /* 探し直しているあいだは前の結果を薄くし、古い写真のまま止まって見えないようにする */
-.picker {
+.picker > li {
   transition: opacity 0.15s;
 }
 
-.picker[data-busy] {
+/* 薄くするのは写真だけ。上に重ねる「探しています…」は濃いまま */
+.picker[data-busy] > li {
   opacity: 0.5;
   transition-delay: 0.1s;
 }
@@ -341,4 +342,184 @@ h2.docs-card__title {
   pre {
     white-space: pre-wrap;
   }
+}
+
+/* G5・G6: 初めての人にも、最初の画像の行が1画面目に入るよう説明を詰める */
+@media (min-width: 900px) {
+  .intro:not(.intro--compact) {
+    padding-block: 48px 32px;
+  }
+
+  .intro:not(.intro--compact) .intro__title {
+    font-size: clamp(40px, 4.6vw, 60px);
+  }
+}
+
+@media (max-width: 560px) {
+  /* 2つのボタンを横に並べ、縦に約 50px 詰める。文字を大きくしていて入りきらないときは、折り返して縦に積む */
+  .intro__actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .intro__actions .btn {
+    flex: 1 0 auto;
+    padding-inline: 10px;
+  }
+}
+
+/* G13: 最近コピーした画像が横に続くことを、右端を薄く消して見せる。最後の画像は右の余白で消えない */
+@media (max-width: 720px) {
+  .recent__list {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+
+  .recent__list li:last-child {
+    margin-right: 28px;
+  }
+}
+
+/* D6: 詳細の見出しの下の作品名 */
+.detail__sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* D5: 貼り付け用のコードは折り返して全体を見せる（1 行で切ると、Markdown や HTML の中身を確かめられない）。
+   長くてもスマホで 4 行ほど。フォーカスで高さを変えると隣の「コピー」が動いて押し損ねるので、常に全部見せる */
+.snippet__code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  text-overflow: clip;
+}
+
+/* D2: 押した項目が画面の下にあるときは、知らせを上に出してかぶらないようにする */
+.toast-region[data-top] {
+  inset: max(16px, env(safe-area-inset-top)) 0 auto;
+}
+
+/* M6: 自分の投稿を消す前の、その場での確かめ */
+.row__confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 4px 12px;
+  font-size: 12.5px;
+}
+
+.row__confirm-text {
+  color: var(--muted);
+}
+
+.linkish--danger {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+/* C7: 作り方の切り替えの説明は、狭い画面では短い方を出す */
+.switch__hint--short {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .switch__hint--short {
+    display: block;
+  }
+}
+
+/* M10: 審査を待っている件数 */
+.nav__count {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* G17・G18: スマホの検索。虫眼鏡を押したら、その下（タブの下）に開く。
+   入力欄は1行を使い、「探す」も見せる。文字の切り替えは次の行に。
+   区切りの線はタブと虫眼鏡の下に引き、選んだタブの下線を線の上に保つ（検索欄は線の下に出る） */
+@media (max-width: 640px) {
+  .toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0;
+    border-bottom: 0;
+  }
+
+  .toolbar .tabs,
+  .toolbar .finder-toggle {
+    box-shadow: 0 1px 0 var(--line);
+  }
+
+  .toolbar .tabs {
+    padding-right: 8px;
+  }
+
+  /* タブと同じ高さにして、線の高さをそろえる */
+  .toolbar .finder-toggle {
+    align-self: stretch;
+    height: auto;
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+
+  .finder {
+    order: 1;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    margin: 4px 0 0;
+  }
+
+  .finder__search {
+    flex: 1 1 100%;
+  }
+
+  .finder__submit {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+/* C2: 探し直しているあいだ、前の結果（薄くしている）の上に「『…』を探しています…」を重ねる。行を差し込まないので、結果が来ても下が動かない */
+.picker[data-busy-label] {
+  position: relative;
+}
+
+.picker[data-busy-label]::before {
+  content: attr(data-busy-label);
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* M3: 見送りになった投稿は、一覧の下に畳む */
+.mine__rejected {
+  margin-top: 24px;
+}
+
+.mine__rejected summary {
+  padding: 10px 0;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+#mine-title:focus {
+  outline: none;
 }

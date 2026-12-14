@@ -66,9 +66,22 @@ export function DocsToc({ items }: { items: { id: string; label: string }[] }) {
 export function DocsSection({ id, title, children }: { id: string; title: ReactNode; children: ReactNode }) {
   return (
     <section id={id} className="docs-section">
-      <h2>{title}</h2>
+      <h2>
+        {title}
+        <HeadingAnchor id={id} />
+      </h2>
       {children}
     </section>
+  );
+}
+
+// O22: 見出しへのリンク（#random などを共有しやすく）。見た目は控えめな「#」。
+// マウスで URL を取るための飾りなので、読み上げと Tab からは外す（見出しの名前を長くしない。目次が同じ役をする）
+function HeadingAnchor({ id }: { id: string }) {
+  return (
+    <a className="docs-anchor" href={`#${id}`} aria-hidden="true" tabIndex={-1}>
+      #
+    </a>
   );
 }
 
@@ -91,6 +104,7 @@ export function DocsEndpoint({
       <h2 className="docs-endpoint">
         <MethodBadge method={method} />
         <code>{path}</code>
+        <HeadingAnchor id={id} />
       </h2>
       <p className="docs-summary">{summary}</p>
       {children}

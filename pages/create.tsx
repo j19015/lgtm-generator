@@ -56,7 +56,7 @@ export default function Create() {
   async function search(nextQuery: string, nextPage = 1) {
     if (!nextQuery.trim()) return;
     setSearching(true);
-    setPending(nextQuery);
+    if (nextPage === 1) setPending(nextQuery);
     setFailed(null);
     try {
       const res = await fetch(`/api/photos/search?q=${encodeURIComponent(nextQuery)}&page=${nextPage}`);
@@ -158,6 +158,10 @@ export default function Create() {
         </div>
 
         {searching && results.length === 0 && <p className="status">探しています…</p>}
+        {/* C2: 読み込み中だと読み上げでも分かるように、入れ物はいつも置いておく */}
+        <p className="sr-only" role="status">
+          {pending && results.length > 0 ? `「${pending}」を探しています` : ""}
+        </p>
         {failed && !searching && (
           <div className="status status--error" role="alert">
             <p>{failed.message}</p>
@@ -169,7 +173,10 @@ export default function Create() {
         {!searching && !failed && query && results.length === 0 && <p className="status">見つかりませんでした。別の言葉で試してください。</p>}
 
         {results.length > 0 && (
-          <ul className="picker" aria-label="検索結果" aria-busy={searching || undefined} data-busy={searching || undefined}>
+          <ul className="picker" aria-label="検索結果" aria-busy={searching || undefined}
+            data-busy={searching || undefined}
+            data-busy-label={pending ? `「${pending}」を探しています…` : undefined}
+          >
             {results.map((r) => (
               <li key={r.id}>
                 <button
