@@ -80,7 +80,12 @@
     enabled = changes.settings.newValue?.githubButton !== false;
     themeSetting = changes.settings.newValue?.theme ?? "system";
     if (!enabled) hide();
+    else wrap.dataset.theme = scheme();
   });
+  // GitHub の Appearance を切り替えたときも、出ているボタンの色を合わせる
+  new MutationObserver(() => {
+    wrap.dataset.theme = scheme();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-color-mode"] });
 
   // 明るい・暗いのどちらで描くか。設定が「自動」なら、OS ではなく GitHub の画面の色（Appearance）に合わせる
   function scheme() {
@@ -159,7 +164,7 @@
     saved = { start: target.selectionStart, end: target.selectionEnd };
     const s = scheme();
     wrap.dataset.theme = s;
-    // 開いているあいだに色の設定が変わっていたら、ピッカーを作り直す
+    // 前に開いたときから色が変わっていたら、ピッカーを作り直す
     if (iframe && iframeScheme !== s) {
       iframe.remove();
       iframe = null;

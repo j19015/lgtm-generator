@@ -49,7 +49,10 @@
   color: var(--ink);
 }
 
-.theme-switch__item input:checked + span {
+/* 選ばれている印は <html data-theme>（サーバーが入れる）から描く。ラジオの checked はハイドレーションの後にそろう */
+:root:not([data-theme]) .theme-switch__item[data-value="system"] span,
+:root[data-theme="light"] .theme-switch__item[data-value="light"] span,
+:root[data-theme="dark"] .theme-switch__item[data-value="dark"] span {
   border-color: var(--line-strong);
   color: var(--ink);
 }

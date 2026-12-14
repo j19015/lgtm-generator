@@ -10,7 +10,10 @@ export default defineMiddleware(async (c, next) => {
   const theme = themeFromCookie(c.req.header("Cookie"));
   if (theme !== "system") {
     const prev = c.get("headDefaults") ?? {};
-    c.set("headDefaults", { ...prev, htmlAttrs: { lang: "ja", ...(prev.htmlAttrs ?? {}), "data-theme": theme } });
+    const meta = [...(prev.meta ?? [])];
+    // スマホのブラウザのバーの色。設定（void.config.ts）は紙の色なので、ダークを選んだときだけ上書きする
+    if (theme === "dark") meta.push({ name: "theme-color", content: "#121211" });
+    c.set("headDefaults", { ...prev, meta, htmlAttrs: { ...(prev.htmlAttrs ?? {}), "data-theme": theme } });
   }
   await next();
 });

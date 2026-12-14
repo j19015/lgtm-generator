@@ -26,6 +26,7 @@ h2 { margin: 0 0 8px; font-size: 13px; }
 .danger { color: #b3261e; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .danger { color: #f2827a; } }
 :root[data-theme="dark"] .danger { color: #f2827a; }
-.themes { display: flex; gap: 16px; }
-.themes label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.themes { margin: 0 0 8px; padding: 0; border: 0; }
+.themes legend { float: left; width: 100%; margin: 0 0 8px; padding: 0; font-size: 13px; font-weight: 700; }
+.themes label { display: inline-flex; gap: 6px; align-items: center; margin-right: 16px; cursor: pointer; }
 .themes input { margin: 0; accent-color: var(--accent); }

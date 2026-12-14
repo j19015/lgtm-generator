@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <title>LGTM の設定</title>
+    <script src="../lib/theme-boot.js"></script>
     <link rel="stylesheet" href="options.css" />
   </head>
   <body>
@@ -18,12 +19,12 @@
     </section>
 
     <section>
-      <h2>画面の色</h2>
-      <div class="themes" role="radiogroup" aria-label="画面の色">
+      <fieldset class="themes">
+        <legend>画面の色</legend>
         <label><input type="radio" name="theme" value="system" /> 自動</label>
         <label><input type="radio" name="theme" value="light" /> ライト</label>
         <label><input type="radio" name="theme" value="dark" /> ダーク</label>
-      </div>
+      </fieldset>
       <p class="note">自動は、GitHub の中では GitHub の画面の色に、それ以外では OS の設定に合わせます。</p>
     </section>
 
