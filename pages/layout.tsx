@@ -1,4 +1,4 @@
-import { Link, useShared } from "@void/react";
+import { Link, useLinkStatus, useShared } from "@void/react";
 import { signInWithGitHub } from "../components/auth";
 import type { ReactNode } from "react";
 import { Toaster } from "../components/Toast";
@@ -6,6 +6,9 @@ import "./style.css";
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { viewer } = useShared();
+  // 「つくる」は写真から作る画面と投稿の画面の両方を受け持つ
+  const onCreate = useLinkStatus("/create").current;
+  const onUpload = useLinkStatus("/upload").current;
   return (
     <div className="shell">
       <header className="masthead">
@@ -15,8 +18,9 @@ export default function Layout({ children }: { children: ReactNode }) {
         </Link>
         <nav className="nav" aria-label="メイン">
           <Link href="/">ギャラリー</Link>
-          <Link href="/create">つくる</Link>
-          <Link href="/upload">投稿</Link>
+          <Link href="/create" aria-current={onCreate || onUpload ? "page" : undefined}>
+            つくる
+          </Link>
           <Link href="/extension">拡張</Link>
           <Link href="/about">使い方</Link>
           {viewer?.isAdmin && <Link href="/admin">審査</Link>}
