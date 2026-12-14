@@ -20,6 +20,8 @@ main 以外のブランチやフォークからは、トークンをもらえま
 
 https://console.cloud.google.com/ の右上から Cloud Shell を開き、次を貼ります。`PROJECT_ID` は世界で重ならない名前にします。課金の設定は要りません。
 
+いまは `lgtm-generation` プロジェクト（番号 740808352552）を使っています。プロジェクトの数が上限で新しく作れなかったため、削除待ちだったものを戻しました（2026-12-14）。
+
 ```sh
 PROJECT_ID=lgtmkit-cws
 REPO=j19015/lgtm-generator
@@ -68,6 +70,8 @@ echo "CWS_SERVICE_ACCOUNT=$SA"
 `CWS_ITEM_ID` が空のあいだ、ストアへの提出は飛ばされます（GitHub Releases には出ます）。
 
 ## うまくいかないとき
+
+- Cloud Shell に長いコマンドを打ち込むと、タブが固まることがあります。そのときは Cloud Console の「IAM と管理」→「サービス アカウント」→ lgtm-cws →「アクセス権を持つプリンシパル」で、`principalSet://…/attribute.repository/j19015/lgtm-generator` に「Workload Identity ユーザー」を付与します。
 
 - `Permission denied` / 403: ダッシュボードにサービス アカウントが登録されているか、`CWS_PUBLISHER_ID` が合っているかを見ます。
 - `unauthorized_client` など auth の失敗: main 以外から動かしていないか、`CWS_WIF_PROVIDER` が合っているかを見ます。

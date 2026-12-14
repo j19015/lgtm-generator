@@ -43,6 +43,9 @@ GitHub に置くのは ID 4 つだけで、どれも秘密の値ではないの�
 - Claude in Chrome で GitHub の ▾（選択画面の iframe）を開くと、そのタブで何もできなくなった。iframe が別の拡張の `chrome-extension://` ページなので、操作が止められる。再読み込みで戻った。
 - デスクトップの写真には人が写ったものも混ざっていた。アイコンには使わない。
 
+- Google Cloud の新しいプロジェクトは `exceeded your allotted project quota` で作れなかった。削除待ちのプロジェクトも枠を使う。Koki さんが選び、削除待ちだった `lgtm-generation` を戻して使った。
+- Koki さんの Chrome で Cloud Shell に長いコマンドを打ち込むと、タブが 2 回固まった。サービス アカウントへの権限の付与だけは、Cloud Console の画面から行った。GitHub の Variables 4 つも画面から登録した。
+
 ## ブログに使えそうな話
 
 - 「AI に頼んだアイコンが適当」から、案を並べて選んでもらい、2 回直して決まるまで。比較画像（4 案、肉球の調整）を並べると伝わる。
