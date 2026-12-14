@@ -65,11 +65,32 @@ jobs:
           BASE: https://lgtmkit.com
         run: |
           set -euo pipefail
-          id=$(curl -sf "$BASE/api/photos/search?q=otter" | jq -er '.results[0].id')
+          # Commons の全文検索は混むと「Search is currently too busy」を返し、検索の API は 502 になる（Commons 側の混雑）。
+          # 502 のときだけ少し待って 4 回まで試し、それでも駄目なら、既に作ってある写真（Sea-otter-morro-bay 13、
+          # pageid 3101074。この画像は隠さない）で続ける。作成の API は同じ写真・同じ文字なら既存のものを返すので、Images も使わない。
+          # 502 以外（500・404 など）は、このデプロイで壊れた疑いがあるので、そのまま失敗にする
+          id=""
+          for i in 1 2 3 4; do
+            code=$(curl -s --max-time 30 -o /tmp/search.json -w '%{http_code}' "$BASE/api/photos/search?q=otter" || true)
+            if [ "$code" = "200" ]; then
+              id=$(jq -er '.results[0].id' /tmp/search.json)
+              break
+            fi
+            if [ "$code" != "502" ]; then
+              echo "::error::photo search returned $code"
+              exit 1
+            fi
+            echo "::warning::Commons search is busy (try $i/4)"
+            if [ "$i" -lt 4 ]; then sleep 15; fi
+          done
+          if [ -z "$id" ]; then
+            echo "::warning::Commons search stayed busy; using a known photo instead"
+            id=3101074
+          fi
           echo "photo: $id"
-          res=$(curl -sf -X POST "$BASE/api/images" -H 'Content-Type: application/json' -d "{\"photoId\":\"$id\",\"caption\":\"LGTM\"}")
+          res=$(curl -sf --max-time 60 -X POST "$BASE/api/images" -H 'Content-Type: application/json' -d "{\"photoId\":\"$id\",\"caption\":\"LGTM\"}")
           echo "$res" | jq '{id: .image.id, markdown: .image.markdown, credit: .image.credit, existed}'
           url=$(echo "$res" | jq -er '.image.imageUrl')
-          curl -sf -o /tmp/lgtm.webp -w "image: %{http_code} %{content_type} %{size_download} bytes\n" "$url"
+          curl -sf --max-time 30 -o /tmp/lgtm.webp -w "image: %{http_code} %{content_type} %{size_download} bytes\n" "$url"
           # 仕上がりを後から目で見られるよう、画像をログに残す（1枚 50KB 前後）
           echo "LGTM_IMAGE_BASE64:$(base64 -w0 /tmp/lgtm.webp)"
