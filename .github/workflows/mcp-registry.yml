@@ -1,0 +1,52 @@
+name: MCP Registry
+
+# MCP サーバー（https://lgtmkit.com/mcp）を公式の MCP Registry に io.github.j19015/lgtmkit として載せる。
+# 載せる中身は server.json。変えたら version を上げて main に入れると、ここが出し直す（同じ version は出し直せない）。
+# 認証は GitHub の OIDC（このリポジトリの持ち主の名前空間 io.github.j19015/* に出せる）。secrets は要らない
+on:
+  push:
+    branches: [main]
+    paths: ["server.json", ".github/workflows/mcp-registry.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      # 版を固定し、配布元が出しているチェックサムで確かめてから使う
+      PUBLISHER_VERSION: v1.8.31
+      PUBLISHER_SHA256: ad97f2a32da996c6844e8c3d2b93973a6b1970cb5353cf902c94f7283877c88f
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install mcp-publisher
+        run: |
+          set -euo pipefail
+          curl -fsSL -o mcp-publisher.tar.gz "https://github.com/modelcontextprotocol/registry/releases/download/${PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz"
+          echo "${PUBLISHER_SHA256}  mcp-publisher.tar.gz" | sha256sum -c -
+          tar xzf mcp-publisher.tar.gz mcp-publisher
+
+      - name: Check the server answers
+        run: |
+          set -euo pipefail
+          # 載せる前に、本番の /mcp が MCP の initialize に答えるのを確かめる
+          curl -fsS --max-time 20 https://lgtmkit.com/mcp \
+            -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"registry-check","version":"1.0.0"}}}' \
+            | grep -q '"serverInfo"'
+
+      - name: Publish
+        run: |
+          set -euo pipefail
+          ./mcp-publisher validate
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

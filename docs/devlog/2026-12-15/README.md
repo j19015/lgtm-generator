@@ -9,3 +9,4 @@
 - [README のバナーとソーシャルプレビューを作り直す](repo-banner.md): 右の空きにレビュー画面の見本を置き、Gemini 案の賑やかさを方針の範囲で取り入れた
 - [favicon とバナーのロゴを肉球にそろえる](brand-mark.md): 拡張のアイコンと同じマークにした
 - [コミットログを Conventional Commits にそろえる](commit-convention.md): PR のタイトルを `feat:` などで始め、CI で確かめる
+- [MCP サーバーを公式の MCP Registry に載せる](mcp-registry.md): server.json を main に入れると Actions が出す
