@@ -105,16 +105,29 @@ function toPhoto(p: Page): Photo | null {
   };
 }
 
-async function query(params: Record<string, string>): Promise<Page[]> {
+async function query(params: Record<string, string>, opts: { cache?: boolean } = {}): Promise<Page[]> {
+  const cache = opts.cache ?? true;
   const qs = new URLSearchParams({ action: "query", format: "json", formatversion: "2", origin: "*", ...params });
+  let data = await request(qs, cache);
+  // Commons は「検索が混んでいる」などのエラーも HTTP 200 で返し、それが 1 時間キャッシュされる。
+  // エラーのときは、キャッシュを通さずに 1 回だけ取り直す
+  if (data.error && cache) {
+    qs.set("requestid", String(Date.now()));
+    data = await request(qs, false);
+  }
+  if (data.error) throw new Error(`Commons API error: ${data.error.code ?? ""} ${data.error.info ?? ""}`.trim());
+  return data.query?.pages ?? [];
+}
+
+type ApiResponse = { query?: { pages?: Page[] }; error?: { code?: string; info?: string } };
+
+async function request(qs: URLSearchParams, cache: boolean): Promise<ApiResponse> {
   const res = await fetch(`${API}?${qs}`, {
     headers: { "User-Agent": UA, "Api-User-Agent": UA },
-    cf: { cacheTtl: 3600, cacheEverything: true },
+    ...(cache ? { cf: { cacheTtl: 3600, cacheEverything: true } } : {}),
   } as RequestInit);
   if (!res.ok) throw new Error(`Commons API failed: ${res.status} ${(await res.text()).slice(0, 200)}`);
-  const data = (await res.json()) as { query?: { pages?: Page[] }; error?: { info?: string } };
-  if (data.error) throw new Error(`Commons API error: ${data.error.info}`);
-  return data.query?.pages ?? [];
+  return (await res.json()) as ApiResponse;
 }
 
 const IMAGEINFO = {
@@ -149,6 +162,31 @@ export async function searchPhotos(
     .filter((p): p is Photo => !!p && (p.width ?? 0) >= 640 && (p.height ?? 0) >= 400)
     .map(({ creatorUrl: _c, licenseUrl: _l, downloadUrl: _d, ...rest }) => rest);
   return { results, hasMore: pages.length >= PAGE_SIZE && page < 10 };
+}
+
+/**
+ * Commons のカテゴリから写真を取る（自動で集めるとき用）。
+ * 全文検索（searchPhotos）は Commons が混んでいると「Search is currently too busy」で失敗しやすく、
+ * cron の検索は 8 割ほど失敗していた。カテゴリの一覧はデータベースを引くだけなので安定している。
+ *
+ * カテゴリの並び（ふつうはファイル名の順）で、from から始まる limit 件を見る。from を毎回変えると、
+ * 同じカテゴリでも別の写真が出る。from は毎回ちがうのでキャッシュは使わない。
+ * ライセンスと大きさの判定は searchPhotos と同じ。
+ */
+export async function categoryPhotos(category: string, from: string, limit = PAGE_SIZE): Promise<PhotoResult[]> {
+  const pages = await query({
+    generator: "categorymembers",
+    gcmtitle: category,
+    gcmtype: "file",
+    gcmlimit: String(limit),
+    gcmstartsortkeyprefix: from,
+    iiurlwidth: "480",
+    ...IMAGEINFO,
+  }, { cache: false });
+  return pages
+    .map(toPhoto)
+    .filter((p): p is Photo => !!p && (p.width ?? 0) >= 640 && (p.height ?? 0) >= 400)
+    .map(({ creatorUrl: _c, licenseUrl: _l, downloadUrl: _d, ...rest }) => rest);
 }
 
 export async function getPhoto(id: string): Promise<Photo | null> {
