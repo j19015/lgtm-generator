@@ -51,21 +51,6 @@ Chrome 拡張からも使う JSON API です。公開している読み取りの
 
 各画像には `markdown`（`[![LGTM](画像)](詳細ページ)`）が付いています。
 
-## MCP サーバー
-
-`POST /mcp` は、AI エージェントが PR を承認するときに LGTM 画像を取るための MCP サーバーです（Streamable HTTP、状態なし、読み取り専用、ログイン不要）。本体は `src/mcp.ts`、使う人向けの説明はサイトの [/docs/mcp](https://lgtmkit.com/docs/mcp) です。
-
-```sh
-claude mcp add --transport http --scope user lgtm https://lgtmkit.com/mcp
-```
-
-| ツール | 内容 |
-| --- | --- |
-| `get_lgtm_image` | おまかせで1枚（`query`・`caption` で絞り込み可。言葉の扱いは `/api/images` の `q` と同じ） |
-| `search_lgtm_images` | 言葉で探して最大10枚 |
-
-プロトコルは 2026-07-28（`initialize` なし、毎回 `_meta` で版を送る）と、2025-03-26〜2025-11-25（`initialize` あり）の両方に答えます。セッションも SSE も使わないので、Durable Objects などは要りません。公開中の画像の一覧は Worker のメモリに5分持ち（`src/mcp-tools.ts`）、呼ぶたびに D1 を読まないようにしています。
-
 ## Chrome 拡張
 
 `extension/` にあります。GitHub のコメント欄のボタン、右クリック、`Alt+Shift+L` から LGTM の Markdown を貼れます。使う人向けの説明はサイトの [/extension](https://lgtmkit.com/extension)、開発と公開の手順は [extension/README.md](extension/README.md) です。
