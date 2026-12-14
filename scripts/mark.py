@@ -1,6 +1,6 @@
 """lgtmkit のマーク（緑の丸に肉球）を Pillow で描く。public/favicon.svg と同じ形。
 
-拡張のアイコン（extension/icons、肉球の承認スタンプ）と、サイトの favicon、README のバナーのロゴをそろえる。
+拡張のアイコン（extension/icons、肉球の承認スタンプ）と色と構成をそろえ、サイトの favicon、README のバナーのロゴをそろえる。
 形を変えるときは public/favicon.svg の数字も同じに直す（32x32 の座標で書いてある）。
 
 使い方: python3 scripts/mark.py
