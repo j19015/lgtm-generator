@@ -4,8 +4,7 @@ name: Deploy to Cloudflare Workers
 # void deploy が D1 のマイグレーションも本番に当てる。
 on:
   push:
-    # feat/cloudflare-mvp は初回デプロイの確認用（PR #3 のマージ前に外す）
-    branches: [main, feat/cloudflare-mvp]
+    branches: [main]
   workflow_dispatch:
 
 # デプロイ先は Cloudflare（API トークンは secrets）で、GitHub には何も書き込まない
