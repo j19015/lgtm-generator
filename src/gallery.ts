@@ -2,47 +2,8 @@
 import { images } from "@schema";
 import { and, eq, inArray, or, sql, type SQL } from "void/db";
 import { CAPTION_GROUPS } from "./captions";
-import { type Filter, MAX_TERMS } from "./filter";
+import { type Filter, JA_WORDS, MAX_TERMS, SEPARATORS } from "./filter";
 
-// Commons の作品名は英語が多い。よく探されそうな日本語は英語にも広げる（どちらかに当たれば出す）
-const JA_WORDS: Record<string, string[]> = {
-  猫: ["cat", "tabby"],
-  ねこ: ["cat", "tabby"],
-  ネコ: ["cat", "tabby"],
-  子猫: ["kitten"],
-  犬: ["dog", "puppy"],
-  いぬ: ["dog", "puppy"],
-  イヌ: ["dog", "puppy"],
-  鳥: ["bird"],
-  とり: ["bird"],
-  花: ["flower"],
-  はな: ["flower"],
-  山: ["mountain"],
-  海: ["sea", "ocean", "beach"],
-  空: ["sky"],
-  雪: ["snow"],
-  夕日: ["sunset"],
-  朝日: ["sunrise"],
-  カワウソ: ["otter"],
-  ペンギン: ["penguin"],
-  フクロウ: ["owl"],
-  うさぎ: ["rabbit"],
-  ウサギ: ["rabbit"],
-  きつね: ["fox"],
-  キツネ: ["fox"],
-  パンダ: ["panda"],
-  ライオン: ["lion"],
-  クマ: ["bear"],
-  くま: ["bear"],
-  リス: ["squirrel"],
-  魚: ["fish"],
-  馬: ["horse"],
-  牛: ["cow", "cattle"],
-  ロケット: ["rocket"],
-  花火: ["fireworks"],
-  桜: ["cherry blossom", "sakura"],
-  紅葉: ["autumn leaves", "maple"],
-};
 
 function escapeLike(s: string): string {
   return s.replace(/[\\%_]/g, (m) => `\\${m}`);
@@ -53,7 +14,7 @@ function escapeLike(s: string): string {
 // 記号は SQL に直に書く。D1 は1つの文に渡せる値が100個までなので、値は言葉の分だけにする
 const HAYSTACK = (() => {
   let s: SQL = sql`lower(coalesce(${images.sourceTitle}, '') || ' ' || coalesce(${images.sourceCreator}, '') || ' ' || coalesce(${images.uploaderName}, '') || ' ' || ${images.caption})`;
-  for (const ch of ["_", "-", "(", ")", ",", ".", "'", "/"]) {
+  for (const ch of SEPARATORS) {
     s = sql`replace(${s}, ${sql.raw(`'${ch === "'" ? "''" : ch}'`)}, ' ')`;
   }
   return sql`(' ' || ${s})`;
@@ -66,8 +27,9 @@ function termMatches(term: string): SQL {
   const alts = [term, ...(JA_WORDS[term] ?? [])];
   return or(
     ...alts.map((alt) => {
+      // SQLite の lower() は ASCII しか小文字にしないので、ほかの文字は打たれたまま比べる
       const ascii = /^[\x20-\x7e]+$/.test(alt);
-      const pattern = ascii ? `% ${escapeLike(alt.toLowerCase())}%` : `%${escapeLike(alt.toLowerCase())}%`;
+      const pattern = ascii ? `% ${escapeLike(alt.toLowerCase())}%` : `%${escapeLike(alt)}%`;
       return sql`${HAYSTACK} LIKE ${pattern} ESCAPE '\\'`;
     }),
   )!;

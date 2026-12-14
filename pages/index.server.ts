@@ -39,6 +39,8 @@ export const loader = defineHandler(async (c) => {
 
 export const head = defineHead((c) => {
   const base = siteUrl(new URL(c.req.url).origin);
+  // 絞り込んだ一覧は題も説明も同じなので、検索結果に出さない
+  const filtered = isFiltered(parseFilter(c.req.query("q"), c.req.query("caption")));
   return {
     // ホームはサイト名を含めた題にするので、末尾の「— lgtm」を付けない
     title: SITE_TITLE,
@@ -47,6 +49,7 @@ export const head = defineHead((c) => {
       { name: "description", content: SITE_DESCRIPTION },
       { property: "og:title", content: SITE_TITLE },
       { property: "og:description", content: SITE_DESCRIPTION },
+      ...(filtered ? [{ name: "robots", content: "noindex, follow" }] : []),
     ],
     script: [
       jsonLd({

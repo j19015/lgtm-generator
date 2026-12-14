@@ -383,6 +383,8 @@ button {
 }
 
 .seg {
+  display: inline-flex;
+  align-items: center;
   padding: 0 10px;
   border: 0;
   border-radius: 4px;
@@ -391,6 +393,7 @@ button {
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
   transition: color 0.15s, background-color 0.15s;
 }
@@ -406,7 +409,7 @@ button {
   color: var(--ink);
 }
 
-.seg[aria-pressed="true"] {
+.seg[aria-current="true"] {
   background: var(--ink);
   color: var(--paper);
 }
@@ -432,6 +435,26 @@ button {
   letter-spacing: 0.04em;
 }
 
+/* スマホだけで使う、検索の行を開くボタン */
+.finder-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.finder-toggle[aria-expanded="true"] {
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+
 /* スマホだけで使う、文字の選択肢 */
 .finder__pick {
   position: relative;
@@ -441,7 +464,7 @@ button {
 }
 
 .finder__pick select {
-  width: 116px;
+  width: 132px;
   height: 44px;
   padding: 0 30px 0 12px;
   border: 1px solid var(--line-strong);
@@ -477,9 +500,19 @@ button {
 }
 
 @media (max-width: 640px) {
+  .finder-toggle {
+    display: inline-flex;
+  }
+
   .finder {
+    display: none;
     flex-wrap: nowrap;
     gap: 8px;
+    margin-top: 4px;
+  }
+
+  .finder--open {
+    display: flex;
   }
 
   .finder__search {
@@ -571,6 +604,39 @@ button {
   inset: auto 0 -1px;
   height: 2px;
   background: var(--ink);
+}
+
+/* スマホでは並び順のタブと虫眼鏡を1行に並べる（.toolbar の後に書いて上書きする） */
+@media (max-width: 640px) {
+  .toolbar {
+    column-gap: 8px;
+  }
+
+  /* 入りきらないときはタブの方を横にずらし、虫眼鏡は同じ行に残す */
+  .toolbar .tabs {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+/* 320px 幅でも、並び順のタブと虫眼鏡を1行に収める */
+@media (max-width: 360px) {
+  .toolbar {
+    column-gap: 4px;
+  }
+
+  .toolbar .tabs {
+    gap: 10px;
+  }
+
+  .tab,
+  .tab--shuffle {
+    font-size: 13px;
+  }
+
+  .finder-toggle {
+    width: 36px;
+  }
 }
 
 .grid {

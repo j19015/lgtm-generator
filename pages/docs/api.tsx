@@ -82,7 +82,6 @@ export default function ApiDocs() {
         <a href="#list">GET /api/images</a>
         <a href="#random">GET /api/images/random</a>
         <a href="#one">GET /api/images/:id</a>
-        <a href="#copy">POST /api/images/:id/copy</a>
         <a href="#file">GET /i/:id.webp</a>
         <a href="#rules">使うときのお願い</a>
       </nav>
@@ -136,7 +135,9 @@ export default function ApiDocs() {
             </Field>
             <Field name="page">1 から（既定 1、最大 500）</Field>
             <Field name="q">
-              言葉で絞り込みます。写真の名前・作者・投稿者・文字のどれかに含まれるもの。空白で区切ると、すべてを含むものだけ。
+              言葉で絞り込みます。写真の名前・作者・投稿者・文字のどれかに当たるものを返します。英数字は語の頭から比べ（
+              <code>otter</code> は Sea-otter に当たり、<code>cat</code> は Bobcat に当たりません）、日本語は部分一致です。
+              記号（<code>_ - ( ) , . ' /</code>）は空白として扱い、空白で区切ると、すべてに当たるものだけを返します。
               「ねこ」「犬」など、よく使う日本語は英語にも広げて探します（60 文字まで）
             </Field>
             <Field name="caption">
@@ -171,12 +172,6 @@ export default function ApiDocs() {
         </p>
       </Endpoint>
 
-      <Endpoint id="copy" method="POST" path="/api/images/:id/copy" summary="コピーされたことを知らせます。">
-        <p>
-          本文はいりません。数えた回数は「よく使われている」の並び順に使います。拡張や道具から貼ったときに呼んでもらえると、人気の画像が上に来ます。
-        </p>
-      </Endpoint>
-
       <Endpoint id="file" method="GET" path="/i/:id.webp" summary="画像そのもの（WebP）。">
         <p>
           1日キャッシュできます。GitHub はこの URL を自前の画像プロキシ（camo）経由で表示します。通報などで非公開になった画像は 404 になります。
@@ -191,7 +186,7 @@ export default function ApiDocs() {
           </li>
           <li>一覧はなるべくキャッシュし、短い間に何度も取り直さないでください。</li>
           <li>
-            画像を作る <code>POST /api/images</code> や通報、投稿の API もありますが、このサイトの画面から使うためのものです。仕様は予告なく変わります。
+            画像を作る <code>POST /api/images</code>、コピーを数える <code>POST /api/images/:id/copy</code>、通報、投稿の API もありますが、このサイトの画面と拡張から使うためのものです。ほかのサイトから呼ぶことは想定しておらず、仕様は予告なく変わります。
           </li>
           <li>
             読み取りの API（このページに書いたもの）は、互換性を保つように変えます。フィールドを足すことはあります。
