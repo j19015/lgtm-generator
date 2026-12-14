@@ -37,6 +37,10 @@ GitHub に置くのは ID 4 つだけで、どれも秘密の値ではないの�
 
 肉球の形は「若干バランスがきもい」と言われ、指の並び、大きさ、主球の形を変えた案を並べ直して、「肉球の下に LGTM」に決まりました。32px 以下は文字を読めないので、肉球だけにしています。
 
+![アイコンの案（写真は Koki さんの家の猫）](images/store-publishing-icon-options.png)
+
+![肉球の形の調整](images/store-publishing-paw-tweaks.png)
+
 ## つまずき
 
 - ドメインを変えたあと、Releases の ZIP が古いままだった。拡張の接続先は ZIP に焼き込まれるので、接続先を変えたら version も上げる必要がある（CLAUDE.md に書いた）。
