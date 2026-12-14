@@ -53,19 +53,4 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           # workers.dev の確認用 URL を組み立てるのに使う（秘密ではない）
           CLOUDFLARE_WORKERS_SUBDOMAIN: koki-weben-main
-        run: |
-          npx void deploy --platform cloudflare
-          # 初回の確認用: リソースの記録をログに出す（秘密の値は含まない）
-          cat void.lock.json || true
-
-      # void deploy が void.lock.json（リソース ID とマイグレーションの記録）を書き換えたら、
-      # 差分を成果物に残す。リポジトリにコミットして次のデプロイに引き継ぐ
-      - name: Keep void.lock.json if it changed
-        id: lock
-        run: |
-          if [ -n "$(git status --porcelain -- void.lock.json)" ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
-      - if: steps.lock.outputs.changed == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: void-lock
-          path: void.lock.json
+        run: npx void deploy --platform cloudflare
