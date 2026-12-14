@@ -85,7 +85,7 @@ export const POST = defineHandler(async (c) => {
   } catch (err) {
     if (err instanceof GenerateError) return c.json({ error: err.message }, err.status as 400);
     console.error("[upload] failed", err instanceof Error ? err.message : err);
-    return c.json({ error: "画像を作れませんでした。別の画像で試してください" }, 500);
+    return c.json({ error: "画像を作れませんでした。少し時間をおいて、もう一度お試しください。続くときは別の画像で試してください" }, 500);
   }
 });
 

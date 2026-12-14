@@ -43,7 +43,7 @@ const CONFIRM: Record<"reject" | "delete", { text: string; yes: string }> = {
   delete: { text: "画像を削除します。戻せません。", yes: "削除する" },
 };
 
-export default function Admin({ pending, flagged, autoBlocked }: Props) {
+export default function Admin({ pending, flagged, autoBlocked, pendingTotal, flaggedTotal }: Props) {
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const router = useRouter();
@@ -105,6 +105,7 @@ export default function Admin({ pending, flagged, autoBlocked }: Props) {
       <section aria-labelledby="pending-title">
         <h2 id="pending-title" className="section-title" tabIndex={-1}>
           確認待ち <span className="count">{waiting.length}</span>
+          {pendingTotal > pending.length && <span className="count">（全 {pendingTotal} 件のうち {pending.length} 件を表示）</span>}
         </h2>
         {waiting.length === 0 ? (
           <p className="status">確認待ちの投稿はありません。</p>
@@ -122,6 +123,8 @@ export default function Admin({ pending, flagged, autoBlocked }: Props) {
                   </p>
                   <p className="row__meta">
                     {img.uploaderName ?? "不明"} · {jstDateTime(img.createdAt)}
+                    {/* 確認前でも自動チェックが通ったものは、URL を知る人には見えている（PR に貼られているかもしれない。第2期 U16） */}
+                    {img.shareable && " · リンクで共有中"}
                   </p>
                   <AiNote ai={img.ai} />
                   <p className="row__note">本人の写真か、人の顔・キャラクター・ロゴ・個人情報が写っていないかを見てください。</p>
@@ -132,7 +135,10 @@ export default function Admin({ pending, flagged, autoBlocked }: Props) {
                   </button>
                   {confirming?.id === img.id && confirming.action === "reject" ? (
                     <span className="row__confirm" role="group" aria-label="確かめる" aria-describedby={`confirm-${img.id}`}>
-                      <span id={`confirm-${img.id}`} className="row__confirm-text">{CONFIRM.reject.text}</span>
+                      <span id={`confirm-${img.id}`} className="row__confirm-text">
+                        {CONFIRM.reject.text}
+                        {img.shareable && "リンクで共有中なので、貼られた PR でも表示されなくなります。"}
+                      </span>
                       <button type="button" className="linkish linkish--danger" disabled={busy === img.id} onClick={() => act(img.id, "reject")}>
                         {CONFIRM.reject.yes}
                       </button>
@@ -164,6 +170,7 @@ export default function Admin({ pending, flagged, autoBlocked }: Props) {
       <section aria-labelledby="flagged-title">
         <h2 id="flagged-title" className="section-title" tabIndex={-1}>
           報告があったもの <span className="count">{reported.length}</span>
+          {flaggedTotal > flagged.length && <span className="count">（全 {flaggedTotal} 件のうち {flagged.length} 件を表示）</span>}
         </h2>
         {reported.length === 0 ? (
           <p className="status">報告はありません。</p>

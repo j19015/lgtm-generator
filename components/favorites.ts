@@ -159,7 +159,7 @@ export function useIsFavorite(id: string, initial = false): boolean {
 
 // トップの「お気に入り」の列。最初はサーバーが Cookie から描いた列（initial）を使う。
 // - 外したものはすぐ消す（押した場所の列なので）
-// - 入れたものは、列が出ているときだけ末尾に足す。列が無いときに出すと、下の画像が押し下げられて動くので、
+// - 入れたものは、列が出ているときだけ先頭に足す。列が無いときに出すと、下の画像が押し下げられて動くので、
 //   トップを開き直したとき（ほかのページから来たときも含む。ページが替わる時点なので、画面は動いて見えない）に出す
 // - この読み込みのあいだは並びを入れ替えない（最近コピーした画像と同じ。戻ったときに段組みが動かないように）
 let pinned: FavoriteImage[] | null = null;
@@ -209,6 +209,7 @@ export function useFavoriteRow(initial: FavoriteImage[], gone: readonly string[]
     return shown;
   }
   const seen = new Set(shown.map((x) => x.id));
-  const added = current.filter((x): x is FavoriteImage => !seen.has(x.id) && addedNow.has(x.id) && isFull(x)).reverse();
-  return [...shown, ...added];
+  // 足したものは先頭に置く。開き直したときの並び（入れた新しい順）と同じにするため（第2期 N16）。横の列なので下の画像は動かない
+  const added = current.filter((x): x is FavoriteImage => !seen.has(x.id) && addedNow.has(x.id) && isFull(x));
+  return [...added, ...shown];
 }

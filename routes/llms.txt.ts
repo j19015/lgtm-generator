@@ -24,12 +24,17 @@ export const GET = defineHandler((c) => {
 - [GET /api/images/random](${base}/docs/api#random): おまかせの1枚。\`{ "image": 画像 }\`。${base}/api/images/random
 - [GET /api/images](${base}/docs/api#list): 一覧（24件ずつ）。\`sort\`（new / popular / random）、\`seed\`、\`page\`、\`q\`（言葉）、\`caption\`（${captions}）
 - [GET /api/images/:id](${base}/docs/api#one): 1枚。\`{ "image": 画像 }\`
+- 一覧の応答: \`{ "images": [画像, ...], "nextPage": 2 または null, "seed": 数 または null }\`。続きは \`page=nextPage\` で読む
+- 画像の形: \`id\`、\`caption\`（焼き込んだ文字）、\`markdown\`（貼る文字列）、\`imageUrl\`（800×500 の WebP、\`${base}/i/:id.webp\`）、\`thumbUrl\`、\`pageUrl\`、\`width\`、\`height\`、\`credit\`（写真なら \`{ title, creator, creatorUrl, sourceUrl, license, licenseUrl }\`、投稿なら null）、\`uploader\`（投稿なら \`{ name }\`）、\`copyCount\`、\`createdAt\`
+- エラー: \`{ "error": "理由" }\` と 4xx。どのサイトからでも読める（\`Access-Control-Allow-Origin: *\`）
+- 回数の制限: API の読み取りと MCP を合わせて、1つの IP あたり1分に120回。超えると 429 と \`Retry-After\`（秒）
 
 ## MCP
 
 - [MCP サーバー](${base}/docs/mcp#install): ${base}/mcp（Streamable HTTP、認証なし、読み取りのみ）。Claude Code なら \`claude mcp add --transport http --scope user lgtm ${base}/mcp\`
 - [get_lgtm_image](${base}/docs/mcp#tools): おまかせの1枚の Markdown。\`query\`（言葉）、\`caption\`（${captions}）で絞り込める
-- [search_lgtm_images](${base}/docs/mcp#tools): 言葉に合う画像を最大10枚
+- [search_lgtm_images](${base}/docs/mcp#tools): 言葉に合う画像を最大10枚。\`query\`（必須）、\`caption\`、\`limit\`（1〜10、既定 5）
+- [approve_with_lgtm](${base}/docs/mcp#prompt): レビューして問題が無ければ LGTM 画像つきで承認するプロンプト。引数 \`pr\`（省略可）
 
 ## Optional
 

@@ -58,7 +58,7 @@ export const POST = defineHandler(async (c) => {
     .from(images)
     .where(and(eq(images.createdBy, who), gt(images.createdAt, since)));
   if (n >= CREATES_PER_HOUR) {
-    return c.json({ error: "作りすぎです。少し時間をおいてからもう一度どうぞ" }, 429);
+    return c.json({ error: `1時間に作れるのは ${CREATES_PER_HOUR} 枚までです。少し時間をおいてから、もう一度お試しください` }, 429);
   }
 
   try {

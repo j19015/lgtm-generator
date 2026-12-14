@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 // thumb: コピーした画像の小さな見本（どれが入ったか分かるように）。action: 「元に戻す」などの 1 つの操作
 // action.undo: 消したものを戻す操作。キーボードで消したときだけ、このボタンへフォーカスを移す
 // （「別の1枚」のような操作に移すと、次の Enter で黙ってクリップボードが替わるので移さない）
-export type ToastExtra = { thumb?: string; action?: { label: string; run: () => void; undo?: boolean } };
+// spoken: 読み上げだけ、見た目より詳しい文にする（おまかせで何が入ったかを伝える。第2期 A11）
+export type ToastExtra = { thumb?: string; spoken?: string; action?: { label: string; run: () => void; undo?: boolean } };
 // keyboard: キーボードで押したときの知らせ。操作があれば、そのボタンへフォーカスを移す（最後尾の知らせまで Tab で 90 回かかるため）
 type Item = { id: number; message: string; tone: "ok" | "error"; top: boolean; keyboard: boolean } & ToastExtra;
 
@@ -41,7 +42,7 @@ export function Toaster() {
 
   useEffect(() => {
     const onToast = (e: Event) => {
-      const { message, tone, thumb, action } = (e as CustomEvent).detail;
+      const { message, tone, thumb, action, spoken: spokenText } = (e as CustomEvent).detail;
       const active = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
       returnTo.current = active;
       const rect = active?.getBoundingClientRect();
@@ -57,7 +58,7 @@ export function Toaster() {
       // 同じ文が続いても読まれるよう、いったん空にしてから入れる（同じフレームにまとめられないよう少し待つ）
       clearTimeout(speakTimer.current);
       setSpoken({ text: "", tone });
-      speakTimer.current = setTimeout(() => setSpoken({ text: message, tone }), 60);
+      speakTimer.current = setTimeout(() => setSpoken({ text: spokenText ?? message, tone }), 60);
     };
     // キーボードで押したとき（detail が 0）は、フォーカスのある項目の位置で判断する
     const onClick = (e: MouseEvent) => {

@@ -86,7 +86,8 @@ function Mine({ images }: { images: Props["images"] }) {
         <div className="row__body">
           <p className="row__title">
             <StatusBadge status={img.status} />
-            {img.status === "published" ? <Link href={`/p/${img.id}`}>{img.caption}</Link> : <span>{img.caption}</span>}
+            {/* 共有中（確認前でも PR に貼れる）の行も、PR を見る人が開く詳細ページへリンクする（第2期 U24） */}
+            {img.status === "published" || img.shareable ? <Link href={`/p/${img.id}`}>{img.caption}</Link> : <span>{img.caption}</span>}
           </p>
           <p className="row__meta">
             {jstDate(img.createdAt)} 投稿
@@ -104,7 +105,13 @@ function Mine({ images }: { images: Props["images"] }) {
         </div>
         <div className="row__actions">
           {img.shareable && (
-            <button type="button" className="btn btn--small" onClick={() => copyMarkdown(img, { remember: img.status === "published" })}>
+            <button
+              type="button"
+              className="btn btn--small"
+              onClick={() => copyMarkdown(img, { remember: img.status === "published" })}
+              // どの行のボタンか読み上げで分かるよう、文字と投稿日を入れる（第2期 U23）
+              aria-label={`${img.caption}（${jstDate(img.createdAt)}）の Markdown をコピー`}
+            >
               コピー
             </button>
           )}
@@ -123,7 +130,13 @@ function Mine({ images }: { images: Props["images"] }) {
                 </button>
               </span>
             ) : (
-              <button type="button" id={`del-${img.id}`} className="linkish" onClick={() => setConfirming(img.id)}>
+              <button
+                type="button"
+                id={`del-${img.id}`}
+                className="linkish"
+                onClick={() => setConfirming(img.id)}
+                aria-label={`${img.caption}（${jstDate(img.createdAt)}）を消す`}
+              >
                 消す
               </button>
             ))}

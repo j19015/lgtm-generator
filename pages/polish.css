@@ -701,3 +701,43 @@ h2.docs-card__title {
 .gate .panel__note {
   text-align: left;
 }
+
+/* ---- 第2期 4 回目の細かい所 ---- */
+/* Android の Chrome がタップした所に出す四角い色をやめる（角の丸いカードやボタンからはみ出して見えるため。S12）。
+   押したときの見た目は、各ボタンの :active で出している */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (pointer: coarse) {
+  /* 「問題を報告」を指で押しやすく（見た目の位置は変えない。S14） */
+  #report-toggle {
+    position: relative;
+  }
+
+  #report-toggle::after {
+    content: "";
+    position: absolute;
+    inset: -12px -8px;
+  }
+
+  /* カードの ☆ と「詳細」の押せる範囲が重ならないよう、間を空ける（S17） */
+  .card__actions {
+    gap: 16px;
+  }
+}
+
+/* /docs の左の小さな見出しが、狭い画面で「API・／MCP」と割れないように（S16） */
+.docs-nav__title {
+  white-space: nowrap;
+}
+
+/* /create で選んだ写真の作品名が長いと、狭い画面で「この写真で作る」が画面の外へ出る。2 行で切る（全部は詳細ページに出る、第2期 S11） */
+@media (max-width: 640px) {
+  .credit--compact dd:first-of-type {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}

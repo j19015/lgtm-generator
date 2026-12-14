@@ -189,6 +189,9 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
           コードは <a href="https://github.com/j19015/lgtmkit/blob/main/src/mcp.ts">GitHub</a> で公開しています。不具合や要望は{" "}
           <a href="https://github.com/j19015/lgtmkit/issues" rel="noopener">GitHub の Issues</a> へどうぞ。
         </DocsNote>
+        <p className="docs-next">
+          次に読む: <Link href="/docs/api">REST API</Link>・<a href="/llms.txt">AI 向けのまとめ（/llms.txt）</a>
+        </p>
       </DocsSection>
     </>
   );

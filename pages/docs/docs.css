@@ -348,17 +348,54 @@
   }
 }
 
+/* 見出しと、その横の「#」（第2期 A21 で h2 の外へ出した） */
+.docs-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  margin: 0 0 8px;
+}
+.docs-section .docs-heading h2 {
+  margin: 0;
+}
+.docs-heading--endpoint {
+  align-items: center;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.docs-heading--endpoint .docs-endpoint {
+  padding-top: 0;
+  border-top: 0;
+}
+
 /* O22: 見出しのリンク。カーソルを載せたとき・フォーカスしたときだけ濃くする */
 .docs-anchor {
-  margin-left: 0.4em;
   color: var(--muted);
   opacity: 0.5;
   font-weight: 400;
   text-decoration: none;
 }
 
-.docs-section h2:hover .docs-anchor {
+.docs-heading:hover .docs-anchor,
+.docs-anchor:focus-visible {
   opacity: 1;
+  color: var(--ink-soft);
+}
+
+/* タッチでは押せる範囲を広げる（第2期 S15）。目次のチップも同じ */
+@media (pointer: coarse) {
+  .docs-anchor {
+    position: relative;
+  }
+  .docs-anchor::after {
+    content: "";
+    position: absolute;
+    inset: -12px -14px;
+  }
+  .docs-toc a {
+    display: inline-block;
+    padding-block: 8px;
+  }
 }
 
 /* O25: 横の一覧で、開発者向けのページと分けて置く拡張 */
@@ -402,4 +439,16 @@
   .docs-section {
     scroll-margin-top: 0;
   }
+}
+
+/* すぐ試すの補足と、ページ末尾の「次に読む」（第2期 V17・V19） */
+.docs-hint {
+  color: var(--muted);
+  font-size: 14px;
+}
+.docs-next {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
 }

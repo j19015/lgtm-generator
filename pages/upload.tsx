@@ -93,7 +93,8 @@ function UploadForm() {
     setFile(ready);
     setPreview(url);
     setDone(null);
-    revealPanel(panelRef.current);
+    // 選ぶと投稿欄が縮んで描き直される。描き終わってから動かさないと、見本の上が画面の外に出る（第2期 U22）
+    requestAnimationFrame(() => requestAnimationFrame(() => revealPanel(panelRef.current)));
   }
 
   // スクリーンショットなどを、そのまま貼り付けても選べるように（送っている途中は受け付けない）

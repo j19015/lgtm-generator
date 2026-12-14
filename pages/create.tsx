@@ -294,7 +294,7 @@ export default function Create() {
               {selected && (
                 <dl className="credit credit--compact">
                   <dt>写真</dt>
-                  <dd>
+                  <dd title={[selected.title || "無題", selected.creator].filter(Boolean).join(" / ")}>
                     {selected.title || "無題"}
                     {selected.creator && <> / {selected.creator}</>}
                   </dd>

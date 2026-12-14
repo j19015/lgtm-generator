@@ -51,7 +51,7 @@ export function ImageCard({ image, priority = false }: { image: PublicImage; pri
           {image.credit?.license && <span className="card__license">{image.credit.license}</span>}
         </span>
         <span className="card__actions">
-          <FavoriteButton image={image} variant="card" />
+          <FavoriteButton image={image} variant="card" label={`${image.caption}（${who(image)}）をお気に入り`} />
           <Link href={`/p/${image.id}`} className="card__more" aria-label={`${image.caption}（${who(image)}）の詳細`}>
             詳細
           </Link>
