@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "LGTM — レビューに貼る画像",
   "short_name": "LGTM",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "GitHub のコメント欄や右クリックから、LGTM 画像の Markdown をすぐに貼れます。",
   "homepage_url": "https://lgtmkit.com/extension",
   "minimum_chrome_version": "127",
