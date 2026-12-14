@@ -16,7 +16,7 @@ export default function NotFound() {
           ギャラリーを見る
         </Link>
         <Link href="/create" className="btn btn--line">
-          写真から作る
+          ネットの写真から作る
         </Link>
       </div>
     </section>
