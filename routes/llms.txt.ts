@@ -1,5 +1,5 @@
 // GET /llms.txt  AI のエージェント向けの目次（https://llmstxt.org の形）。GIPHY などにならって置く。
-// /docs のページや API を変えたら、ここもそろえる。MCP の節は /docs/mcp を作ったときに足す
+// /docs のページや API・MCP を変えたら、ここもそろえる
 import { defineHandler } from "void";
 import { CAPTION_GROUPS } from "../src/captions";
 import { siteUrl } from "../src/site";
@@ -16,6 +16,7 @@ export const GET = defineHandler((c) => {
 ## Docs
 
 - [API](${base}/docs/api): 公開 API の説明。すぐ試す例、使うときの決まり、画像の形、エンドポイント、エラー
+- [MCP](${base}/docs/mcp): AI エージェントが PR を承認するときに LGTM 画像を添える MCP サーバーの入れ方、頼み方、ツール
 - [開発者向けの一覧](${base}/docs): API・Chrome 拡張など、ブラウザの外から使う方法
 
 ## API
@@ -23,6 +24,12 @@ export const GET = defineHandler((c) => {
 - [GET /api/images/random](${base}/docs/api#random): おまかせの1枚。\`{ "image": 画像 }\`。${base}/api/images/random
 - [GET /api/images](${base}/docs/api#list): 一覧（24 件ずつ）。\`sort\`（new / popular / random）、\`seed\`、\`page\`、\`q\`（言葉）、\`caption\`（${captions}）
 - [GET /api/images/:id](${base}/docs/api#one): 1枚。\`{ "image": 画像 }\`
+
+## MCP
+
+- [MCP サーバー](${base}/docs/mcp#install): ${base}/mcp（Streamable HTTP、認証なし、読み取りのみ）。Claude Code なら \`claude mcp add --transport http --scope user lgtm ${base}/mcp\`
+- [get_lgtm_image](${base}/docs/mcp#tools): おまかせの1枚の Markdown。\`query\`（言葉）、\`caption\`（${captions}）で絞り込める
+- [search_lgtm_images](${base}/docs/mcp#tools): 言葉に合う画像を最大 10 枚
 
 ## Optional
 

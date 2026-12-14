@@ -38,6 +38,8 @@ export const GET = defineHandler(async (c) => {
     .limit(PAGE_SIZE + 1)
     .offset((page - 1) * PAGE_SIZE);
   const origin = originOf(c.req.url);
+  // 公開中の画像は誰が読んでもよい。ほかのサイトや道具からも呼べるようにする（Cookie は送らせない）
+  c.header("Access-Control-Allow-Origin", "*");
   return {
     images: rows.slice(0, PAGE_SIZE).map((r) => present(r, origin)),
     nextPage: rows.length > PAGE_SIZE ? page + 1 : null,
