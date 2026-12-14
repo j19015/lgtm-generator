@@ -24,7 +24,7 @@ https://console.cloud.google.com/ の右上から Cloud Shell を開き、次を
 
 ```sh
 PROJECT_ID=lgtmkit-cws
-REPO=j19015/lgtm-generator
+REPO=j19015/lgtmkit
 
 gcloud projects create "$PROJECT_ID" --name="LGTM Chrome Web Store"
 gcloud config set project "$PROJECT_ID"
@@ -71,7 +71,9 @@ echo "CWS_SERVICE_ACCOUNT=$SA"
 
 ## うまくいかないとき
 
-- Cloud Shell に長いコマンドを打ち込むと、タブが固まることがあります。そのときは Cloud Console の「IAM と管理」→「サービス アカウント」→ lgtm-cws →「アクセス権を持つプリンシパル」で、`principalSet://…/attribute.repository/j19015/lgtm-generator` に「Workload Identity ユーザー」を付与します。
+- Cloud Shell に長いコマンドを打ち込むと、タブが固まることがあります。そのときは Cloud Console の「IAM と管理」→「サービス アカウント」→ lgtm-cws →「アクセス権を持つプリンシパル」で、`principalSet://…/attribute.repository/j19015/lgtmkit` に「Workload Identity ユーザー」を付与します。
+
+- リポジトリの名前を変えたあとに auth が失敗する: プロバイダ `lgtm-generator`（ID は名前を変えても旧名のまま）の「属性条件」と、lgtm-cws の `principalSet://…/attribute.repository/…` を新しい名前に直します。条件はリポジトリ名で見ているためです（2026-12-14 に `lgtm-generator` から `lgtmkit` へ改名）。
 
 - `Permission denied` / 403: ダッシュボードにサービス アカウントが登録されているか、`CWS_PUBLISHER_ID` が合っているかを見ます。
 - `unauthorized_client` など auth の失敗: main 以外から動かしていないか、`CWS_WIF_PROVIDER` が合っているかを見ます。

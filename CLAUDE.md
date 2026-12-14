@@ -1,4 +1,4 @@
-# lgtm-generator の作業メモ（Claude 向け）
+# lgtmkit の作業メモ（Claude 向け）
 
 PR のレビューに貼る LGTM 画像を、誰でもクリック1回で Markdown としてコピーできる公開 Web アプリ。
 構成と開発手順は docs/development.md、Void の使い方は AGENTS.md（`node_modules/void/docs/`）を見る。
@@ -6,7 +6,7 @@ PR のレビューに貼る LGTM 画像を、誰でもクリック1回で Markdo
 ## 守ること
 
 - Cloudflare で完結させる（Koki さんの方針）。外部のホスティングや DB を足さない。
-- Cloudflare にある `uchinoko-` で始まるリソースは別アプリ（pawlulu・uchinoko.day）、`kt-tech-blog` 系はブログのもの。変更、削除、流用をしない。このアプリのリソースは `lgtm-generator` で始まる名前にする。
+- Cloudflare にある `uchinoko-` で始まるリソースは別アプリ（pawlulu・uchinoko.day）、`kt-tech-blog` 系はブログのもの。変更、削除、流用をしない。このアプリのリソースは `lgtm-generator` で始まる名前にする（リポジトリは `j19015/lgtmkit` に改名したが、Worker・D1・R2 の名前は変えない。変えると別物として作り直しになる）。
 - お金のかかる設定（Workers Paid、Images Paid など）は Koki さんの OK を取ってから行う。Images の無料枠は月 5,000 変換で、超えると生成が失敗するだけで課金はされない。
 - 写真は Wikimedia Commons から、改変と再配布が許されたライセンス（CC0・パブリックドメイン・CC BY）だけを使う。BY-SA と ND、肖像権などの注意書き（Restrictions）付きは使わない。CC BY の作品は、詳細ページに作品名・作者・ライセンス・加えた変更を必ず出す。ライセンスは画面から送られた値を信じず、サーバーで Commons から取り直す。
 - Openverse は Workers からの通信を登録キーがあっても 429（error 1015）で止めるので使えない（2026-12-14 に確認）。
