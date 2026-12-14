@@ -272,7 +272,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
           </span>
           <div className="finder__captions" role="group" aria-label="文字で絞り込む">
             {/* JavaScript が無くても切り替えられるよう、リンクにする */}
-            <Link href={captionHref(null)} className="seg" aria-current={filter.caption === null ? "true" : undefined}>
+            <Link href={captionHref(null)} className="seg" aria-current={filter.caption === null ? "true" : false}>
               すべて
             </Link>
             {(Object.keys(CAPTION_GROUPS) as CaptionGroup[]).map((key) => (
@@ -280,7 +280,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
                 key={key}
                 href={captionHref(filter.caption === key ? null : key)}
                 className="seg seg--display"
-                aria-current={filter.caption === key ? "true" : undefined}
+                aria-current={filter.caption === key ? "true" : false}
               >
                 {CAPTION_GROUPS[key].label}
               </Link>

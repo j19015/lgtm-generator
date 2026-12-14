@@ -47,7 +47,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <p className="colophon__links">
           <Link href="/about">使い方</Link>
           <Link href="/extension">Chrome 拡張</Link>
-          <Link href="/docs/api">API</Link>
+          <Link href="/docs">開発者向け</Link>
           <Link href="/terms">利用規約</Link>
           <a href="https://github.com/j19015/lgtm-generator" rel="noopener">GitHub</a>
         </p>

@@ -32,7 +32,7 @@ public/     フォント（Anton、OFL）など
 
 ## API
 
-Chrome 拡張からも使う JSON API です。公開している読み取りの API は、サイトの [/docs/api](https://lgtmkit.com/docs/api)（`pages/docs/api.tsx`）に仕様を書いています。挙動を変えたら、そのページもそろえます。
+Chrome 拡張からも使う JSON API です。公開している読み取りの API は、サイトの [/docs/api](https://lgtmkit.com/docs/api)（`pages/docs/api.tsx`）に仕様を書いています。挙動を変えたら、そのページと `/llms.txt`（`routes/llms.txt.ts`）もそろえます。開発者向けのページは `/docs` 以下にまとめ、部品は `components/docs.tsx`、見た目は `pages/docs/docs.css` です。
 
 | メソッドとパス | 内容 |
 | --- | --- |
