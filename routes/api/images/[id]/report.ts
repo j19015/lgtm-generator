@@ -4,7 +4,10 @@ import { images, reports } from "@schema";
 import { defineHandler } from "void";
 import { env } from "void/env";
 import { and, db, eq, sql } from "void/db";
+import { forgetImage } from "../../../../src/edge-cache";
 import { clientHash, isImageId } from "../../../../src/ids";
+import { originOf } from "../../../../src/present";
+import { siteUrl } from "../../../../src/site";
 
 const HIDE_AFTER = 3;
 const HIDE_AFTER_FLAGGED = 1;
@@ -22,13 +25,16 @@ export const POST = defineHandler(async (c) => {
   const inserted = await db.insert(reports).values({ imageId: id, reporterHash: who, reason }).onConflictDoNothing().returning();
   const hideAfter = exists.aiStatus === "flagged" ? HIDE_AFTER_FLAGGED : HIDE_AFTER;
   if (inserted.length > 0) {
-    await db
+    const [after] = await db
       .update(images)
       .set({
         reportCount: sql`${images.reportCount} + 1`,
         status: sql`CASE WHEN ${images.reportCount} + 1 >= ${hideAfter} THEN 'hidden' ELSE ${images.status} END`,
       })
-      .where(eq(images.id, id));
+      .where(eq(images.id, id))
+      .returning({ status: images.status });
+    // 隠れたら、このデータセンターのキャッシュからも消す
+    if (after?.status === "hidden") await forgetImage(id, [siteUrl(), originOf(c.req.url)]);
   }
   return { ok: true };
 });

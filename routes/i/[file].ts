@@ -23,7 +23,7 @@ export const GET = defineHandler(async (c) => {
     if (!viewer || !(viewer.isAdmin || viewer.id === row.uploaderId)) return c.notFound();
   }
 
-  const etag = c.req.header("If-None-Match");
+  // If-None-Match（304）は middleware/00.edge-cache.ts で見る。ここで 304 にすると、キャッシュに置く 200 が無くなる
   const obj = await storage.get(row.r2Key);
   if (!obj) return c.notFound();
   const headers = new Headers({
@@ -34,6 +34,5 @@ export const GET = defineHandler(async (c) => {
     "X-Content-Type-Options": "nosniff",
     "Access-Control-Allow-Origin": "*",
   });
-  if (etag && etag === obj.httpEtag) return new Response(null, { status: 304, headers });
   return new Response(obj.body, { headers });
 });
