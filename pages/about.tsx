@@ -1,6 +1,7 @@
-import { Link } from "@void/react";
+import { Link, useShared } from "@void/react";
 
 export default function About() {
+  const { sponsorsUrl } = useShared();
   return (
     <article className="prose">
       <h1 className="page-title">使い方</h1>
@@ -50,6 +51,16 @@ export default function About() {
       <p>
         投稿のルールや、記録するものについては<Link href="/terms">利用規約</Link>にまとめています。
       </p>
+
+      {sponsorsUrl && (
+        <>
+          <h2>支援について</h2>
+          <p>
+            このサイトと Chrome 拡張は、個人で作って無料で公開しています。
+            役に立ったと思ったら、<a href={sponsorsUrl} rel="noopener">GitHub Sponsors</a> で支援していただけるとうれしいです。
+          </p>
+        </>
+      )}
     </article>
   );
 }

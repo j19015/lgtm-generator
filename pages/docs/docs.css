@@ -209,6 +209,10 @@
   color: var(--ink-soft);
 }
 
+.docs-table td code {
+  overflow-wrap: anywhere;
+}
+
 .docs-code {
   margin: 12px 0 16px;
   border: 1px solid var(--line);
@@ -289,6 +293,7 @@
     align-items: center;
     gap: 12px;
     overflow-x: auto;
+    overflow-y: hidden;
     border-bottom: 1px solid var(--line);
   }
 

@@ -139,7 +139,7 @@ export function CodeBlock({ label, code, copyable = false }: { label: string; co
       <figcaption>
         <span>{label}</span>
         {copyable && (
-          <button type="button" className="linkish" onClick={copy} aria-label={`${label}をコピー`}>
+          <button type="button" className="linkish" onClick={copy} aria-label={`${label}のコードをコピー`}>
             コピー
           </button>
         )}

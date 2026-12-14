@@ -16,6 +16,8 @@ type SiteVars = {
   BING_SITE_VERIFICATION?: string;
   // Cloudflare Web Analytics のサイトトークン（ページに埋め込む値で、秘密ではない）
   CF_WEB_ANALYTICS_TOKEN?: string;
+  // 支援のページ（GitHub Sponsors）の URL。空ならリンクを出さない
+  SPONSORS_URL?: string;
 };
 
 export function siteVars(): SiteVars {

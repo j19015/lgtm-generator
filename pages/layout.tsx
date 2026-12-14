@@ -6,7 +6,7 @@ import { Toaster } from "../components/Toast";
 import "./style.css";
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { viewer } = useShared();
+  const { viewer, sponsorsUrl } = useShared();
   // 「つくる」は写真から作る画面と投稿の画面の両方を受け持つ
   const onCreate = useLinkStatus("/create").current;
   const onUpload = useLinkStatus("/upload").current;
@@ -52,6 +52,11 @@ export default function Layout({ children }: { children: ReactNode }) {
           <Link href="/docs">開発者向け</Link>
           <Link href="/terms">利用規約</Link>
           <a href="https://github.com/j19015/lgtmkit" rel="noopener">GitHub</a>
+          {sponsorsUrl && (
+            <a href={sponsorsUrl} rel="noopener">
+              支援する
+            </a>
+          )}
         </p>
       </footer>
       <Toaster />
