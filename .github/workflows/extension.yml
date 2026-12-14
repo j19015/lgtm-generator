@@ -69,4 +69,4 @@ jobs:
           fi
           gh release create "$tag" lgtm-extension.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Chrome 拡張 v$version" \
-            --notes "lgtm-extension.zip を展開し、chrome://extensions の「パッケージ化されていない拡張機能を読み込む」で読み込みます。手順: https://lgtm-generator.koki-weben-main.workers.dev/extension"
+            --notes "lgtm-extension.zip を展開し、chrome://extensions の「パッケージ化されていない拡張機能を読み込む」で読み込みます。手順: https://lgtmkit.com/extension"

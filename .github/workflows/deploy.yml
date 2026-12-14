@@ -1,6 +1,6 @@
 name: Deploy to Cloudflare Workers
 
-# main に入ったら本番（lgtm-generator.koki-weben-main.workers.dev）にデプロイする。
+# main に入ったら本番（lgtmkit.com）にデプロイする。
 # void deploy が D1 のマイグレーションも本番に当てる。
 on:
   push:
@@ -62,7 +62,7 @@ jobs:
       # 同じ写真と文字の組み合わせは作り直さずに既存のものを返すので、何度流しても画像は増えない
       - name: Smoke test
         env:
-          BASE: https://lgtm-generator.koki-weben-main.workers.dev
+          BASE: https://lgtmkit.com
         run: |
           set -euo pipefail
           id=$(curl -sf "$BASE/api/photos/search?q=otter" | jq -er '.results[0].id')

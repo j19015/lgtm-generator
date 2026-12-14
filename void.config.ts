@@ -11,8 +11,9 @@ export default defineConfig({
   worker: {
     compatibility_date: "2026-12-01",
     vars: {
-      // cron から画像を作るときに、フォントの URL を組み立てるのに使う
-      SITE_URL: "https://lgtm-generator.koki-weben-main.workers.dev",
+      // 正規の URL。canonical・sitemap・構造化データと、workers.dev からの転送先に使う。
+      // cron から画像を作るときに、フォントの URL を組み立てるのにも使う
+      SITE_URL: "https://lgtmkit.com",
       // 投稿を審査できる人の GitHub ユーザー ID（数字、カンマ区切り）。j19015
       ADMIN_GITHUB_IDS: "51984968",
       // 以下はページに埋め込む公開の値（秘密ではない）。空のあいだはタグを出さない（middleware/02.seo.ts）
@@ -29,7 +30,9 @@ export default defineConfig({
     workers_dev: true,
     // バージョンごとの確認用 URL（Void がデプロイ前の確認に使う）。今の Worker の設定と合わせる
     preview_urls: true,
-    routes: [],
+    // 独自ドメイン（Cloudflare Registrar で 2026-12-14 に取得）。DNS と証明書は Cloudflare が用意する。
+    // デプロイのトークンに lgtmkit.com ゾーンの「Workers Routes 編集」が要る
+    routes: [{ pattern: "lgtmkit.com", custom_domain: true }],
     observability: { enabled: true },
     d1_databases: [
       {

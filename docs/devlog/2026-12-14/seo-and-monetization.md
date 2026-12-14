@@ -27,6 +27,14 @@ Koki さん「アプリとしてできることは色々やろう。Search Conso
 - **GitHub Sponsors** は個人アカウントなら手数料なしで、今すぐ始められる。
 - **拡張の有料機能**は ExtensionPay（Stripe）などで作れるが、LGTM 拡張の利用者は数百人規模で、課金の母数にならない。
 
+## 独自ドメイン lgtmkit.com
+
+- Koki さんの条件は「安くて、制限にかかりづらい」。Cloudflare Registrar の API（`registrar/domain-check`）で空きと原価を一度に調べた。lgtm.com・lgtm.dev・lgtm.app・lgtmgen.com は取得済み。安いがスパム扱いされやすい .xyz や .top は外し、.com と .dev に絞って4つ出した。
+- Koki さんが lgtmkit.com（$11.17/年、更新も同額）を選び、購入した。
+- `void.config.ts` の `routes` に Custom Domain として書き、`SITE_URL` を切り替えた。canonical・sitemap・構造化データ・拡張のつなぎ先が一緒に変わる。
+- 旧 URL（workers.dev）で開かれたページは 301 で移す（`middleware/00.canonical-host.ts`）。ただし画像（`/i/`）と API は移さない。すでに PR に貼られた Markdown や古い拡張を壊さないため。
+- デプロイ用トークンにゾーンの「Workers Routes 編集」が要る。GitHub ログインの OAuth App のコールバック URL も新しいドメインに変える。
+
 ## つまずき
 
 - 本番の workers.dev はこのコンテナのネットワークから開けない（許可されたホストではない）。本番での確認は Koki さんのブラウザか、デプロイ後の Search Console の URL 検査で行う。
