@@ -681,8 +681,10 @@ h2.docs-card__title {
 
 /* お気に入り・最近の列は横にスクロールする枠なので、フォーカスの枠が切れないよう内側に余白を取る（H9） */
 .recent__list {
-  padding: 4px 4px 8px;
-  margin: -4px -4px -4px;
+  padding: 6px 6px 8px;
+  margin: -6px -6px -4px;
+  /* 横のスナップで左の余白が隠れないように */
+  scroll-padding-inline: 6px;
 }
 
 /* 検索欄の枠が紙に対して薄く（1.85:1）、弱視では見つけにくかった（A14）。文字の薄い色と同じ濃さに */

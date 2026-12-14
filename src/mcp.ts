@@ -273,11 +273,13 @@ function getPrompt(params: Json): Outcome {
 async function callTool(params: Json, deps: SearchDeps): Promise<Outcome> {
   const name = params.name;
   const args = isObject(params.arguments) ? params.arguments : {};
-  // 知らない引数は黙って捨てずに断る（inputSchema の additionalProperties: false のとおりに。第2期 V4）
+  // 知らない引数は黙って捨てずに知らせる（inputSchema の additionalProperties: false のとおりに。第2期 V4）。
+  // プロトコルのエラーではなくツールの失敗（isError）で返す。AI が読んで引数を直せるように（MCP の仕様の勧め）
   const known = name === "get_lgtm_image" ? ["query", "caption"] : name === "search_lgtm_images" ? ["query", "caption", "limit"] : null;
   const unknown = known ? Object.keys(args).filter((k) => !known.includes(k)) : [];
-  if (unknown.length) return invalid(`Unknown argument(s): ${unknown.join(", ")}. Allowed: ${known?.join(", ")}`);
-  const caption = args.caption;
+  if (unknown.length) return toolError(`Unknown argument(s): ${unknown.join(", ")}. Allowed: ${known?.join(", ")}`);
+  // 省略を null で送るクライアントもあるので、null は「指定なし」として扱う
+  const caption = args.caption ?? undefined;
   if (caption !== undefined && !CAPTION_KEYS.includes(caption as string)) {
     return invalid(`caption must be one of ${CAPTION_KEYS.join(", ")}`);
   }
@@ -305,13 +307,16 @@ async function callTool(params: Json, deps: SearchDeps): Promise<Outcome> {
     if (!parseFilter(query, undefined).q) {
       return toolResult([], `No image matched "${query}". Try another word (English works best), or call get_lgtm_image without a query.`);
     }
-    const limit = args.limit === undefined ? 5 : args.limit;
+    const limit = args.limit ?? 5;
     if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 10) {
       return invalid("limit must be an integer from 1 to 10");
     }
     const found = await deps.find({ query, caption: caption as string | undefined, limit });
     if (found.length === 0) {
-      return toolResult([], `No image matched "${query}". Try another word (English works best), or call get_lgtm_image without a query.`);
+      return toolResult(
+        [],
+        `No image matched "${query}"${caption ? ` with caption ${String(caption)}` : ""}. Try another word (English works best), or call get_lgtm_image without a query.`,
+      );
     }
     const lines = found.map((img, i) => `${i + 1}. ${img.credit?.title ?? img.caption}\n${img.markdown}`);
     return toolResult(found, `Found ${found.length} image(s). Paste one markdown as is:\n\n${lines.join("\n\n")}`);

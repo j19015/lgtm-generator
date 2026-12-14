@@ -34,7 +34,7 @@ function SignInFirst() {
       <ol className="steps">
         <li>GitHub でログイン</li>
         <li>画像を選んで文字を決める</li>
-        <li>多くはすぐ PR に貼れる。ギャラリーには確認のあと</li>
+        <li>多くの画像はすぐ PR に貼れます（ギャラリーへの公開は確認のあと）</li>
       </ol>
       <SignInButton className="btn btn--ink" next="/upload">
         GitHub でログイン

@@ -9,7 +9,7 @@ import { ImageCard } from "../components/ImageCard";
 import { markFromGallery } from "../components/from-gallery";
 import { clearRecent, restoreRecent, snapshotRecent, useRecent } from "../components/recent";
 import { CAPTION_GROUPS, type CaptionGroup } from "../src/captions";
-import { type Filter, filterParams, isFiltered } from "../src/filter";
+import { type Filter, JA_WORDS, filterParams, isFiltered } from "../src/filter";
 import type { PublicImage } from "../src/present";
 import type { Props } from "./index.server";
 
@@ -40,7 +40,8 @@ if (typeof window !== "undefined") {
 
 export default function Gallery({ sort, seed, filter, total, images, hasMore, recent: initialRecent, favorites: initialFavorites, goneFavorites }: Props) {
   const router = useRouter();
-  const view = `${sort}:${seed ?? ""}:${filter.q}:${filter.caption ?? ""}`;
+  // 並び・種・言葉・文字の組（言葉に「:」が入っても区切りが崩れないよう JSON にする）
+  const view = JSON.stringify([sort, seed, filter.q, filter.caption ?? null]);
   // 戻ってきたときは、足した分まで最初から描く（描き始める前にそろえるので、スクロール位置も合う）
   // 戻ってきたときだけ使う。サーバーの 1 ページ目と頭がそろわないとき（並びが変わった）は使わない
   const kept = typeof window !== "undefined" && cameBack && extended?.view === view && extended.list[0]?.id === images[0]?.id ? extended : null;
@@ -61,11 +62,16 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   const inputRef = useRef<HTMLInputElement>(null);
   const [shownView, setShownView] = useState(view);
   // 読み上げで知らせる文（並び順を替えた・足した枚数）
-  const [announce, setAnnounce] = useState("");
+  // n は同じ文が続いても読まれるよう、要素を作り直すための番号
+  const [announce, setAnnounceState] = useState({ text: "", n: 0 });
+  const setAnnounce = (text: string) => setAnnounceState((a) => ({ text, n: a.n + 1 }));
   const [q, setQ] = useState(filter.q);
   if (shownView !== view) {
     // 並び順を替えたことを読み上げる（一覧が入れ替わっても、何も読まれなかった。第2期 A12）
-    if (shownView.split(":")[0] !== sort || sort === "random") setAnnounce(SORT_SAID[sort]);
+    // 言葉や文字の絞り込みだけを替えたときは読まない（件数は別の所が読む）。シャッフルし直したとき（種だけ変わった）は読む
+    const [prevSort, prevSeed, prevQ, prevCaption] = JSON.parse(shownView) as [string, number | null, string, string | null];
+    const sameFilter = prevQ === filter.q && prevCaption === (filter.caption ?? null);
+    if (prevSort !== sort || (sort === "random" && prevSeed !== seed && sameFilter)) setAnnounce(SORT_SAID[sort]);
     setShownView(view);
     // 並びや絞り込みを替えたら、足した分は捨てる（戻ったとき、離れた並びの古い分を出さない）
     extended = null;
@@ -455,7 +461,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
 
       {list.length === 0 && filtered ? (
         <div className="empty">
-          <p>合う画像はまだありません。{filter.q && /[^\x00-\x7f]/.test(filter.q) ? "英語の言葉（cat、dog など）でも探してみてください。" : ""}</p>
+          <p>合う画像はまだありません。{englishHint(filter) ? "英語の言葉（cat、dog など）でも探してみてください。" : ""}</p>
           {filter.q && filter.caption && (
             <Link href={galleryHref(sort, seed, { q: filter.q, caption: null })} preserveScroll className="btn btn--line">
               文字の絞り込みを外す
@@ -524,8 +530,16 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
         )
       )}
       <p className="sr-only" aria-live="polite">
-        {announce}
+        <span key={announce.n}>{announce.text}</span>
       </p>
     </>
   );
+}
+
+// 日本語で探して 0 件のとき、英語で探し直すよう勧めるか。文字の絞り込みが原因のときや、
+// すでに英語にも広げて探した言葉（猫など）のときは勧めない
+function englishHint(filter: Filter): boolean {
+  if (!filter.q || filter.caption) return false;
+  const terms = filter.q.split(" ");
+  return terms.some((t) => /[^\x00-\x7f]/.test(t)) && !terms.some((t) => Object.hasOwn(JA_WORDS, t));
 }

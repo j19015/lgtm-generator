@@ -73,14 +73,15 @@ export const JA_WORDS: Record<string, string[]> = {
   桜: ["cherry blossom", "sakura"],
   紅葉: ["autumn leaves", "maple"],
   // ギャラリーに実際にある題材（第2期 N7。英語なら出るのに日本語で 0 件だったもの）
-  アザラシ: ["seal", "phoca", "seehund"],
-  あざらし: ["seal", "phoca", "seehund"],
-  滝: ["waterfall", "foss"],
+  // 先頭の言葉は /create で Commons を探すときにも使う。seal だけだと印章や封蝋の画像が混ざるので harbor seal を先に
+  アザラシ: ["harbor seal", "seal", "phoca", "seehund"],
+  あざらし: ["harbor seal", "seal", "phoca", "seehund"],
+  滝: ["waterfall"],
   コアラ: ["koala"],
   カピバラ: ["capybara", "hydrochoerus"],
   ハリネズミ: ["hedgehog", "erinaceus"],
   ミーアキャット: ["meerkat", "suricate", "suricata"],
-  レッサーパンダ: ["red panda", "ailurus"],
+  レッサーパンダ: ["red panda", "ailurus", "kleinerpanda"],
 };
 
 // 1語を、同じ意味の言葉に広げる（ギャラリーと MCP の検索で使う）。

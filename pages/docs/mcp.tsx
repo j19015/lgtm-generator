@@ -126,7 +126,7 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
       <DocsSection id="tools" title="ツール">
         <p>
           どちらも<Link href="/">ギャラリー</Link>と同じ公開中の画像から選び、<code>[![LGTM](画像)](詳細ページ)</code> の Markdown を返します。言葉の扱いは{" "}
-          <Link href="/docs/api#list">API の q</Link> と同じです。
+          <Link href="/docs/api#list">API の q</Link> と同じです。どちらのツールも、知らない引数を渡すとツールの失敗（isError）として理由を返します。省略する引数は、渡さないか null にします。
         </p>
         <h3 className="docs-mcp-client">
           <code>get_lgtm_image</code>
@@ -143,7 +143,7 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
         <h3 className="docs-mcp-client">
           <code>search_lgtm_images</code>
         </h3>
-        <p>言葉に合う画像をランダムに最大10枚返します。いくつかの候補から選びたいときに使います。知らない引数を渡すとエラーを返します。</p>
+        <p>言葉に合う画像をランダムに最大10枚返します。いくつかの候補から選びたいときに使います。</p>
         <DocsTable head={["引数", "内容"]}>
           <DocsRow name="query">必須。言葉（60文字まで）</DocsRow>
           <DocsRow name="caption">省略可。get_lgtm_image と同じ</DocsRow>
