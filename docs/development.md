@@ -137,6 +137,7 @@ main の履歴は公開されるので、[Conventional Commits](https://www.conv
     -f commit_message="<任意: 1〜3 行の補足と Co-Authored-By などの trailer>"
   ```
 
+- main はルールセット「Protect main」で守ります。PR 経由だけ（承認は 0 人）、必須チェックは `Conventional Commits` と `check`、履歴は一直線、削除と force push は禁止です。管理者も例外にしていません。ほかのチェック（CodeQL など）を必須にするときは、Settings → Rules → Rulesets で足します。
 - 2026-12-15 より前のコミットは prefix なしの日本語です。公開済みの履歴は書き換えません（force push しない）。
 
 ## 開発ログ
