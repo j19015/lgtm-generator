@@ -17,7 +17,7 @@ type Action = (typeof ACTIONS)[number];
 
 export const POST = defineHandler(async (c) => {
   const user = requireAuth(c);
-  if (!(await isAdminUser(user.id))) throw new HTTPException(403, { message: "管理者だけが使えます" });
+  if (!(await isAdminUser(user.id, { fresh: true }))) throw new HTTPException(403, { message: "管理者だけが使えます" });
 
   const id = c.req.param("id");
   if (!isImageId(id)) return c.json({ error: "見つかりません" }, 404);

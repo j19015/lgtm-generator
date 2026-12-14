@@ -20,8 +20,9 @@ function adminGithubIds(): string[] {
 const ADMIN_TTL_MS = 10 * 60 * 1000;
 const adminCache = new Map<string, { value: boolean; until: number }>();
 
-export async function isAdminUser(userId: string): Promise<boolean> {
-  const hit = adminCache.get(userId);
+// 書き込み（審査の操作）では fresh を付けて、覚えた値を使わずに確かめる
+export async function isAdminUser(userId: string, opts?: { fresh?: boolean }): Promise<boolean> {
+  const hit = opts?.fresh ? undefined : adminCache.get(userId);
   if (hit && hit.until > Date.now()) return hit.value;
   const value = await lookupAdmin(userId);
   if (adminCache.size > 1000) adminCache.clear();

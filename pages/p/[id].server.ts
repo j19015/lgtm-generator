@@ -14,19 +14,24 @@ export type Props = InferProps<typeof loader>;
 export const loader = defineHandler(async (c) => {
   const id = c.req.param("id");
   if (!isImageId(id)) throw new HTTPException(404, { message: "見つかりません" });
-  const row = await db.select().from(images).where(and(eq(images.id, id), eq(images.status, "published"))).get();
-  if (!row) throw new HTTPException(404, { message: "見つかりません" });
-  const origin = originOf(c.req.url);
   // 続けて選べるよう、ほかの画像を6枚。並びは画像ごとに決まった順（シャッフルと同じ仕組み）にして、開くたびに変わらないようにする
   // 全行を並べると画像の枚数だけ D1 を読むので、まず種から決めた数行だけを読む（src/sample.ts）。足りないときだけ並べる
-  const others =
-    (await sampleBySeed(seedOf(id), 6, id)) ??
-    (await db
-      .select()
-      .from(images)
-      .where(and(eq(images.status, "published"), ne(images.id, id)))
-      .orderBy(...orderFor("random", seedOf(id)))
-      .limit(6));
+  // 本体と「ほかの画像」は同時に読む（D1 への往復を 1 回分減らす）
+  const [row, others] = await Promise.all([
+    db.select().from(images).where(and(eq(images.id, id), eq(images.status, "published"))).get(),
+    sampleBySeed(seedOf(id), 6, id).then(
+      (sampled) =>
+        sampled ??
+        db
+          .select()
+          .from(images)
+          .where(and(eq(images.status, "published"), ne(images.id, id)))
+          .orderBy(...orderFor("random", seedOf(id)))
+          .limit(6),
+    ),
+  ]);
+  if (!row) throw new HTTPException(404, { message: "見つかりません" });
+  const origin = originOf(c.req.url);
   return { image: present(row, origin), others: others.map((r) => present(r, origin)) };
 });
 
