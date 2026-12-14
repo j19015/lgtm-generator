@@ -1,0 +1,32 @@
+# 検索と SNS から人が来る土台を作り、収益化の道を調べる（2026-12-14）
+
+## きっかけ
+
+Koki さん「アプリとしてできることは色々やろう。Search Console なども含め、将来的に収益化できたら嬉しい」。
+
+## やったこと
+
+- **OGP**: サイト全体の既定（`og:site_name`・`og:locale`・1200×630 の `/og.png`・`twitter:card`）を `void.config.ts` の `head` に置いた。画像の詳細ページは、LGTM 画像そのもの（800×500 の WebP）をプレビューに使う。
+- **canonical**: `middleware/02.seo.ts` で全ページに付ける。`?sort=popular` やシャッフルの `?seed=` はクエリを外した URL を正にする。URL の元は `SITE_URL`。独自ドメインに移るときはここを変えるだけで canonical・sitemap・構造化データがそろって変わる。
+- **sitemap.xml / robots.txt**: `routes/sitemap.xml.ts` と `routes/robots.txt.ts`。Void の routes はファイル名の途中のドットをそのままパスにしてくれる。サイトマップには画像サイトマップ（`image:image`）も入れた。`/api/`・`/admin`・`/me` は巡回させない。
+- **構造化データ**: ホームに `WebSite` と `WebApplication`。詳細ページに `ImageObject`（作者・ライセンス・`acquireLicensePage`）と `BreadcrumbList`。Google 画像検索でライセンス情報が出るのを狙う。ライセンスは Commons から取り直して DB に入れた値だけを使う。
+- **計測**: Cloudflare Web Analytics。workers.dev はゾーンが無く自動で入らないので、JS ビーコンを埋める。Cookie を使わず IP も保存しないので、この app の方針（IP を保存しない）と合う。利用規約の「記録するもの」に一文足した。
+- **所有権確認**: workers.dev は DNS を触れないので、Search Console は「URL プレフィックス」＋ HTML タグで確認する。トークンは公開される値なので `void.config.ts` の `vars` に置き、空のあいだはタグを出さない。Bing 用の枠も用意した。
+- OGP 画像と apple-touch-icon は、紙とインクの配色で HTML を組み、Playwright で PNG にした。
+
+## 判断の経緯
+
+- Void には `OgImageResponse`（画像ごとの OGP をその場で描く）もあるが、詳細ページには既に LGTM 画像があり、それが一番伝わるので使わなかった。
+- Void の `void project analytics` は Cloudflare に直接デプロイした場合はゾーンのデータを読む仕組みで、workers.dev だけでは使えない。独自ドメインを付けたら使える。
+
+## 収益化の調べもの（2026-12-14 時点）
+
+- 似た LGTM サービス（LGTMeow、LGTMoon、Chrome 拡張の Copy LGTM など）に、広告や有料機能で稼いでいるものは見つからなかった。趣味・OSS として運営されている。
+- **AdSense** は `vercel.app` などの共有サブドメインでは審査が通らず、独自ドメインで通ったという報告が多い（Google は明文化していない）。workers.dev も同じ扱いになると見ている。
+- **開発者向け広告**: Carbon Ads は月 1 万 PV 以上・他の広告と併用不可、CPM の目安 $1.50〜2.30。EthicalAds は月 5 万 PV 以上、目安 $2.50（欧米の閲覧が中心の場合）。日本からの閲覧は単価が下がる。
+- **GitHub Sponsors** は個人アカウントなら手数料なしで、今すぐ始められる。
+- **拡張の有料機能**は ExtensionPay（Stripe）などで作れるが、LGTM 拡張の利用者は数百人規模で、課金の母数にならない。
+
+## つまずき
+
+- 本番の workers.dev はこのコンテナのネットワークから開けない（許可されたホストではない）。本番での確認は Koki さんのブラウザか、デプロイ後の Search Console の URL 検査で行う。
