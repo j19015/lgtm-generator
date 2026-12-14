@@ -1,5 +1,5 @@
 // 画像（/i/）と公開の読み取り API を、データセンターのキャッシュから返す（src/edge-cache.ts）。
-// ログイン状態を調べる 01.viewer より前に置き、当たったときは D1 も R2 も読まない
+// ログイン状態を調べる 02.viewer より前に置き、当たったときは D1 も R2 も読まない
 import { defineMiddleware } from "void";
 import { withEdgeCache } from "../src/edge-cache";
 

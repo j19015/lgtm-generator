@@ -42,6 +42,7 @@
 - [リポジトリ名を lgtmkit に変える](rename-repo.md): PR #22
 - [画像と API をキャッシュから返して、無料枠の消費を減らす](edge-cache-and-cost.md): PR #23。本番の利用量の見積もり、Cache API、`ORDER BY RANDOM()` をやめる
 - [ギャラリーを言葉と文字で探せるようにし、開発者向けのページを作る](search-and-api-docs.md): 日本語でも探せる検索、事例を調べて作った `/docs` と `/llms.txt`（PR #21）
+- [セキュリティを点検し、API に回数の制限を入れる](security-audit.md): PR #25。無料枠を使い切らせる穴を塞ぎ、ヘッダーを付ける
 
 ## この日に決まった方針
 
