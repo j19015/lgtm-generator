@@ -179,12 +179,13 @@ export function useFavoriteRow(initial: FavoriteImage[], gone: readonly string[]
     () => null,
   );
 
-  // Cookie が消えていて（Safari の 7 日）サーバーが列を描けなかったときだけ、localStorage の中身で一度だけ出す。
-  // この読み込みで入れたもの（列が無いときに ☆ を押した）は、ほかのページから戻っても出さない（下の画像が押し下げられるため）
+  // サーバーが「もう無い」と返した ID を、ブラウザから外す
   useEffect(() => {
     if (gone.length) forget(gone);
   }, [gone]);
 
+  // Cookie が消えていて（Safari の 7 日）サーバーが列を描けなかったときだけ、localStorage の中身で一度だけ出す。
+  // この読み込みで入れたもの（列が無いときに ☆ を押した）は、ほかのページから戻っても出さない（下の画像が押し下げられるため）
   useEffect(() => {
     if (migrated || base.length > 0) return;
     migrated = true;
@@ -199,7 +200,14 @@ export function useFavoriteRow(initial: FavoriteImage[], gone: readonly string[]
   if (current === null) return base;
   const live = new Set(current.map((x) => x.id));
   const shown = base.filter((x) => live.has(x.id));
-  if (shown.length === 0) return shown;
+  if (shown.length === 0) {
+    // 全部外して列が消えた。もう一度入れても、この読み込みでは列を出し直さない（下の画像が押し下げられるため）
+    if (base.length > 0) {
+      pinned = [];
+      setBase([]);
+    }
+    return shown;
+  }
   const seen = new Set(shown.map((x) => x.id));
   const added = current.filter((x): x is FavoriteImage => !seen.has(x.id) && addedNow.has(x.id) && isFull(x)).reverse();
   return [...shown, ...added];

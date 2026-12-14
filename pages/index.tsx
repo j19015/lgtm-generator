@@ -180,6 +180,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
     toast("履歴を消しました", "ok", {
       action: {
         label: "元に戻す",
+        undo: true,
         run: () => {
           restoreRecent(saved);
           setRecent(shown);

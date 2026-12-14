@@ -558,13 +558,13 @@ h2.docs-card__title {
 }
 
 /* ---- ヘッダーを 2 段にする幅（第2期 A・T1） ---- */
-/* メニュー・画面の色・ログインが 1 行に収まらない幅（〜860px。1280〜1440px の画面を 200% に拡大したときも含む）では、
+/* メニュー・画面の色・ログインが 1 行に収まらない幅（〜900px。1280〜1440px の画面を 200% に拡大したときも含む）では、
    1 段目にロゴと画面の色・ログイン、2 段目にメニューを置く。メニューが入りきらなければ横にずらす */
 .account {
   gap: 12px;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 900px) {
   .masthead {
     flex-wrap: wrap;
     gap: 8px 16px;
@@ -590,6 +590,17 @@ h2.docs-card__title {
 @media (max-width: 380px) {
   .account {
     gap: 8px;
+  }
+}
+
+/* ログインしているときは名前の分だけ広がるので、1 段で並べる幅（〜1100px）ではアイコンだけにする（名前は aria-label と /me にある） */
+@media (max-width: 1100px) {
+  .account .nav__me span {
+    display: none;
+  }
+
+  .account .nav__me {
+    padding-right: 6px;
   }
 }
 

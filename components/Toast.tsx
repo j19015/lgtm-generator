@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
 // thumb: コピーした画像の小さな見本（どれが入ったか分かるように）。action: 「元に戻す」などの 1 つの操作
-export type ToastExtra = { thumb?: string; action?: { label: string; run: () => void } };
+// action.undo: 消したものを戻す操作。キーボードで消したときだけ、このボタンへフォーカスを移す
+// （「別の1枚」のような操作に移すと、次の Enter で黙ってクリップボードが替わるので移さない）
+export type ToastExtra = { thumb?: string; action?: { label: string; run: () => void; undo?: boolean } };
 // keyboard: キーボードで押したときの知らせ。操作があれば、そのボタンへフォーカスを移す（最後尾の知らせまで Tab で 90 回かかるため）
 type Item = { id: number; message: string; tone: "ok" | "error"; top: boolean; keyboard: boolean } & ToastExtra;
 
@@ -13,16 +15,28 @@ export function Toaster() {
   // 読み上げる文。同じ文が続いても読まれるよう、いったん空にしてから次のフレームで入れる
   const [spoken, setSpoken] = useState<{ text: string; tone: "ok" | "error" }>({ text: "", tone: "ok" });
   const actionRef = useRef<HTMLButtonElement>(null);
+  const speakTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // 操作を押した後にフォーカスを返す先（トーストを出した時点でフォーカスがあった所）
   const returnTo = useRef<HTMLElement | null>(null);
   // 最後にクリックした位置と時刻（Safari はボタンを押してもフォーカスを移さないので、押した位置で判断する）
   const lastClick = useRef<{ y: number; at: number } | null>(null);
+  // 最後に Enter・Space を押した時刻（キーボードで押したかを、クリックが無いことからではなくキーで判断する）
+  const lastKey = useRef(0);
+  // 元の場所へフォーカスを返す予約（次の知らせが来たら取り消す）
+  const giveBackFrame = useRef(0);
+
+  // 消すときは読み上げの文も消す（読み上げのカーソルで古い文に行き当たらないように）
+  function dismiss() {
+    setItem(null);
+    clearTimeout(speakTimer.current);
+    setSpoken((s) => ({ ...s, text: "" }));
+  }
 
   function startTimer(it: Item) {
     clearTimeout(timer.current);
     // 失敗の文と、操作の付いた知らせは、読んで次の手を考える時間が要るので長く残す
-    timer.current = setTimeout(() => setItem(null), it.tone === "error" || it.action ? 6000 : 2600);
+    timer.current = setTimeout(dismiss, it.tone === "error" || it.action ? 6000 : 2600);
   }
 
   useEffect(() => {
@@ -35,21 +49,31 @@ export function Toaster() {
       const click = lastClick.current && Date.now() - lastClick.current.at < 2000 ? lastClick.current : null;
       const y = click ? click.y : rect ? rect.bottom : null;
       const top = y !== null && y > window.innerHeight - BOTTOM_ZONE;
-      const it: Item = { id: Date.now(), message, tone, thumb, action, top, keyboard: !click };
+      cancelAnimationFrame(giveBackFrame.current);
+      const keyboard = !click && Date.now() - lastKey.current < 2000;
+      const it: Item = { id: Date.now(), message, tone, thumb, action, top, keyboard };
       setItem(it);
       startTimer(it);
+      // 同じ文が続いても読まれるよう、いったん空にしてから入れる（同じフレームにまとめられないよう少し待つ）
+      clearTimeout(speakTimer.current);
       setSpoken({ text: "", tone });
-      requestAnimationFrame(() => setSpoken({ text: message, tone }));
+      speakTimer.current = setTimeout(() => setSpoken({ text: message, tone }), 60);
     };
     // キーボードで押したとき（detail が 0）は、フォーカスのある項目の位置で判断する
     const onClick = (e: MouseEvent) => {
       lastClick.current = e.detail === 0 ? null : { y: e.clientY, at: Date.now() };
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") lastKey.current = Date.now();
+    };
     window.addEventListener("lgtm:toast", onToast);
     window.addEventListener("click", onClick, true);
+    window.addEventListener("keydown", onKey, true);
     return () => {
       window.removeEventListener("lgtm:toast", onToast);
       window.removeEventListener("click", onClick, true);
+      window.removeEventListener("keydown", onKey, true);
+      clearTimeout(speakTimer.current);
       clearTimeout(timer.current);
     };
   }, []);
@@ -61,15 +85,15 @@ export function Toaster() {
   // 元の場所へフォーカスを返す。元の要素が描き直されていたら、同じ id の新しい要素か本文へ
   function giveBack() {
     const prev = returnTo.current;
-    requestAnimationFrame(() => {
+    giveBackFrame.current = requestAnimationFrame(() => {
       const next = (prev?.isConnected ? prev : prev?.id ? document.getElementById(prev.id) : null) ?? document.getElementById("main");
       next?.focus({ preventScroll: true });
     });
   }
 
-  // キーボードで押したときは、操作のボタンへフォーカスを移す。Esc か Tab で元の場所へ戻る
+  // キーボードで消したときは「元に戻す」へフォーカスを移す。Esc か Tab で元の場所へ戻る
   useEffect(() => {
-    if (item?.keyboard && item.action) actionRef.current?.focus({ preventScroll: true });
+    if (item?.keyboard && item.action?.undo) actionRef.current?.focus({ preventScroll: true });
   }, [item]);
 
   return (
@@ -111,13 +135,14 @@ export function Toaster() {
                 // 知らせは画面の最後にあるので、Tab で先へ進むとブラウザの外に出てしまう。元の場所へ戻す
                 if (e.key === "Escape" || e.key === "Tab") {
                   e.preventDefault();
-                  setItem(null);
+                  dismiss();
                   giveBack();
                 }
               }}
               onClick={() => {
+                // 先に消す（操作が失敗の知らせを出したとき、それまで消さないように）
+                dismiss();
                 item.action?.run();
-                setItem(null);
                 // 押したボタンは消えるので、元の場所へフォーカスを返す
                 giveBack();
               }}
@@ -126,7 +151,7 @@ export function Toaster() {
             </button>
           )}
           {item.tone === "error" && (
-            <button type="button" className="toast__close" onClick={() => setItem(null)} aria-label="閉じる">
+            <button type="button" className="toast__close" onClick={dismiss} aria-label="閉じる">
               <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
                 <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
               </svg>

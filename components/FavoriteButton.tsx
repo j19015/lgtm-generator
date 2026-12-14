@@ -35,7 +35,7 @@ export function FavoriteButton({
       toast(later ? "お気に入りに入れました。ページを開き直すと、上に並びます" : "お気に入りに入れました。トップに並びます");
     } else {
       toast("お気に入りから外しました", "ok", {
-        action: { label: "元に戻す", run: () => restoreFavorite(image, index) || toast(FULL, "error") },
+        action: { label: "元に戻す", undo: true, run: () => restoreFavorite(image, index) || toast(FULL, "error") },
       });
     }
   }
