@@ -1,11 +1,12 @@
 import { Link, useLinkStatus, useShared } from "@void/react";
 import { signInWithGitHub } from "../components/auth";
 import type { ReactNode } from "react";
+import { ThemeSwitch } from "../components/ThemeSwitch";
 import { Toaster } from "../components/Toast";
 import "./style.css";
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { viewer } = useShared();
+  const { viewer, sponsorsUrl } = useShared();
   // 「つくる」は写真から作る画面と投稿の画面の両方を受け持つ
   const onCreate = useLinkStatus("/create").current;
   const onUpload = useLinkStatus("/upload").current;
@@ -40,6 +41,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       </header>
       <main className="main">{children}</main>
       <footer className="colophon">
+        <ThemeSwitch />
         <p>
           写真は <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a> の CC0・CC BY・パブリックドメインの作品と、利用者の投稿です。
           クレジットは各画像の詳細ページにあります。
@@ -47,8 +49,14 @@ export default function Layout({ children }: { children: ReactNode }) {
         <p className="colophon__links">
           <Link href="/about">使い方</Link>
           <Link href="/extension">Chrome 拡張</Link>
+          <Link href="/docs">開発者向け</Link>
           <Link href="/terms">利用規約</Link>
           <a href="https://github.com/j19015/lgtmkit" rel="noopener">GitHub</a>
+          {sponsorsUrl && (
+            <a href={sponsorsUrl} rel="noopener">
+              支援する
+            </a>
+          )}
         </p>
       </footer>
       <Toaster />

@@ -4,7 +4,10 @@ import { defineHandler } from "void";
 import { requireAuth } from "void/auth";
 import { and, db, eq } from "void/db";
 import { storage } from "void/storage";
+import { forgetImage } from "../../../src/edge-cache";
 import { isImageId } from "../../../src/ids";
+import { originOf } from "../../../src/present";
+import { siteUrl } from "../../../src/site";
 
 export const DELETE = defineHandler(async (c) => {
   const user = requireAuth(c);
@@ -19,5 +22,7 @@ export const DELETE = defineHandler(async (c) => {
   if (row.r2Key) await storage.delete(row.r2Key);
   await db.delete(reports).where(eq(reports.imageId, id));
   await db.delete(images).where(eq(images.id, id));
+  // このデータセンターのキャッシュからも消す（ほかは最長1日で消える）
+  await forgetImage(id, [siteUrl(), originOf(c.req.url)]);
   return { ok: true };
 });

@@ -1,12 +1,24 @@
 import { Link, useRouter } from "@void/react";
-import { useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { copyMarkdown, toast } from "../components/clipboard";
 import { ImageCard } from "../components/ImageCard";
 import { forgetCopy, useRecent } from "../components/recent";
+import { CAPTION_GROUPS, type CaptionGroup } from "../src/captions";
+import { type Filter, filterParams, isFiltered } from "../src/filter";
 import type { PublicImage } from "../src/present";
 import type { Props } from "./index.server";
 
-export default function Gallery({ sort, seed, images, hasMore }: Props) {
+// 並び順と絞り込みを合わせた URL。新着・絞り込みなしなら "/" だけにする
+function galleryHref(sort: string, seed: number | null, filter: Filter): "/" | `/?${string}` {
+  const p = new URLSearchParams();
+  if (sort !== "new") p.set("sort", sort);
+  if (sort === "random" && seed !== null) p.set("seed", String(seed));
+  const f = filterParams(filter);
+  const qs = [p.toString(), f].filter(Boolean).join("&");
+  return qs ? `/?${qs}` : "/";
+}
+
+export default function Gallery({ sort, seed, filter, total, images, hasMore }: Props) {
   const router = useRouter();
   const [list, setList] = useState<PublicImage[]>(images);
   const [page, setPage] = useState(1);
@@ -14,13 +26,25 @@ export default function Gallery({ sort, seed, images, hasMore }: Props) {
   const [loading, setLoading] = useState(false);
 
   // 並び順を切り替えたとき・シャッフルし直したとき（ページの props が変わったとき）に一覧を差し替える
-  const view = `${sort}:${seed ?? ""}`;
+  const filtered = isFiltered(filter);
+  // スマホでは検索の行を畳んでおき、虫眼鏡で開く。絞り込んでいるときは開いたまま
+  const [finderOpen, setFinderOpen] = useState(filtered);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const view = `${sort}:${seed ?? ""}:${filter.q}:${filter.caption ?? ""}`;
   const [shownView, setShownView] = useState(view);
+  const [q, setQ] = useState(filter.q);
   if (shownView !== view) {
     setShownView(view);
     setList(images);
     setPage(1);
     setMore(hasMore);
+    setQ(filter.q);
+    if (filtered) setFinderOpen(true);
+  }
+  function toggleFinder() {
+    const next = !finderOpen;
+    setFinderOpen(next);
+    if (next) requestAnimationFrame(() => inputRef.current?.focus());
   }
 
   // 「おまかせでコピー」で使う1枚を先に選んでおく
@@ -45,7 +69,8 @@ export default function Gallery({ sort, seed, images, hasMore }: Props) {
     setLoading(true);
     try {
       const seedParam = seed === null ? "" : `&seed=${seed}`;
-      const res = await fetch(`/api/images?sort=${sort}${seedParam}&page=${page + 1}`);
+      const f = filterParams(filter);
+      const res = await fetch(`/api/images?sort=${sort}${seedParam}&page=${page + 1}${f ? `&${f}` : ""}`);
       const data = (await res.json()) as { images: PublicImage[]; nextPage: number | null };
       setList((prev) => [...prev, ...data.images]);
       setPage(page + 1);
@@ -60,7 +85,20 @@ export default function Gallery({ sort, seed, images, hasMore }: Props) {
   // 押すたびに新しい種で並べ直す。URL に種が残るので、戻る・共有でも同じ並びになる
   function shuffle() {
     const next = 1 + Math.floor(Math.random() * 2147483646);
-    router.visit(`/?sort=random&seed=${next}`);
+    router.visit(galleryHref("random", next, filter));
+  }
+
+  // 言葉は Enter（または「探す」）で確定する。打つたびに読み直すと、日本語の変換中に画面が動く
+  function submitSearch(e: FormEvent) {
+    e.preventDefault();
+    router.visit(galleryHref(sort, seed, { ...filter, q: q.replace(/\s+/g, " ").trim() }));
+  }
+  // 文字を切り替えるときは、入力欄に打ってまだ確定していない言葉も引き継ぐ
+  function captionHref(caption: CaptionGroup | null) {
+    return galleryHref(sort, seed, { q: q.replace(/\s+/g, " ").trim(), caption });
+  }
+  function pickCaption(caption: CaptionGroup | null) {
+    router.visit(captionHref(caption));
   }
 
   async function copyRandom() {
@@ -153,11 +191,11 @@ export default function Gallery({ sort, seed, images, hasMore }: Props) {
       )}
 
       <div className="toolbar">
-        <div className="tabs" role="tablist" aria-label="並び順">
-          <Link href="/" className="tab" aria-current={sort === "new" ? "page" : undefined}>
+        <div className="tabs" role="group" aria-label="並び順">
+          <Link href={galleryHref("new", null, filter)} className="tab" aria-current={sort === "new" ? "page" : undefined}>
             新着
           </Link>
-          <Link href="/?sort=popular" className="tab" aria-current={sort === "popular" ? "page" : undefined}>
+          <Link href={galleryHref("popular", null, filter)} className="tab" aria-current={sort === "popular" ? "page" : undefined}>
             よく使われている
           </Link>
           <button
@@ -180,12 +218,105 @@ export default function Gallery({ sort, seed, images, hasMore }: Props) {
             {sort === "random" ? "もう一度シャッフル" : "シャッフル"}
           </button>
         </div>
-        <p className="toolbar__hint">
-          コピーされるもの <code>[![LGTM](…)](…)</code>
-        </p>
+        <button
+          type="button"
+          className="finder-toggle"
+          onClick={toggleFinder}
+          aria-expanded={finderOpen}
+          aria-controls="finder"
+          aria-label="画像を探す"
+        >
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
+            <path d="M10.4 10.4 14 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+          </svg>
+        </button>
+        <div id="finder" className={finderOpen ? "finder finder--open" : "finder"}>
+          <form className="finder__search" role="search" action="/" method="get" onSubmit={submitSearch}>
+            {sort !== "new" && <input type="hidden" name="sort" value={sort} />}
+            {sort === "random" && seed !== null && <input type="hidden" name="seed" value={seed} />}
+            {filter.caption && <input type="hidden" name="caption" value={filter.caption} />}
+            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" className="finder__icon">
+              <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
+              <path d="M10.4 10.4 14 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
+            <input
+              type="search"
+              ref={inputRef}
+              name="q"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="ねこ、cat、作者名"
+              aria-label="画像を探す"
+              maxLength={60}
+              className="finder__input"
+              enterKeyHint="search"
+            />
+            <button type="submit" className="finder__submit">
+              探す
+            </button>
+          </form>
+          {/* スマホでは場所を取らないよう、文字の切り替えを1つの選択肢にまとめる（CSS で出し分ける） */}
+          <span className="finder__pick">
+            <select aria-label="文字で絞り込む" value={filter.caption ?? ""} onChange={(e) => pickCaption((e.target.value || null) as CaptionGroup | null)}>
+              <option value="">文字: すべて</option>
+              {(Object.keys(CAPTION_GROUPS) as CaptionGroup[]).map((key) => (
+                <option key={key} value={key}>
+                  {CAPTION_GROUPS[key].label}
+                </option>
+              ))}
+            </select>
+            <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
+              <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          <div className="finder__captions" role="group" aria-label="文字で絞り込む">
+            {/* JavaScript が無くても切り替えられるよう、リンクにする */}
+            <Link href={captionHref(null)} className="seg" aria-current={filter.caption === null ? "true" : false}>
+              すべて
+            </Link>
+            {(Object.keys(CAPTION_GROUPS) as CaptionGroup[]).map((key) => (
+              <Link
+                key={key}
+                href={captionHref(filter.caption === key ? null : key)}
+                className="seg seg--display"
+                aria-current={filter.caption === key ? "true" : false}
+              >
+                {CAPTION_GROUPS[key].label}
+              </Link>
+            ))}
+          </div>
+        </div>
       </div>
 
-      {list.length === 0 ? (
+      {/* 読み上げで件数が伝わるよう、入れ物はいつも置いておき、絞り込んだときだけ中身を出す */}
+      <div aria-live="polite">
+        {filtered && (
+          <p className="finder__result">
+            {filter.q && <span className="finder__term">「{filter.q}」</span>}
+            {filter.caption && <span className="finder__term finder__term--display">{CAPTION_GROUPS[filter.caption].label}</span>}
+            <span>{total ?? 0} 枚</span>
+            <Link href={galleryHref(sort, seed, { q: "", caption: null })} className="linkish">
+              絞り込みを外す
+            </Link>
+          </p>
+        )}
+      </div>
+
+      {list.length === 0 && filtered ? (
+        <div className="empty">
+          <p>合う画像はまだありません。</p>
+          {filter.q ? (
+            <Link href={`/create?q=${encodeURIComponent(filter.q)}`} className="btn btn--ink">
+              「{filter.q}」の写真から作る
+            </Link>
+          ) : (
+            <Link href="/create" className="btn btn--ink">
+              写真から作る
+            </Link>
+          )}
+        </div>
+      ) : list.length === 0 ? (
         <div className="empty">
           <p>まだ1枚もありません。</p>
           <Link href="/create" className="btn btn--ink">

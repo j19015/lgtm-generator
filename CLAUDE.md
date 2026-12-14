@@ -28,6 +28,8 @@ PR のレビューに貼る LGTM 画像を、誰でもクリック1回で Markdo
 - `routes/` で `_` から始まるファイルはルートにならない。開発用のルートは `xxx.dev.ts` にする。
 - `void.config.ts` の `auth.providers` に `github` を書かない。Secret が無いと全ページが 500 になる。GitHub は `auth.ts` で、値があるときだけ足している（`auth.providers: []` は設定エラーになる）。
 - Worker の Secret を増やすときは `env.ts` にも宣言する。`void secret put` は宣言の無い名前を受け付けず、deploy.yml の Sync secrets が失敗する。
+- 公開の GET は `middleware/00.edge-cache.ts` で Cache API に置く（ルールは `src/edge-cache.ts`）。画像を公開から外す処理を足したら `forgetImage()` を呼ぶ。中身がホストやログインで変わる応答はルールに足さない。
+- D1 は「読んだ行数」で無料枠を使う。`ORDER BY RANDOM()` や式での並べ替えは全行を読むので避け、`src/sample.ts` を使う。SQL の重さは本番 D1 に読み取りの SQL を流して `meta.rows_read` で確かめる（`EXPLAIN QUERY PLAN` も見る）。
 - `void/ai` を読み込むファイルを画面（`.tsx`）から import しない。画面で使う名前や型は `src/moderation-labels.ts` のように分ける。
 - ローカルで投稿や審査を試すときは、`auth.ts` の `emailAndPassword` を一時的に有効にして `/api/auth/sign-up/email` でユーザーを作り、`npx void db execute` で `account` に `providerId='github'`・`accountId='51984968'` の行を足すと管理者になれる。
 

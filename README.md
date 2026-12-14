@@ -90,7 +90,7 @@ curl -s https://lgtmkit.com/api/images/random | jq -r .image.markdown | pbcopy
 curl -s 'https://lgtmkit.com/api/images?q=otter&caption=ship-it'
 ```
 
-The read-only JSON API needs no key and allows cross-origin requests. Full reference: [lgtmkit.com/docs/api](https://lgtmkit.com/docs/api).
+The read-only JSON API needs no key and allows cross-origin requests. Full reference: [lgtmkit.com/docs/api](https://lgtmkit.com/docs/api). For AI agents there is also [/llms.txt](https://lgtmkit.com/llms.txt).
 
 ## Add your own
 

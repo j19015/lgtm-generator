@@ -39,8 +39,9 @@
   font-feature-settings: "palt" 1;
 }
 
+/* ダーク。OS の設定に合わせるほか、フッターで選んだときは <html data-theme> で決める（middleware/05.theme.ts） */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --paper: #121211;
     --paper-raised: #191917;
     --paper-sunk: #20201d;
@@ -53,6 +54,20 @@
     --danger: #f2827a;
     color-scheme: dark;
   }
+}
+
+:root[data-theme="dark"] {
+  --paper: #121211;
+  --paper-raised: #191917;
+  --paper-sunk: #20201d;
+  --ink: #edebe4;
+  --ink-soft: #c9c5ba;
+  --muted: #8d897e;
+  --line: #2d2c28;
+  --line-strong: #46443e;
+  --accent: #4cc38a;
+  --danger: #f2827a;
+  color-scheme: dark;
 }
 
 *,
@@ -191,7 +206,8 @@ button {
 
 .colophon__links {
   display: flex;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 8px 20px;
 }
 
 /* ---- ボタン ---- */
@@ -301,6 +317,244 @@ button {
   gap: 10px;
 }
 
+/* ギャラリーの絞り込み。並び順のタブと同じ行に、言葉の検索と、焼き込んだ文字の切り替えを置く */
+.finder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 8px 0;
+}
+
+.finder__search {
+  position: relative;
+  display: flex;
+  width: 300px;
+  height: 36px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  transition: border-color 0.15s;
+}
+
+.finder__search:focus-within {
+  border-color: var(--ink);
+}
+
+.finder__icon {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  color: var(--muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.finder__input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px 0 32px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.finder__input::placeholder {
+  color: var(--muted);
+}
+
+/* 入力欄の「×」はブラウザごとに色や形が違うので出さない。外すときは「絞り込みを外す」から */
+.finder__input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.finder__submit {
+  padding: 0 12px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.finder__submit:hover {
+  color: var(--ink);
+}
+
+.finder__captions {
+  display: inline-flex;
+  height: 36px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.seg--display {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 13.5px;
+  letter-spacing: 0.04em;
+}
+
+.seg:hover {
+  color: var(--ink);
+}
+
+.seg[aria-current="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.finder__result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: -8px 0 20px;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+
+.finder__term {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.finder__term--display {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+
+/* スマホだけで使う、検索の行を開くボタン */
+.finder-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.finder-toggle[aria-expanded="true"] {
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+
+/* スマホだけで使う、文字の選択肢 */
+.finder__pick {
+  position: relative;
+  display: none;
+  flex: none;
+  color: var(--ink-soft);
+}
+
+.finder__pick select {
+  width: 132px;
+  height: 44px;
+  padding: 0 30px 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.finder__pick svg {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* 狭い画面では検索を上の行に出し、タブを下の線に付ける */
+@media (max-width: 900px) {
+  .finder {
+    order: -1;
+    width: 100%;
+    margin: 0;
+  }
+
+  .finder__search {
+    flex: 1 1 260px;
+    width: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .finder-toggle {
+    display: inline-flex;
+  }
+
+  .finder {
+    display: none;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .finder--open {
+    display: flex;
+  }
+
+  .finder__search {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 44px;
+  }
+
+  /* iOS は 16px 未満の入力欄にフォーカスすると画面を拡大する */
+  .finder__input {
+    font-size: 16px;
+  }
+
+  .finder__submit {
+    display: none;
+  }
+
+  .finder__captions {
+    display: none;
+  }
+
+  .finder__pick {
+    display: block;
+  }
+}
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -368,18 +622,37 @@ button {
   background: var(--ink);
 }
 
-.toolbar__hint {
-  margin: 0;
-  font-size: 12px;
-  color: var(--muted);
+/* スマホでは並び順のタブと虫眼鏡を1行に並べる（.toolbar の後に書いて上書きする） */
+@media (max-width: 640px) {
+  .toolbar {
+    column-gap: 8px;
+  }
+
+  /* 入りきらないときはタブの方を横にずらし、虫眼鏡は同じ行に残す */
+  .toolbar .tabs {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
 }
 
-.toolbar__hint code {
-  margin-left: 6px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--paper-sunk);
-  color: var(--ink-soft);
+/* 320px 幅でも、並び順のタブと虫眼鏡を1行に収める */
+@media (max-width: 360px) {
+  .toolbar {
+    column-gap: 4px;
+  }
+
+  .toolbar .tabs {
+    gap: 10px;
+  }
+
+  .tab,
+  .tab--shuffle {
+    font-size: 13px;
+  }
+
+  .finder-toggle {
+    width: 36px;
+  }
 }
 
 .grid {
@@ -1018,10 +1291,6 @@ button {
   .nav a {
     padding: 6px 10px;
     font-size: 13px;
-  }
-
-  .toolbar__hint {
-    display: none;
   }
 }
 
