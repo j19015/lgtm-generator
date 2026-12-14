@@ -112,6 +112,10 @@ export default function ApiDocs() {
             <code>markdown</code> をそのまま使えば満たせます。
           </li>
           <li>
+            <strong>画像は返した URL のまま使う。</strong>
+            <code>imageUrl</code> を直接表示してください。画像や写真を保存し直して配ったり、別の場所に置き直したりしないでください。
+          </li>
+          <li>
             <strong>短い間に何度も呼ばない。</strong>
             今は回数の上限を設けていません。一覧はなるべくキャッシュしてください。
           </li>
@@ -144,7 +148,7 @@ export default function ApiDocs() {
           <DocsRow name="createdAt">作った日時（ISO 8601、UTC）</DocsRow>
         </DocsTable>
         <DocsNote>
-          <code>credit</code> の中の値（とくに <code>creatorUrl</code>）と <code>uploader.name</code> は <code>null</code> のことがあります。
+          項目を足すことはありますが、今ある項目を消したり意味を変えたりはしません。<code>credit</code> の中の値（とくに <code>creatorUrl</code>）と <code>uploader.name</code> は <code>null</code> のことがあります。
         </DocsNote>
       </DocsSection>
 
