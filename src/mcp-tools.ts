@@ -1,9 +1,11 @@
-// MCP のツールと /ai の見本が使う画像の検索（src/mcp.ts の SearchDeps）。公開中の画像だけを返す。
+// MCP のツールと /docs/mcp の見本が使う画像の検索（src/mcp.ts の SearchDeps）。公開中の画像だけを返す。
 //
 // 呼ぶたびに D1 で ORDER BY RANDOM() や LIKE '%…%' をすると、索引が使えず公開中の行をすべて読む。
 // AI がくり返し呼ぶと D1 の無料枠（1日500万行の読み取り）を使い切り、サイト全体が止まりかねない。
 // そこで、公開中の画像の一覧を Worker のメモリに5分だけ持ち、選ぶのと絞り込むのは JS で行う。
-// D1 を読むのは、1つの Worker のインスタンスにつき5分に1回だけになる
+// D1 を読むのは、1つの Worker のインスタンスにつき5分に1回だけになる。
+// そのかわり、非公開にした画像も最大5分は返りうる。また探すのは新しい順に POOL_SIZE 枚までで、
+// それを超えたらギャラリー（SQL ですべてを探す）と結果がずれる。そのときは一覧の持ち方を見直す
 import { images } from "@schema";
 import { db, desc, eq } from "void/db";
 import { CAPTION_GROUPS, isCaptionGroup } from "./captions";
@@ -45,9 +47,12 @@ export function imageSearch(origin: string): SearchDeps {
       const f = parseFilter(query, caption);
       const terms = f.q ? [...new Set(f.q.split(" "))].slice(0, MAX_TERMS) : [];
       const captions: readonly string[] | null = isCaptionGroup(f.caption) ? CAPTION_GROUPS[f.caption].captions : null;
-      const rows = (await publishedRows()).filter(
-        (r) => (!captions || captions.includes(r.caption)) && terms.every((t) => termMatches(haystack(r), t)),
-      );
+      const rows = (await publishedRows()).filter((r) => {
+        if (captions && !captions.includes(r.caption)) return false;
+        if (terms.length === 0) return true;
+        const hay = haystack(r);
+        return terms.every((t) => termMatches(hay, t));
+      });
       return pickRandom(rows, limit).map((r) => present(r, origin));
     },
   };
@@ -61,11 +66,13 @@ function haystack(r: Row): string {
   return ` ${s.replace(/[A-Z]/g, (c) => c.toLowerCase()).replace(SEPARATOR_RE, " ")}`;
 }
 
-// 英数字の語は語の頭から、日本語などは部分一致。よく使う日本語は英語にも広げる
+// 英数字の語は語の頭から、日本語などは部分一致。よく使う日本語は英語にも広げる。
+// SQLite の LIKE は ASCII の大文字と小文字を区別しないので、ここでも ASCII だけ小文字にそろえて比べる
 function termMatches(hay: string, term: string): boolean {
-  return [term, ...(JA_WORDS[term] ?? [])].some((alt) =>
-    /^[\x20-\x7e]+$/.test(alt) ? hay.includes(` ${alt.toLowerCase()}`) : hay.includes(alt),
-  );
+  return [term, ...(JA_WORDS[term] ?? [])].some((alt) => {
+    const a = alt.replace(/[A-Z]/g, (c) => c.toLowerCase());
+    return /^[\x20-\x7e]+$/.test(a) ? hay.includes(` ${a}`) : hay.includes(a);
+  });
 }
 
 // 重ならないように limit 枚を選ぶ（部分的なフィッシャー–イェーツ）

@@ -9,6 +9,7 @@
 //
 // DB には触らない。画像を探す処理は deps として受け取る（src/mcp-tools.ts）
 import { CAPTION_GROUPS } from "./captions";
+import { parseFilter } from "./filter";
 import type { PublicImage } from "./present";
 
 export const MODERN_VERSIONS = ["2026-07-28"] as const;
@@ -286,6 +287,10 @@ async function callTool(params: Json, deps: SearchDeps): Promise<Outcome> {
   if (name === "search_lgtm_images") {
     const query = optionalString(args.query, 60);
     if (!query) return invalid("query is required (words of up to 60 characters)");
+    // 記号だけの言葉は空になり、絞り込まずに全体から選んでしまうので、合うもの無しとして答える
+    if (!parseFilter(query, undefined).q) {
+      return toolResult([], `No image matched "${query}". Try another word (English works best), or call get_lgtm_image without a query.`);
+    }
     const limit = args.limit === undefined ? 5 : args.limit;
     if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 10) {
       return invalid("limit must be an integer from 1 to 10");
