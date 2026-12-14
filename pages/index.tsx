@@ -2,6 +2,7 @@ import { Link } from "@void/react";
 import { useEffect, useRef, useState } from "react";
 import { copyMarkdown, toast } from "../components/clipboard";
 import { ImageCard } from "../components/ImageCard";
+import { forgetCopy, useRecent } from "../components/recent";
 import type { PublicImage } from "../src/present";
 import type { Props } from "./index.server";
 
@@ -65,20 +66,22 @@ export default function Gallery({ sort, images, hasMore }: Props) {
     await copyMarkdown(image);
   }
 
+  // 最近コピーした画像があれば「2回目以降の人」とみなす。この一覧はこのブラウザにだけ保存している
+  // 開いた時点で決める。見ている途中にコピーしても、上の段組みが動かないようにする
+  const recentOrNull = useRecent();
+  const recent = recentOrNull ?? [];
+  const [returning, setReturning] = useState<boolean | null>(null);
+  if (returning === null && recentOrNull !== null) setReturning(recentOrNull.length > 0);
+  function clearRecent() {
+    for (const img of recent) forgetCopy(img.id);
+  }
+
   return (
     <>
-      <section className="intro">
-        <h1 className="intro__title">
-          LGTM 画像を、
-          <br />
-          PR にそのまま。
-        </h1>
-        <div className="intro__body">
-          <p>
-            画像を押すと、GitHub に貼れる Markdown がコピーされます。
-            <br />
-            迷ったら「おまかせ」で1枚どうぞ。
-          </p>
+      {returning === true ? (
+        // 2回目からは、説明を1行に畳んで画像を先に見せる
+        <section className="intro intro--compact">
+          <h1 className="intro__title">LGTM 画像を、PR にそのまま。</h1>
           <div className="intro__actions">
             <button type="button" className="btn btn--ink" onClick={copyRandom}>
               おまかせでコピー
@@ -87,8 +90,58 @@ export default function Gallery({ sort, images, hasMore }: Props) {
               写真から作る
             </Link>
           </div>
-        </div>
-      </section>
+        </section>
+      ) : (
+        <section className="intro">
+          <h1 className="intro__title">
+            LGTM 画像を、
+            <br />
+            PR にそのまま。
+          </h1>
+          <div className="intro__body">
+            <p>
+              画像を押すと、GitHub に貼れる Markdown がコピーされます。
+              <br />
+              迷ったら「おまかせ」で1枚どうぞ。
+            </p>
+            <div className="intro__actions">
+              <button type="button" className="btn btn--ink" onClick={copyRandom}>
+                おまかせでコピー
+              </button>
+              <Link href="/create" className="btn btn--line">
+                写真から作る
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {returning === true && recent.length > 0 && (
+        <section className="recent" aria-labelledby="recent-title">
+          <div className="recent__head">
+            <h2 id="recent-title" className="recent__title">
+              最近コピーした画像
+            </h2>
+            <button type="button" className="linkish" onClick={clearRecent}>
+              履歴を消す
+            </button>
+          </div>
+          <ul className="recent__list">
+            {recent.map((img) => (
+              <li key={img.id}>
+                <button
+                  type="button"
+                  className="recent__item"
+                  onClick={() => copyMarkdown(img)}
+                  aria-label={`${img.caption} の Markdown をもう一度コピー`}
+                >
+                  <img src={img.imageUrl} alt="" width={160} height={100} loading="lazy" onError={() => forgetCopy(img.id)} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="toolbar">
         <div className="tabs" role="tablist" aria-label="並び順">

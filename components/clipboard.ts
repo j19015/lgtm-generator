@@ -1,3 +1,5 @@
+import { type RecentImage, rememberCopy } from "./recent";
+
 // クリップボードへのコピーと、画面下の通知。どのページからも使う
 export async function copyText(text: string): Promise<boolean> {
   try {
@@ -27,10 +29,12 @@ export function countCopy(id: string) {
   fetch(`/api/images/${id}/copy`, { method: "POST", keepalive: true }).catch(() => {});
 }
 
-export async function copyMarkdown(image: { id: string; markdown: string }) {
+// remember: 「最近コピーした画像」に残すか。審査待ちの自分の投稿などは残さない
+export async function copyMarkdown(image: RecentImage, { remember = true } = {}) {
   const ok = await copyText(image.markdown);
   if (ok) {
     countCopy(image.id);
+    if (remember) rememberCopy(image);
     toast("Markdown をコピーしました。PR のコメント欄に貼り付けてください");
   } else {
     toast("コピーできませんでした", "error");
