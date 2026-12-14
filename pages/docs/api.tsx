@@ -1,0 +1,215 @@
+import { Link } from "@void/react";
+import {
+  CodeBlock,
+  DocsEndpoint,
+  DocsHeader,
+  DocsNote,
+  DocsRow,
+  DocsSection,
+  DocsTable,
+  DocsToc,
+} from "../../components/docs";
+import { CAPTION_GROUPS, CAPTIONS } from "../../src/captions";
+
+// 公開 API の説明。順番は Unsplash と GIPHY のドキュメントにならい、
+// すぐ試す → 決まり → 画像の形 → エンドポイント → エラー とした（docs/devlog/2026-12-14/search-and-api-docs.md）。
+// 例の画像は本番に実在する1枚（ラッコ、CC BY 2.0）。Chrome 拡張（extension/lib/api.js）もこの API だけで動いている。
+// routes/api/images/ の挙動を変えたら、このページと README の「API」、/llms.txt もそろえる
+const ORIGIN = "https://lgtmkit.com";
+
+const QUICK_CURL = `curl ${ORIGIN}/api/images/random`;
+
+const QUICK_FETCH = `const res = await fetch("${ORIGIN}/api/images/random");
+const { image } = await res.json();
+await navigator.clipboard.writeText(image.markdown);`;
+
+const SAMPLE_IMAGE = `{
+  "id": "s7hrFK5XLP",
+  "caption": "LGTM",
+  "imageUrl": "${ORIGIN}/i/s7hrFK5XLP.webp",
+  "pageUrl": "${ORIGIN}/p/s7hrFK5XLP",
+  "width": 800,
+  "height": 500,
+  "markdown": "[![LGTM](${ORIGIN}/i/s7hrFK5XLP.webp)](${ORIGIN}/p/s7hrFK5XLP)",
+  "credit": {
+    "title": "Sea-otter-morro-bay 13",
+    "creator": "Mike Baird from Morro Bay, USA ( bairdphotos.com )",
+    "creatorUrl": "https://www.flickr.com/people/72825507@N00",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sea-otter-morro-bay_13.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  "uploader": null,
+  "copyCount": 2,
+  "createdAt": "2026-12-14T05:30:24.260Z"
+}`;
+
+const LIST_RESPONSE = `{
+  "images": [ /* 上の形の画像が最大 24 件 */ ],
+  "nextPage": 2,
+  "seed": null
+}`;
+
+const LIST_CURL = `curl "${ORIGIN}/api/images?q=otter&caption=lgtm"`;
+
+const ERROR_BODY = `{ "error": "見つかりません" }`;
+
+const captionKeys = Object.keys(CAPTION_GROUPS) as (keyof typeof CAPTION_GROUPS)[];
+
+function joined(values: readonly string[]) {
+  return values.map((v, i) => (
+    <span key={v}>
+      {i > 0 && "・"}
+      <code>{v}</code>
+    </span>
+  ));
+}
+
+export default function ApiDocs() {
+  return (
+    <>
+      <DocsHeader
+        eyebrow="REST API"
+        title="API"
+        lede={
+          <>
+            ギャラリーの画像を JSON で返します。キーもログインもいりません。<Link href="/extension">Chrome 拡張</Link>
+            も、この API だけで動いています。
+          </>
+        }
+        facts={[
+          { label: "ベース URL", value: <code>{ORIGIN}</code> },
+          { label: "形式", value: "JSON（UTF-8）" },
+          { label: "認証", value: "不要" },
+          { label: "CORS", value: "どのサイトからでも読める" },
+        ]}
+      />
+
+      <DocsToc
+        items={[
+          { id: "quickstart", label: "すぐ試す" },
+          { id: "rules", label: "使うときの決まり" },
+          { id: "image", label: "画像の形" },
+          { id: "list", label: "GET /api/images" },
+          { id: "random", label: "GET /api/images/random" },
+          { id: "one", label: "GET /api/images/:id" },
+          { id: "file", label: "GET /i/:id.webp" },
+          { id: "errors", label: "エラー" },
+        ]}
+      />
+
+      <DocsSection id="quickstart" title="すぐ試す">
+        <p>おまかせの1枚を取ります。返ってきた <code>markdown</code> を PR のコメントに貼れば、そのまま画像が出ます。</p>
+        <CodeBlock label="ターミナル" code={QUICK_CURL} copyable />
+        <CodeBlock label="ブラウザの JavaScript" code={QUICK_FETCH} copyable />
+      </DocsSection>
+
+      <DocsSection id="rules" title="使うときの決まり">
+        <ol className="docs-rules">
+          <li>
+            <strong>クレジットを残す。</strong>
+            画像を貼るときは、詳細ページ（<code>pageUrl</code>）へのリンクを残してください。CC BY の写真は、作品名と作者の表示がライセンスの条件です。
+            <code>markdown</code> をそのまま使えば満たせます。
+          </li>
+          <li>
+            <strong>短い間に何度も呼ばない。</strong>
+            1 つの IP あたり、読み取りは 1 分に 120 回までです。超えると <code>429</code> を返すので、<code>Retry-After</code> の秒数だけ待ってください。
+            一覧はなるべくキャッシュしてください。
+          </li>
+        </ol>
+        <DocsNote>
+          画像の利用は<Link href="/terms">利用規約</Link>に従います。写真の作者が取り下げを望んだ画像や、通報で非公開になった画像は、予告なく返さなくなります。
+        </DocsNote>
+      </DocsSection>
+
+      <DocsSection id="image" title="画像の形">
+        <p>どの API も、画像を次の形で返します。</p>
+        <CodeBlock label="画像" code={SAMPLE_IMAGE} />
+        <DocsTable head={["フィールド", "内容"]}>
+          <DocsRow name="id">10 文字の ID</DocsRow>
+          <DocsRow name="caption">焼き込んだ文字。{joined(CAPTIONS)} のどれか</DocsRow>
+          <DocsRow name="imageUrl">画像（WebP）の URL</DocsRow>
+          <DocsRow name="width">幅（px）</DocsRow>
+          <DocsRow name="height">高さ（px）</DocsRow>
+          <DocsRow name="pageUrl">詳細ページの URL。写真のクレジットがあります</DocsRow>
+          <DocsRow name="markdown">
+            <code>[![caption](imageUrl)](pageUrl)</code>。PR にはこれを貼ります
+          </DocsRow>
+          <DocsRow name="credit">
+            Wikimedia Commons の写真から作った画像のクレジット（作品名・作者・元の URL・ライセンス）。投稿された画像では <code>null</code>
+          </DocsRow>
+          <DocsRow name="uploader">
+            投稿された画像なら <code>{`{ "name": "投稿した人の表示名" }`}</code>。それ以外は <code>null</code>
+          </DocsRow>
+          <DocsRow name="copyCount">コピーされた回数（「よく使われている」の並びに使う）</DocsRow>
+          <DocsRow name="createdAt">作った日時（ISO 8601、UTC）</DocsRow>
+        </DocsTable>
+        <DocsNote>
+          <code>credit</code> の中の値（とくに <code>creatorUrl</code>）と <code>uploader.name</code> は <code>null</code> のことがあります。
+        </DocsNote>
+      </DocsSection>
+
+      <DocsEndpoint id="list" method="GET" path="/api/images" summary="公開中の画像の一覧です。24 件ずつ返します。">
+        <DocsTable head={["クエリ", "内容"]}>
+          <DocsRow name="sort">
+            <code>new</code>（新着、既定）・<code>popular</code>（よく使われている）・<code>random</code>（シャッフル）
+          </DocsRow>
+          <DocsRow name="seed">
+            <code>random</code> のときの並びの種（1〜2147483646）。同じ種なら、ページを送っても同じ並びが続きます。省くか範囲の外なら新しく作り、レスポンスの{" "}
+            <code>seed</code> で返します（<code>random</code> 以外では <code>null</code>）
+          </DocsRow>
+          <DocsRow name="page">1 から（既定 1、最大 500）</DocsRow>
+          <DocsRow name="q">
+            言葉で絞り込みます。写真の名前・作者・投稿者・文字のどれかに当たるものを返します。英数字は語の頭から比べ（<code>otter</code> は
+            Sea-otter に当たり、<code>cat</code> は Bobcat に当たりません）、日本語は部分一致です。記号（<code>_ - ( ) , . ' /</code>
+            ）は空白として扱い、空白で区切ると、すべてに当たるものだけを返します。全角の英数字は半角として扱います。「ねこ」「犬」など、よく使う日本語は英語にも広げて探します（60 文字・5 語まで）
+          </DocsRow>
+          <DocsRow name="caption">
+            文字で絞り込みます。{joined(captionKeys)}。<code>lgtm</code> は LGTM・LGTM!・LGTM!! をまとめて返します
+          </DocsRow>
+        </DocsTable>
+        <CodeBlock label="レスポンス" code={LIST_RESPONSE} />
+        <p>
+          おかしな値はエラーにせず、既定の値に読み替えます（知らない <code>sort</code> は <code>new</code>、<code>page</code> は 1〜500 に収める、知らない{" "}
+          <code>caption</code> は無視）。ページ送りは <code>nextPage</code> を次の <code>page</code> に渡します。<code>null</code> なら最後のページです。応答はサーバー側で 1 分キャッシュするので、新しい画像やコピー数は少し遅れて出ます。
+        </p>
+        <CodeBlock label="例" code={LIST_CURL} copyable />
+      </DocsEndpoint>
+
+      <DocsEndpoint id="random" method="GET" path="/api/images/random" summary="公開中の画像からおまかせで1枚返します。">
+        <p>
+          <code>{`{ "image": 画像 }`}</code> を返します。毎回変わるので、キャッシュされません。
+        </p>
+      </DocsEndpoint>
+
+      <DocsEndpoint id="one" method="GET" path="/api/images/:id" summary="1枚を返します。">
+        <p>
+          <code>{`{ "image": 画像 }`}</code> を返します。サーバー側で 5 分キャッシュします。
+        </p>
+      </DocsEndpoint>
+
+      <DocsEndpoint id="file" method="GET" path="/i/:id.webp" summary="画像そのもの（WebP）です。">
+        <p>
+          1日キャッシュでき、<code>ETag</code> に対応しています。GitHub はこの URL を自前の画像プロキシ（camo）経由で表示します。無い画像や非公開の画像は、本文の無い
+          404 を返します。
+        </p>
+      </DocsEndpoint>
+
+      <DocsSection id="errors" title="エラー">
+        <p>
+          <code>/api/images</code> で始まる API は、失敗したときに HTTP のステータスと <code>error</code>（日本語の説明）を返します。エラーにも CORS の値が付くので、ほかのサイトからも中身を読めます。
+        </p>
+        <CodeBlock label="404 のとき" code={ERROR_BODY} />
+        <DocsTable head={["ステータス", "起きるとき"]}>
+          <DocsRow name="404">ID が無い、非公開になった、まだ画像が1枚も無い（おまかせ）</DocsRow>
+          <DocsRow name="429">短い間に呼びすぎた。<code>Retry-After</code> の秒数だけ待ってからもう一度どうぞ</DocsRow>
+          <DocsRow name="500">サーバーの問題。本文が JSON でないこともあります。少し待ってからもう一度どうぞ</DocsRow>
+        </DocsTable>
+        <DocsNote>
+          画像を作る、コピーを数える、通報する、投稿する API もありますが、このサイトの画面と拡張のためのものです。ほかのサイトから呼ぶことは想定しておらず、仕様は予告なく変わります。
+          不具合や要望は <a href="https://github.com/j19015/lgtmkit/issues" rel="noopener">GitHub の Issues</a> へどうぞ。
+        </DocsNote>
+      </DocsSection>
+    </>
+  );
+}

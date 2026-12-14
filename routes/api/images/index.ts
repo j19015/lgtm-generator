@@ -1,9 +1,12 @@
-// GET  /api/images  一覧（?sort=new|popular|random&seed=123&page=1。seed は random のときだけ使う）
+// GET  /api/images  一覧（?sort=new|popular|random&seed=123&page=1&q=cat&caption=lgtm。seed は random のときだけ使う）
+//      仕様は /docs/api（pages/docs/api.tsx）
 // POST /api/images  Wikimedia Commons の写真から LGTM を作る（{ photoId, caption }）
 import { images } from "@schema";
 import { defineHandler } from "void";
 import { env } from "void/env";
 import { and, count, db, eq, gt, ne } from "void/db";
+import { parseFilter } from "../../../src/filter";
+import { whereFor } from "../../../src/gallery";
 import { isCaption } from "../../../src/captions";
 import { clientHash } from "../../../src/ids";
 import { createFromPhoto, GenerateError } from "../../../src/lgtm";
@@ -21,13 +24,16 @@ const CREATES_PER_HOUR = 20;
 const NEW_PER_DAY = 80;
 
 export const GET = defineHandler(async (c) => {
+  // 公開中の画像は誰が読んでもよい。ほかのサイトや道具からも呼べるようにする（Cookie は送らせない）。
+  // エラーでも読めるよう、先に付ける
+  c.header("Access-Control-Allow-Origin", "*");
   const sort = parseSort(c.req.query("sort"));
   const seed = sort === "random" ? parseSeed(c.req.query("seed")) : null;
   const page = Math.min(500, Math.max(1, Number.parseInt(c.req.query("page") ?? "1", 10) || 1));
   const rows = await db
     .select()
     .from(images)
-    .where(eq(images.status, "published"))
+    .where(whereFor(parseFilter(c.req.query("q"), c.req.query("caption"))))
     .orderBy(...orderFor(sort, seed ?? 1))
     .limit(PAGE_SIZE + 1)
     .offset((page - 1) * PAGE_SIZE);
