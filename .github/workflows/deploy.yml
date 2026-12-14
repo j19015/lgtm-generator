@@ -55,3 +55,17 @@ jobs:
           for name in HASH_SALT; do
             if [ -n "${!name}" ]; then printf '%s' "${!name}" | npx void secret put "$name"; fi
           done
+
+      # 本番で「写真を探す → LGTM を作る → 画像を配る」が通るかを確かめる。
+      # 同じ写真と文字の組み合わせは作り直さずに既存のものを返すので、何度流しても画像は増えない
+      - name: Smoke test
+        env:
+          BASE: https://lgtm-generator.koki-weben-main.workers.dev
+        run: |
+          set -euo pipefail
+          id=$(curl -sf "$BASE/api/photos/search?q=otter" | jq -er '.results[0].id')
+          echo "photo: $id"
+          res=$(curl -sf -X POST "$BASE/api/images" -H 'Content-Type: application/json' -d "{\"photoId\":\"$id\",\"caption\":\"LGTM\"}")
+          echo "$res" | jq '{id: .image.id, markdown: .image.markdown, credit: .image.credit, existed}'
+          url=$(echo "$res" | jq -er '.image.imageUrl')
+          curl -sf -o /tmp/lgtm.webp -w "image: %{http_code} %{content_type} %{size_download} bytes\n" "$url"
