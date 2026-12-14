@@ -2,7 +2,7 @@
 // 見た目は pages/docs/docs.css（クラスは docs- 接頭辞）。構成は Unsplash・GIPHY などの公開 API の説明を参考にしている
 import type { Link } from "@void/react";
 import type { ComponentProps, ReactNode } from "react";
-import { copyText, toast } from "./clipboard";
+import { CopyButton } from "./CopyButton";
 
 // 左のナビに並べるページ。ページを足したら、ここに1行足す（/docs の一覧にも出る）
 export const DOCS_NAV: { href: ComponentProps<typeof Link>["href"]; label: string; summary: string }[] = [
@@ -128,21 +128,13 @@ export function DocsRow({ name, children }: { name: ReactNode; children: ReactNo
   );
 }
 
-// コード例。label は上に出す小さな名前。copyable なら右上に「コピー」を出す
-export function CodeBlock({ label, code, copyable = false }: { label: string; code: string; copyable?: boolean }) {
-  async function copy() {
-    if (await copyText(code)) toast("コピーしました");
-    else toast("コピーできませんでした", "error");
-  }
+// コード例。label は上に出す小さな名前。右上にコピーボタンを出す（応答の例も、試すときに写せるようにどれも出す）
+export function CodeBlock({ label, code }: { label: string; code: string }) {
   return (
     <figure className="docs-code">
       <figcaption>
         <span>{label}</span>
-        {copyable && (
-          <button type="button" className="linkish" onClick={copy} aria-label={`${label}のコードをコピー`}>
-            コピー
-          </button>
-        )}
+        <CopyButton text={code} label={`${label}のコードをコピー`} />
       </figcaption>
       <pre>
         <code>{code}</code>

@@ -1,0 +1,138 @@
+# 開発者向けの説明
+
+lgtmkit の構成、API、開発とデプロイの手順、投稿と審査の仕組みをまとめています。使う人向けの説明は [README.md](../README.md)（英語）と [README.ja.md](../README.ja.md) にあります。
+
+本番: https://lgtmkit.com
+
+## 構成
+
+すべて Cloudflare の上で動きます。
+
+| 役割 | 使うもの |
+| --- | --- |
+| アプリ（画面と API） | [Void](https://void.cloud)（Vite + Hono + React）を Workers にデプロイ |
+| 画像のメタデータ・通報・ログイン | D1 `lgtm-generator` |
+| ログイン | Void の Better Auth（GitHub だけ、`auth.ts`） |
+| 画像の本体（WebP） | R2 `lgtm-generator-images`（公開せず `/i/:id.webp` から配る） |
+| 文字の焼き込み | Images binding の `text()` / `draw()` |
+| 投稿の自動チェック | Workers AI（Clef、無料枠の中で使う） |
+| 自動収集 | Cron Trigger（`crons/collect.ts`。300 枚までは毎時 6 枚、その後は毎日 04:00 JST に 8 枚） |
+| デプロイ | GitHub Actions（`.github/workflows/deploy.yml`） |
+
+```
+pages/      画面（ギャラリー・つくる・投稿・詳細・拡張・AI・API の説明・使い方・規約・管理）。*.server.ts がデータを読む
+scripts/    手で動かす補助（ソーシャルプレビュー画像の生成）
+routes/     API と画像の配信
+src/        生成処理・Commons との通信など、画面と API で共有するもの
+crons/      定期実行
+extension/  Chrome 拡張（Manifest V3、ビルドなし。extension/README.md）
+db/         Drizzle のスキーマとマイグレーション
+public/     フォント（Anton、OFL）など
+```
+
+## API
+
+Chrome 拡張からも使う JSON API です。公開している読み取りの API は、サイトの [/docs/api](https://lgtmkit.com/docs/api)（`pages/docs/api.tsx`）に仕様を書いています。挙動を変えたら、そのページと `/llms.txt`（`routes/llms.txt.ts`）もそろえます。開発者向けのページは `/docs` 以下にまとめ、部品は `components/docs.tsx`、見た目は `pages/docs/docs.css` です。
+
+| メソッドとパス | 内容 |
+| --- | --- |
+| `GET /api/images?sort=new\|popular\|random&page=1&q=cat&caption=lgtm` | 一覧（24件ずつ）。`q` は言葉、`caption` は `lgtm`・`ship-it`・`approved` で絞り込む |
+| `GET /api/images/random` | ランダムに1枚 |
+| `GET /api/images/:id` | 1枚 |
+| `POST /api/images` | `{ photoId, caption }` から LGTM を作る（1時間20枚まで） |
+| `POST /api/images/:id/copy` | コピー回数を数える |
+| `POST /api/images/:id/report` | 通報（別々の人から3件で非公開） |
+| `GET /api/photos/search?q=cat` | 使える写真を探す |
+| `GET /api/uploads` | 自分の投稿（要ログイン） |
+| `POST /api/uploads` | 画像を投稿（multipart: `file`, `caption`, `agree`。審査待ちで保存、1日10枚まで） |
+| `DELETE /api/uploads/:id` | 自分の投稿を消す |
+| `POST /api/admin/images/:id` | 審査（`{ action: approve\|reject\|hide\|restore\|delete }`、管理者だけ） |
+| `GET /i/:id.webp` | 画像（公開中以外は投稿者と管理者だけ） |
+
+各画像には `markdown`（`[![LGTM](画像)](詳細ページ)`）が付いています。
+
+### 回数の制限
+
+1 つの IP（IPv6 は /64）あたりの回数です。超えると `429` と `Retry-After`（秒）を返します。数えるのは Cloudflare の Rate Limiting binding で、拠点ごとのおおよその数です（`void.config.ts` の `ratelimits`、`src/limits.ts`）。
+
+| 対象 | 上限 |
+| --- | --- |
+| `GET /api/*`、`POST /mcp`（MCP サーバー） | 1 分 120 回 |
+| `POST /api/images`、`POST /api/uploads` | 1 分 6 回 |
+| ほかの `POST`・`DELETE`（コピーの記録、通報、審査など） | 1 分 30 回 |
+| `POST /api/images` で新しく作る枚数 | 1 人 1 時間 20 枚、全員で 1 日 80 枚 |
+| `POST /api/uploads` | 1 人 1 日 10 枚、全員で 1 日 50 枚 |
+
+ログイン（`/api/auth/*`）も同じ決まりで数えます。画像（`/i/`）は数えません（GitHub の camo がまとめて取りに来るため）。全員での上限は、Images（月 5,000 変換）と Workers AI（1 日 10,000 ニューロン）の無料枠を使い切らないためのものです。
+
+## MCP サーバー
+
+`POST /mcp` は、AI エージェントが PR を承認するときに LGTM 画像を取るための MCP サーバーです（Streamable HTTP、状態なし、読み取り専用、ログイン不要）。本体は `src/mcp.ts`、使う人向けの説明はサイトの [/docs/mcp](https://lgtmkit.com/docs/mcp)（`/ai` からも転送）です。
+
+```sh
+claude mcp add --transport http --scope user lgtm https://lgtmkit.com/mcp
+```
+
+| ツール | 内容 |
+| --- | --- |
+| `get_lgtm_image` | おまかせで1枚（`query`・`caption` で絞り込み可） |
+| `search_lgtm_images` | 写真の題名で探して最大10枚 |
+
+プロトコルは 2026-07-28（`initialize` なし、毎回 `_meta` で版を送る）と、2025-03-26〜2025-11-25（`initialize` あり）の両方に答えます。セッションも SSE も使わないので、Durable Objects などは要りません。公開中の画像の一覧は Worker のメモリに5分持ち（`src/mcp-tools.ts`）、呼ぶたびに D1 を読まないようにしています。
+
+## Chrome 拡張
+
+`extension/` にあります。GitHub のコメント欄のボタン、右クリック、`Alt+Shift+L` から LGTM の Markdown を貼れます。使う人向けの説明はサイトの [/extension](https://lgtmkit.com/extension)、開発と公開の手順は [extension/README.md](../extension/README.md) です。
+
+## 開発
+
+Node.js 24.22 以上が必要です（`.nvmrc` は `24` なので、古い 24 系なら上げてください）。
+
+```sh
+npm install
+npm run db:migrate   # ローカルの D1 にテーブルを作る
+npm run dev          # http://localhost:5173
+npm run typecheck
+```
+
+- ローカルで GitHub ログインを試すには、`.env` に `AUTH_GITHUB_CLIENT_ID` / `AUTH_GITHUB_CLIENT_SECRET`（Callback が `http://localhost:5173/api/auth/callback/github` の OAuth App）を入れます。
+- ローカルの Images シミュレーターは `text()` / `draw()` を持たないため、開発中は文字なしの画像で保存されます。文字の仕上がりは本番で確かめます。
+- スキーマを変えたら `npx void db generate` でマイグレーションを作り、コミットします。本番には `void deploy` が当てます。
+
+## デプロイ
+
+main に入ると GitHub Actions が `void deploy` を実行します。リポジトリの secrets に次の2つが必要です。
+
+- `CLOUDFLARE_API_TOKEN`: Workers Scripts Edit（初回は Workers Admin 相当）、D1 Edit、Workers R2 Storage Edit を持つトークン
+- `CLOUDFLARE_ACCOUNT_ID`
+
+Worker の Secret に入れるもの（deploy.yml が GitHub の secrets から入れる。無いものは飛ばす）:
+
+- `HASH_SALT`
+- `AUTH_GITHUB_CLIENT_ID` / `AUTH_GITHUB_CLIENT_SECRET`: GitHub の OAuth App。Redirect URI は `https://lgtmkit.com/api/auth/callback/github`（旧 workers.dev のものも残してある）。無いあいだはログインできないだけで、他は動く
+
+## 投稿と審査
+
+- 投稿は保存の前に Workers AI（`@cf/cloudflare/clef-flash`、`src/moderation.ts`）で自動チェックする。性的・暴力・差別の確率が高いものは保存せずに断り、気になる点（人の顔・キャラクター・個人情報・透かしなど）があるものは「要注意」として審査画面の先頭に出す。要注意の画像は報告 1 件で非公開になる。ローカル開発では AI を呼ばない。
+- 投稿は審査待ち（`pending`）で保存し、管理者が `/admin` で公開する。管理者は `void.config.ts` の `ADMIN_GITHUB_IDS`（GitHub の数字の ID）で決める。
+- 元の画像は保存せず、800×500 の WebP に作り直したものだけを R2 に置く。
+- 報告が 3 件で自動で非公開（`hidden`）になり、`/admin` に出る。
+- 利用規約は `pages/terms.tsx`。中身を変えたら `src/terms.ts` の `TERMS_VERSION` を上げる。
+
+秘密の値は Worker の Secret に入れます（`npx void secret put HASH_SALT`）。
+
+## 開発ログ
+
+開発の経緯（判断の理由、つまずき、スクリーンショット）を [`docs/devlog/`](devlog/README.md) に日付ごとに残しています。作業が終わったら、`docs/devlog/YYYY-MM-DD/<slug>.md` をテンプレートどおりに書いて PR に含めます。手順は [docs/devlog/README.md](devlog/README.md) にあります。
+
+## README とリポジトリの見た目
+
+- README は英語の [README.md](../README.md) と日本語の [README.ja.md](../README.ja.md) の2つです。片方を変えたら、もう片方もそろえます。
+- README の「Add your own」の3枚は本番の `/i/:id.webp` をそのまま表示しています。非公開になったら差し替え、写真のクレジット（作品名・作者・ライセンス）も直します。先頭のスクリーンショット（`docs/images/extension-preview.jpg`）にはコアラ（WdP6FNLNVJ、CC BY 3.0）が写っているので、その画像を差し替えてもクレジットは残します。
+- README の先頭のバナー（`docs/images/banner-light.png`・`banner-dark.png`）と、GitHub のソーシャルプレビュー（1280×640）は、どちらも `python3 scripts/social-preview.py`（Pillow と Inter・JetBrains Mono のフォントが要る。Linux のコンテナが楽）で作ります。ソーシャルプレビューは `docs/images/social-preview.png` をリポジトリの Settings → General → Social preview から上げます（API では設定できません）。サイトの OGP 画像は `public/og.png` で別物です。
+
+## ライセンス表示
+
+- コードは [MIT](../LICENSE) です。
+- 写真のクレジットは各画像の詳細ページ（`/p/:id`）に出します。写真は Commons の各作品のライセンス、投稿画像は利用規約（`pages/terms.tsx`）に従い、MIT の対象外です。
+- 文字のフォントは [Anton](https://fonts.google.com/specimen/Anton)（SIL Open Font License 1.1、`public/fonts/OFL-Anton.txt`）です。

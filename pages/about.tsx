@@ -19,10 +19,18 @@ export default function About() {
           自分で撮った写真は、GitHub でログインして<Link href="/upload">投稿</Link>できます。確認のあとでギャラリーに公開されます。
         </li>
       </ol>
-      <p>
-        GitHub のコメント欄から直接貼りたいときは、<Link href="/extension">Chrome 拡張</Link>が便利です。
-        自分の道具から使うなら <Link href="/docs/api">API</Link> もあります。
-      </p>
+      <h2>サイトを開かずに使う</h2>
+      <ul>
+        <li>
+          <Link href="/extension">Chrome 拡張</Link>: GitHub のコメント欄のボタン、右クリック、ショートカットから貼れます。
+        </li>
+        <li>
+          <Link href="/docs/mcp">MCP</Link>: Claude Code などの AI エージェントが PR を承認するとき、LGTM 画像を添えられます。設定に1行足すだけです。
+        </li>
+        <li>
+          <Link href="/docs/api">API</Link>: 画像の一覧やおまかせの1枚を JSON で返します。Slack のボットや自作の道具からどうぞ。
+        </li>
+      </ul>
       <p>
         コピーされる Markdown は <code>[![LGTM](画像)](詳細ページ)</code> の形です。画像を押した人は、元の写真のクレジットを確かめられます。
       </p>

@@ -183,6 +183,13 @@ button {
   background: var(--paper-sunk);
 }
 
+/* 狭い画面ではメニューの間を詰め、なるべく1画面に収める（収まらなければ横にずらせる）。文字の大きさは下の 560px の所 */
+@media (max-width: 380px) {
+  .nav {
+    gap: 0;
+  }
+}
+
 .main {
   flex: 1;
   padding-block: 0 80px;
