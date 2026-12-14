@@ -5,6 +5,7 @@ import { voidReact } from "@void/react/plugin";
 export default defineConfig({
   plugins: [
     voidPlugin(),
-    voidReact({ react: { compiler: true } }),
+    // viewTransitions: ページを移るときに、ちらつかせず短く溶け合わせる（pages/transitions.css）
+    voidReact({ react: { compiler: true }, viewTransitions: true }),
   ],
 });

@@ -1,4 +1,4 @@
-import { Link, useRouter } from "@void/react";
+import { Link, useNavigation, useRouter } from "@void/react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { copyMarkdown, toast } from "../components/clipboard";
 import { ImageCard } from "../components/ImageCard";
@@ -27,6 +27,11 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
 
   // 並び順を切り替えたとき・シャッフルし直したとき（ページの props が変わったとき）に一覧を差し替える
   const filtered = isFiltered(filter);
+
+  // ギャラリーの並びや絞り込みを読み込んでいるあいだは、一覧を少し薄くして「押した」が伝わるようにする
+  // （すぐ終わるときは CSS の遅延で薄くならない）
+  const navigation = useNavigation();
+  const busy = navigation.state === "loading" && navigation.location?.pathname === "/";
   // スマホでは検索の行を畳んでおき、虫眼鏡で開く。絞り込んでいるときは開いたまま
   const [finderOpen, setFinderOpen] = useState(filtered);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -85,20 +90,20 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
   // 押すたびに新しい種で並べ直す。URL に種が残るので、戻る・共有でも同じ並びになる
   function shuffle() {
     const next = 1 + Math.floor(Math.random() * 2147483646);
-    router.visit(galleryHref("random", next, filter));
+    router.visit(galleryHref("random", next, filter), { preserveScroll: true });
   }
 
   // 言葉は Enter（または「探す」）で確定する。打つたびに読み直すと、日本語の変換中に画面が動く
   function submitSearch(e: FormEvent) {
     e.preventDefault();
-    router.visit(galleryHref(sort, seed, { ...filter, q: q.replace(/\s+/g, " ").trim() }));
+    router.visit(galleryHref(sort, seed, { ...filter, q: q.replace(/\s+/g, " ").trim() }), { preserveScroll: true });
   }
   // 文字を切り替えるときは、入力欄に打ってまだ確定していない言葉も引き継ぐ
   function captionHref(caption: CaptionGroup | null) {
     return galleryHref(sort, seed, { q: q.replace(/\s+/g, " ").trim(), caption });
   }
   function pickCaption(caption: CaptionGroup | null) {
-    router.visit(captionHref(caption));
+    router.visit(captionHref(caption), { preserveScroll: true });
   }
 
   async function copyRandom() {
@@ -192,10 +197,10 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
 
       <div className="toolbar">
         <div className="tabs" role="group" aria-label="並び順">
-          <Link href={galleryHref("new", null, filter)} className="tab" aria-current={sort === "new" ? "page" : undefined}>
+          <Link href={galleryHref("new", null, filter)} preserveScroll className="tab" aria-current={sort === "new" ? "page" : undefined}>
             新着
           </Link>
-          <Link href={galleryHref("popular", null, filter)} className="tab" aria-current={sort === "popular" ? "page" : undefined}>
+          <Link href={galleryHref("popular", null, filter)} preserveScroll className="tab" aria-current={sort === "popular" ? "page" : undefined}>
             よく使われている
           </Link>
           <button
@@ -272,13 +277,14 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
           </span>
           <div className="finder__captions" role="group" aria-label="文字で絞り込む">
             {/* JavaScript が無くても切り替えられるよう、リンクにする */}
-            <Link href={captionHref(null)} className="seg" aria-current={filter.caption === null ? "true" : false}>
+            <Link href={captionHref(null)} preserveScroll className="seg" aria-current={filter.caption === null ? "true" : false}>
               すべて
             </Link>
             {(Object.keys(CAPTION_GROUPS) as CaptionGroup[]).map((key) => (
               <Link
                 key={key}
                 href={captionHref(filter.caption === key ? null : key)}
+                preserveScroll
                 className="seg seg--display"
                 aria-current={filter.caption === key ? "true" : false}
               >
@@ -296,7 +302,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
             {filter.q && <span className="finder__term">「{filter.q}」</span>}
             {filter.caption && <span className="finder__term finder__term--display">{CAPTION_GROUPS[filter.caption].label}</span>}
             <span>{total ?? 0} 枚</span>
-            <Link href={galleryHref(sort, seed, { q: "", caption: null })} className="linkish">
+            <Link href={galleryHref(sort, seed, { q: "", caption: null })} preserveScroll className="linkish">
               絞り込みを外す
             </Link>
           </p>
@@ -324,7 +330,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
           </Link>
         </div>
       ) : (
-        <div className="grid">
+        <div className="grid" data-busy={busy || undefined} aria-busy={busy || undefined}>
           {list.map((img, i) => (
             <ImageCard key={img.id} image={img} priority={i < 6} />
           ))}
