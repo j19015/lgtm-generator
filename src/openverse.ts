@@ -5,6 +5,8 @@
 // - cc0 / pdm: 表示義務なし
 // - by: 作者・タイトル・ライセンスの表示が必要（詳細ページに出す）
 // BY-SA は加工後の画像にも同じライセンスを付ける必要があり、ND は改変不可なので使わない。
+import { env } from "void/env";
+
 export const ALLOWED_LICENSES = ["cc0", "pdm", "by"] as const;
 
 const API = "https://api.openverse.org/v1";
@@ -47,9 +49,37 @@ export function isOpenverseId(id: unknown): id is string {
   return typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id);
 }
 
+// 匿名で呼ぶと、Workers の送信元 IP を共有する他の利用者と枠を分け合うことになり、すぐ 429 になる。
+// 登録したクライアント（OPENVERSE_CLIENT_ID / SECRET）があれば、そのトークンで呼ぶ。
+let cachedToken: { value: string; expiresAt: number } | null = null;
+
+async function accessToken(): Promise<string | null> {
+  const id = env.OPENVERSE_CLIENT_ID;
+  const secret = env.OPENVERSE_CLIENT_SECRET;
+  if (!id || !secret) return null;
+  if (cachedToken && cachedToken.expiresAt > Date.now() + 60_000) return cachedToken.value;
+  const res = await fetch(`${API}/auth_tokens/token/`, {
+    method: "POST",
+    headers: { "User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "client_credentials", client_id: id, client_secret: secret }),
+  });
+  if (!res.ok) {
+    console.error(`[openverse] token request failed: ${res.status} ${(await res.text()).slice(0, 200)}`);
+    return null;
+  }
+  const data = (await res.json()) as { access_token: string; expires_in: number };
+  cachedToken = { value: data.access_token, expiresAt: Date.now() + data.expires_in * 1000 };
+  return cachedToken.value;
+}
+
 async function ovFetch(path: string): Promise<Response> {
+  const token = await accessToken();
   return fetch(`${API}${path}`, {
-    headers: { "User-Agent": UA, Accept: "application/json" },
+    headers: {
+      "User-Agent": UA,
+      Accept: "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     // 同じ検索は1時間、Cloudflare のキャッシュから返す（匿名の回数制限に当たりにくくする）
     cf: { cacheTtl: 3600, cacheEverything: true },
   } as RequestInit);

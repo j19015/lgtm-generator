@@ -2,6 +2,7 @@
 // POST /api/images  Openverse の画像から LGTM を作る（{ openverseId, caption }）
 import { images } from "@schema";
 import { defineHandler } from "void";
+import { env } from "void/env";
 import { and, count, db, desc, eq, gt } from "void/db";
 import { isCaption } from "../../../src/captions";
 import { clientHash } from "../../../src/ids";
@@ -35,7 +36,7 @@ export const POST = defineHandler(async (c) => {
   if (!body || !isOpenverseId(body.openverseId)) return c.json({ error: "画像を選んでください" }, 400);
   if (!isCaption(body.caption)) return c.json({ error: "文字を選んでください" }, 400);
 
-  const who = await clientHash(c.req.header("CF-Connecting-IP"), c.env.HASH_SALT ?? "lgtm-generator");
+  const who = await clientHash(c.req.header("CF-Connecting-IP"), env.HASH_SALT ?? "lgtm-generator");
   const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
   const [{ n }] = await db
     .select({ n: count() })

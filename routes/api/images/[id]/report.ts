@@ -1,6 +1,7 @@
 // POST /api/images/:id/report  通報。別々の人から3件集まったら一覧と配信から外す
 import { images, reports } from "@schema";
 import { defineHandler } from "void";
+import { env } from "void/env";
 import { db, eq, sql } from "void/db";
 import { clientHash, isImageId } from "../../../../src/ids";
 
@@ -14,7 +15,7 @@ export const POST = defineHandler(async (c) => {
 
   const body = (await c.req.json().catch(() => ({}))) as { reason?: unknown };
   const reason = typeof body.reason === "string" ? body.reason.slice(0, 500) : null;
-  const who = await clientHash(c.req.header("CF-Connecting-IP"), c.env.HASH_SALT ?? "lgtm-generator");
+  const who = await clientHash(c.req.header("CF-Connecting-IP"), env.HASH_SALT ?? "lgtm-generator");
 
   const inserted = await db.insert(reports).values({ imageId: id, reporterHash: who, reason }).onConflictDoNothing().returning();
   if (inserted.length > 0) {
