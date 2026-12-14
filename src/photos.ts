@@ -10,7 +10,7 @@
 
 const API = "https://commons.wikimedia.org/w/api.php";
 // Wikimedia の User-Agent の決まりに沿って、連絡先（リポジトリ）を入れる
-const UA = "lgtm-generator/1.0 (https://github.com/j19015/lgtm-generator)";
+const UA = "lgtm-generator/1.0 (https://github.com/j19015/lgtmkit)";
 
 export type PhotoResult = {
   id: string;
