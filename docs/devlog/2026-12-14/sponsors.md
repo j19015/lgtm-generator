@@ -1,7 +1,7 @@
 # GitHub Sponsors で支援を受け付ける準備
 
 - 日付: 2026-12-14
-- PR: #PRNUM
+- PR: #19
 - スレッド: GitHub Sponsors で支援を受け付ける
 
 ## ひとことで
