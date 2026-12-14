@@ -10,9 +10,10 @@
 // カテゴリの一覧は検索を使わないので安定する。猫と犬だけは合うカテゴリが無いので検索も残す。
 import { env } from "cloudflare:workers";
 import { images } from "@schema";
-import { and, count, db, eq, inArray } from "void/db";
+import { and, count, db, eq, gte, inArray, lt } from "void/db";
 import { defineScheduled } from "void";
 import type { Caption } from "../src/captions";
+import { notifyIndexNow } from "../src/indexnow";
 import { createFromPhoto } from "../src/lgtm";
 import { categoryPhotos, type PhotoResult, searchPhotos } from "../src/photos";
 import { fillMissingThumbs } from "../src/thumbs";
@@ -81,6 +82,9 @@ export default defineScheduled(async (controller) => {
     return 0;
   });
   if (thumbs > 0) console.log(`[cron] made ${thumbs} thumbnails`);
+  // この 1 時間に公開された画像（作成の API と、前回のこの cron で作ったもの）を検索エンジンに知らせる。
+  // 審査で公開した投稿は、審査の API（routes/api/admin/images/[id].ts）がその場で送る
+  await announceNewImages(time).catch((err) => console.error("[cron] indexnow failed", err));
   const hour = new Date(time).getUTCHours();
   const published = await db.select({ n: count() }).from(images).where(eq(images.status, "published")).get();
   const backfill = (published?.n ?? 0) < TARGET;
@@ -128,3 +132,16 @@ export default defineScheduled(async (controller) => {
   }
   console.log(`[cron] made ${made} images (backfill=${backfill})`);
 });
+
+// 前の実行から今回の実行までに作られた公開中の画像。images_status_created の索引で読むので、読む行は新しい分だけ
+async function announceNewImages(time: number) {
+  const until = new Date(time).toISOString();
+  const since = new Date(time - 3_600_000).toISOString();
+  const rows = await db
+    .select({ id: images.id })
+    .from(images)
+    .where(and(eq(images.status, "published"), gte(images.createdAt, since), lt(images.createdAt, until)))
+    .all();
+  const sent = await notifyIndexNow(rows.map((r) => r.id));
+  if (sent > 0) console.log(`[cron] indexnow: sent ${sent} urls`);
+}

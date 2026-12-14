@@ -113,6 +113,10 @@ Worker の Secret に入れるもの（deploy.yml が GitHub の secrets から�
 - `HASH_SALT`
 - `AUTH_GITHUB_CLIENT_ID` / `AUTH_GITHUB_CLIENT_SECRET`: GitHub の OAuth App。Redirect URI は `https://lgtmkit.com/api/auth/callback/github`（旧 workers.dev のものも残してある）。無いあいだはログインできないだけで、他は動く
 
+## 運用（監視・セキュリティ・検索）
+
+稼働監視、CSP、依存の更新、IndexNow、D1 の戻し方などは [docs/operations.md](operations.md) にまとめています。項目の状態が変わったら、そこを直します。
+
 ## 投稿と審査
 
 - 投稿は保存の前に Workers AI（`@cf/cloudflare/clef-flash`、`src/moderation.ts`）で自動チェックする。性的・暴力・差別の確率が高いものは保存せずに断り、気になる点（人の顔・キャラクター・個人情報・透かしなど）があるものは「要注意」として審査画面の先頭に出す。要注意の画像は報告 1 件で非公開になる。ローカル開発では AI を呼ばない。
