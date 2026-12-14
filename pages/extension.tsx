@@ -3,8 +3,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { copyText, toast } from "../components/clipboard";
 
 // ストアに出るまでは、GitHub Releases の ZIP を「パッケージ化されていない拡張機能」として読み込んでもらう
-const ZIP_URL = "https://github.com/j19015/lgtm-generator/releases/latest/download/lgtm-extension.zip";
-const SOURCE_URL = "https://github.com/j19015/lgtm-generator/tree/main/extension";
+const ZIP_URL = "https://github.com/j19015/lgtmkit/releases/latest/download/lgtm-extension.zip";
+const SOURCE_URL = "https://github.com/j19015/lgtmkit/tree/main/extension";
 
 // 拡張の content/site.js が <html data-lgtm-extension="0.1.0"> を付ける
 function useInstalledVersion() {
