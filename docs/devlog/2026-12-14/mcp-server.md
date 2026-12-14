@@ -1,0 +1,85 @@
+# AI の承認にも LGTM 画像を添える MCP サーバー
+
+- 日付: 2026-12-14
+- PR: （この PR）
+- スレッド: AI レビューで LGTM 画像を使える MCP を作る
+
+## ひとことで
+
+`https://lgtmkit.com/mcp` に MCP サーバーを足しました。Claude Code などの AI エージェントが PR を承認するとき、LGTM 画像の Markdown を取ってコメントに貼れます。`claude mcp add` を1行実行すれば使え、ログインもキーもいりません。導入方法は新しいページ `/ai` にまとめました。
+
+## やったこと
+
+| 時刻（JST） | できごと |
+| --- | --- |
+| 17:31 | Koki さん「AI にレビューさせて承認させるのはいいんだけど味気ない。MCP 経由とかで使わせるのは難しい？」 |
+| 17:31 | 既存の Worker に `/mcp` を足す案で「おk」 |
+| 17:35 | MCP の最新の仕様を調べる。2026-07-28 版で大きく変わっていた（後述） |
+| 17:34 | Koki さん「お金は追加でかからない？ちゃんとコストは気にしていきたい」。状態を持たない作りにして、無料枠の中に収まることを確かめる |
+| 17:40 | `src/mcp.ts`（プロトコル）、`src/mcp-tools.ts`（D1 の検索）、`routes/mcp.ts`（入口）を実装 |
+| 17:50 | curl と MCP の公式 TypeScript SDK（1.32.2）で、新旧の両方の版を確かめる |
+| 17:55 | 導入方法のページ `/ai` を作り、スマホで横にはみ出す箇所を直す |
+
+### ツール
+
+| 名前 | 内容 |
+| --- | --- |
+| `get_lgtm_image` | おまかせで1枚。英語のキーワード（`cat` など）と文字（`SHIP IT` など）で絞り込める。合うものが無ければ、おまかせの1枚を返す |
+| `search_lgtm_images` | 写真の題名で探して最大10枚。AI が文脈に合う1枚を選ぶ |
+
+あわせて、プロンプト `approve_with_lgtm` を1つ用意しました。Claude Code では `/mcp__lgtm__approve_with_lgtm` として、レビューから承認までを決まった手順で頼めます。
+
+サーバーの `instructions` には「承認するときは get_lgtm_image を呼び、Markdown をそのまま最後に貼る。Markdown は変えない（詳細ページへのリンクが写真のクレジットになるため）」と書きました。CC BY の表示義務を、AI が Markdown を書き換えて壊さないようにするためです。
+
+![/ai のページ（PC）](images/mcp-server-desktop.png)
+
+## 判断と理由
+
+- MCP サーバーは既存の Worker の中に、状態を持たない形で作りました。Cloudflare の MCP の例は Durable Objects（`McpAgent`）を使うものが多いですが、このサーバーは画像を1枚返すだけで、会話の状態がいりません。1回の POST に1回の JSON で答えるだけにしたので、Durable Objects も KV も SSE の常時接続も使いません。1回の呼び出しは D1 の読み取り1回です。Koki さんがコストを気にしていたこともあり、この形にしました。
+- 追加の費用はかからない見込みです。Workers の無料枠は1日10万リクエスト、D1 は1日500万行の読み取りです。`ORDER BY RANDOM()` は公開中の行をすべて読むので、画像が1,000枚なら1回で1,000行、1日5,000回まで無料枠に収まります。有料プランにしていなければ、超えても課金はされず失敗するだけです。
+- 公式の SDK は使わずに書きました。公式の `@modelcontextprotocol/sdk` は Node 向けの部品が多く、Worker に入れると重くなります。ツール2つとプロンプト1つなら JSON-RPC を直接書いても200行ほどで済み、仕様のどの版に答えるかも自分で決められます。
+- ログインはいらず、読み取りだけです。返すのは公開の `/api/images` と同じものだけです。キーワードは保存しません。
+- キーワードは写真の英語の題名と部分一致で比べます。写真は Wikimedia Commons のもので、題名（ファイル名）がほとんど英語のためです。日本語での検索は、並行して進めている画像検索ができたらそちらに寄せます。
+
+## つまずき
+
+### MCP の仕様が 2026-07-28 版で大きく変わっていた
+
+作り始める前に仕様を確かめると、2026-07-28 版で次のように変わっていました。
+
+- `initialize` の手順が無くなり、毎回のリクエストの `_meta` に `io.modelcontextprotocol/protocolVersion` を載せる
+- セッション（`Mcp-Session-Id`）と、GET で開く SSE の常時接続が無くなった
+- サーバーは `server/discover` を必ず持つ
+- POST には `MCP-Protocol-Version`・`Mcp-Method`・`Mcp-Name` のヘッダーが必須で、本文と食い違えば 400（`-32020`）
+- 結果には `resultType: "complete"` を付ける
+
+一方で、手元の Claude Code や公式 SDK（1.32.2）は、まだ `initialize` から始める古い版（2025-06-18 など）で話してきます。そこで、`_meta` に版があれば新しい版として、無ければ古い版として答える「両対応」にしました。状態を持たない作りは新しい版の考え方そのままなので、古い版のときもセッション ID を出さずに済みます。
+
+```
+$ curl ... -d '{"jsonrpc":"2.0","id":9,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"1900-01-01"}}}'
+{"jsonrpc":"2.0","id":9,"error":{"code":-32022,"message":"Unsupported protocol version","data":{"supported":["2026-07-28","2025-11-25","2025-06-18","2025-03-26"],"requested":"1900-01-01"}}} 400
+```
+
+### Claude Code そのものでは試せなかった
+
+クラウドの作業環境の Claude Code はサインインしていないため、`claude -p` で実際に承認コメントを書かせる確認はできませんでした。`claude mcp add` で登録できることと、Claude Code と同じ公式 SDK のクライアントで接続、ツール一覧、呼び出し（`outputSchema` の検証を含む）、プロンプトが通ることまでを確かめています。本番に出たら、手元の Claude Code で確かめます。
+
+### スマホで横にはみ出した
+
+コマンドの `<pre>` は折り返さないため、グリッドの子が中身の幅に引っぱられてページ全体が横にはみ出しました。グリッドの列を `minmax(0, 1fr)` にして直しました。CLAUDE.md に足す1行は文章なので、折り返すようにしています。
+
+## ブログに使えそうな話
+
+- 「AI の承認は味気ない」という一言から MCP サーバーへ。AI に LGTM 画像を貼らせる、という題材の面白さ
+- MCP 2026-07-28 版の「状態を持たない」変更と、古い版との両対応を200行で書く話
+- Durable Objects を使わず、無料枠に収まる MCP サーバー
+- 承認コメントの見本（下の図）
+
+![/ai のページ（スマホ）](images/mcp-server-mobile.png)
+
+## 関連
+
+- [MCP 2026-07-28 の変更点](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [Streamable HTTP（2026-07-28）](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [バージョンと互換性（2026-07-28）](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+- [Codex の MCP 設定](https://developers.openai.com/codex/mcp)
