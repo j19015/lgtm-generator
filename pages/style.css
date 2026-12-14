@@ -1001,10 +1001,31 @@ button {
 /* ---- ログイン ---- */
 
 .nav {
+  margin-left: auto;
+}
+
+.account {
+  display: flex;
   align-items: center;
 }
 
-.nav .nav__me {
+.account .nav__me:hover,
+.account .nav__me[aria-current="page"] {
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+
+.nav {
+  align-items: center;
+}
+
+.account .nav__me {
+  border-radius: 999px;
+  font-size: 14px;
+  text-decoration: none;
+  color: var(--ink-soft);
+  padding-block: 6px;
+  padding-right: 12px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -1352,4 +1373,75 @@ button {
 
 .mine__head .lede {
   margin-top: 8px;
+}
+
+/* ---- 監査で見つけた細かな直し（2026-12-14） ---- */
+
+/* 名前が長いときは名前だけを省略し、ライセンスの札は切らない */
+.card__by {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 「詳細」を指で押しやすく（見た目の位置は変えない） */
+.card__more {
+  padding: 10px 0 10px 12px;
+  margin: -10px 0;
+}
+
+.nav a,
+.nav__login {
+  white-space: nowrap;
+}
+
+/* タッチの画面では「押すとコピー」の札が押した後に残るので出さない */
+@media (hover: none) {
+  .card__cta {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  /* 狭い画面ではロゴとログインを1行目、メニューを2行目に置く。入りきらなければ横にずらせる */
+  .masthead {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding-block: 14px 10px;
+  }
+
+  .nav {
+    order: 3;
+    width: calc(100% + 20px);
+    margin: 0 -10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* 最初の画像が1画面目に入るよう、見出しを詰める */
+  .intro {
+    padding-block: 28px 24px;
+    gap: 16px;
+  }
+
+  .intro__title {
+    font-size: 30px;
+  }
+
+  .intro__body p {
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+
+  .intro__body br {
+    display: none;
+  }
+
+  .intro__actions .btn {
+    flex: 1;
+  }
 }

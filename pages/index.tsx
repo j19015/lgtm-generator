@@ -1,5 +1,5 @@
 import { Link } from "@void/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { copyMarkdown, toast } from "../components/clipboard";
 import { ImageCard } from "../components/ImageCard";
 import type { PublicImage } from "../src/present";
@@ -20,6 +20,24 @@ export default function Gallery({ sort, images, hasMore }: Props) {
     setMore(hasMore);
   }
 
+  // 「おまかせでコピー」で使う1枚を先に選んでおく
+  const nextRandom = useRef<PublicImage | null>(null);
+  async function fetchRandom(): Promise<PublicImage | null> {
+    try {
+      const res = await fetch("/api/images/random");
+      if (!res.ok) return null;
+      return ((await res.json()) as { image: PublicImage }).image;
+    } catch {
+      return null;
+    }
+  }
+  function pickRandom() {
+    fetchRandom().then((image) => {
+      nextRandom.current = image;
+    });
+  }
+  useEffect(pickRandom, []);
+
   async function loadMore() {
     setLoading(true);
     try {
@@ -36,9 +54,14 @@ export default function Gallery({ sort, images, hasMore }: Props) {
   }
 
   async function copyRandom() {
-    const res = await fetch("/api/images/random");
-    if (!res.ok) return toast("まだ画像がありません", "error");
-    const { image } = (await res.json()) as { image: PublicImage };
+    // Safari は、押してから通信を待つとコピーを許さない。先に1枚選んでおき、押した瞬間にコピーする
+    const picked = nextRandom.current;
+    nextRandom.current = null;
+    const done = picked ? copyMarkdown(picked) : null;
+    pickRandom();
+    if (done) return done;
+    const image = await fetchRandom();
+    if (!image) return toast("まだ画像がありません", "error");
     await copyMarkdown(image);
   }
 
