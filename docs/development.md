@@ -130,7 +130,7 @@ Worker の Secret に入れるもの（deploy.yml が GitHub の secrets から�
 
 - README は英語の [README.md](../README.md) と日本語の [README.ja.md](../README.ja.md) の2つです。片方を変えたら、もう片方もそろえます。
 - README の「Add your own」の3枚は本番の `/i/:id.webp` をそのまま表示しています。非公開になったら差し替え、写真のクレジット（作品名・作者・ライセンス）も直します。先頭のスクリーンショット（`docs/images/extension-preview.jpg`）にはコアラ（WdP6FNLNVJ、CC BY 3.0）が写っているので、その画像を差し替えてもクレジットは残します。
-- README の先頭のバナー（`docs/images/banner-light.png`・`banner-dark.png`）と、GitHub のソーシャルプレビュー（1280×640）は、どちらも `python3 scripts/social-preview.py`（Pillow と Inter・JetBrains Mono のフォントが要る。Linux のコンテナが楽）で作ります。ソーシャルプレビューは `docs/images/social-preview.png` をリポジトリの Settings → General → Social preview から上げます（API では設定できません）。サイトの OGP 画像は `public/og.png` で別物で、`python3 scripts/og-image.py` で作ります。Slack はリンクの画像を正方形に切り抜いて小さく出すので、中身は中央の 630×630 の内側にまとめ、小さい文字は入れません。作り直したら `void.config.ts` の `og:image` の `?v=` を上げます（Slack や X は画像を URL ごとに覚えているため）。
+- README の先頭のバナー（`docs/images/banner-light.png`・`banner-dark.png`）と、GitHub のソーシャルプレビュー（1280×640）は、どちらも `python3 scripts/social-preview.py`（Pillow と Inter・JetBrains Mono のフォントが要る。Linux のコンテナが楽）で作ります。ソーシャルプレビューは `docs/images/social-preview.png` をリポジトリの Settings → General → Social preview から上げます（API では設定できません）。マーク（緑の丸に肉球）は `public/favicon.svg` と `scripts/mark.py` に同じ形で書いてあり、拡張のアイコンとそろえています。形を変えたら両方を直し、`python3 scripts/mark.py` で `public/apple-touch-icon.png` を作り直してから、バナーも作り直します。サイトの OGP 画像は `public/og.png` で別物で、`python3 scripts/og-image.py` で作ります。Slack はリンクの画像を正方形に切り抜いて小さく出すので、中身は中央の 630×630 の内側にまとめ、小さい文字は入れません。作り直したら `void.config.ts` の `og:image` の `?v=` を上げます（Slack や X は画像を URL ごとに覚えているため）。
 
 ## ライセンス表示
 
