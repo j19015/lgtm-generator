@@ -125,11 +125,18 @@ const IMAGEINFO = {
 
 const PAGE_SIZE = 50;
 
-export async function searchPhotos(q: string, page = 1): Promise<{ results: PhotoResult[]; hasMore: boolean }> {
+export async function searchPhotos(
+  q: string,
+  page = 1,
+  opts: { qualityOnly?: boolean } = {},
+): Promise<{ results: PhotoResult[]; hasMore: boolean }> {
+  // qualityOnly: Commons の「Quality images」に選ばれた写真だけにする（自動で集めるとき用）。
+  // ふつうの検索は関係の薄い写真（otter で飛行機など）も混ざるため
+  const quality = opts.qualityOnly ? ' hastemplate:"QualityImage"' : "";
   const pages = await query({
     generator: "search",
     // 写真（ビットマップ）だけ。BY-SA の多くはここで外れ、残りは下で判定する
-    gsrsearch: `${q} filetype:bitmap -hastemplate:"Cc-by-sa-4.0" -hastemplate:"Cc-by-sa-3.0"`,
+    gsrsearch: `${q} filetype:bitmap -hastemplate:"Cc-by-sa-4.0" -hastemplate:"Cc-by-sa-3.0"${quality}`,
     gsrnamespace: "6",
     gsrlimit: String(PAGE_SIZE),
     gsroffset: String((page - 1) * PAGE_SIZE),
