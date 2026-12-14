@@ -1028,10 +1028,31 @@ button {
 /* ---- ログイン ---- */
 
 .nav {
+  margin-left: auto;
+}
+
+.account {
+  display: flex;
   align-items: center;
 }
 
-.nav .nav__me {
+.account .nav__me:hover,
+.account .nav__me[aria-current="page"] {
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+
+.nav {
+  align-items: center;
+}
+
+.account .nav__me {
+  border-radius: 999px;
+  font-size: 14px;
+  text-decoration: none;
+  color: var(--ink-soft);
+  padding-block: 6px;
+  padding-right: 12px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -1513,25 +1534,175 @@ button {
   color: var(--ink-soft);
 }
 
-/* 項目が増えたので、狭い画面ではメニューを2段目に回し、横にスクロールさせる（縦に折れないように） */
+/* ---- 監査で見つけた細かな直し（2026-12-14） ---- */
+
+/* 名前が長いときは名前だけを省略し、ライセンスの札は切らない */
+.card__by {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 「詳細」を指で押しやすく（見た目の位置は変えない） */
+.card__more {
+  padding: 10px 0 10px 12px;
+  margin: -10px 0;
+}
+
+.nav a,
+.nav__login {
+  white-space: nowrap;
+}
+
+/* タッチの画面では「押すとコピー」の札が押した後に残るので出さない */
+@media (hover: none) {
+  .card__cta {
+    display: none;
+  }
+}
+
 @media (max-width: 560px) {
+  /* 狭い画面ではロゴとログインを1行目、メニューを2行目に置く。入りきらなければ横にずらせる */
   .masthead {
     flex-wrap: wrap;
-    row-gap: 10px;
-    padding-bottom: 10px;
+    gap: 8px 16px;
+    padding-block: 14px 10px;
   }
 
   .nav {
-    width: calc(100% + 12px);
-    margin-inline: -6px;
+    order: 3;
+    width: calc(100% + 20px);
+    margin: 0 -10px;
     overflow-x: auto;
     scrollbar-width: none;
   }
 
-  .nav a,
-  .nav__login {
+  .nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* 並び順のタブも折り返さず、入りきらなければ横にずらす */
+  .tabs {
+    gap: 18px;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .tab {
     flex: none;
     white-space: nowrap;
+  }
+
+  /* 最初の画像が1画面目に入るよう、見出しを詰める */
+  .intro {
+    padding-block: 28px 24px;
+    gap: 16px;
+  }
+
+  .intro__title {
+    font-size: 30px;
+  }
+
+  .intro__body p {
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+
+  .intro__body br {
+    display: none;
+  }
+
+  .intro__actions .btn {
+    flex: 1;
+  }
+}
+
+/* ---- 2回目からのギャラリー（説明を畳み、最近コピーした画像を先に出す） ---- */
+
+.intro--compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding-block: 32px 24px;
+}
+
+.intro--compact .intro__title {
+  font-size: clamp(22px, 2.6vw, 28px);
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.recent {
+  margin-bottom: 32px;
+}
+
+.recent__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.recent__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.recent__list {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0 0 4px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.recent__list li {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+.recent__item {
+  display: block;
+  width: 160px;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  overflow: hidden;
+  background: var(--paper-sunk);
+  aspect-ratio: 8 / 5;
+  cursor: copy;
+}
+
+.recent__item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 0.15s;
+}
+
+.recent__item:hover img {
+  opacity: 0.85;
+}
+
+@media (max-width: 560px) {
+  .intro--compact {
+    padding-block: 20px 16px;
+  }
+
+  .intro--compact .intro__title {
+    font-size: 20px;
+  }
+
+  .recent__item {
+    width: 128px;
   }
 }
 

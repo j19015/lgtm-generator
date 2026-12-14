@@ -1,6 +1,7 @@
 import { Link } from "@void/react";
 import { useState } from "react";
 import { copyText, countCopy, toast } from "../../components/clipboard";
+import { rememberCopy } from "../../components/recent";
 import type { Props } from "./[id].server";
 
 const REASONS = [
@@ -24,6 +25,7 @@ export default function Detail({ image }: Props) {
   async function copy(value: string, label: string) {
     if (await copyText(value)) {
       countCopy(image.id);
+      rememberCopy(image);
       toast(`${label} をコピーしました`);
     } else {
       toast("コピーできませんでした", "error");

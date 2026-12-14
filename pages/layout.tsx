@@ -20,6 +20,8 @@ export default function Layout({ children }: { children: ReactNode }) {
           <Link href="/extension">拡張</Link>
           <Link href="/about">使い方</Link>
           {viewer?.isAdmin && <Link href="/admin">審査</Link>}
+        </nav>
+        <div className="account">
           {viewer ? (
             <Link href="/me" className="nav__me" aria-label="自分の投稿">
               {viewer.image ? <img src={viewer.image} alt="" width={24} height={24} /> : null}
@@ -30,7 +32,7 @@ export default function Layout({ children }: { children: ReactNode }) {
               ログイン
             </button>
           )}
-        </nav>
+        </div>
       </header>
       <main className="main">{children}</main>
       <footer className="colophon">

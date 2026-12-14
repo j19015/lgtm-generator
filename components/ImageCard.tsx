@@ -21,12 +21,14 @@ export function ImageCard({ image, priority = false }: { image: PublicImage; pri
           decoding="async"
         />
         <span className="card__cta" aria-hidden="true">
-          クリックでコピー
+          押すとコピー
         </span>
       </button>
       <figcaption className="card__meta">
         <span className="card__credit">
-          {image.uploader ? `by ${image.uploader.name ?? "—"}` : image.credit?.creator ? `Photo: ${image.credit.creator}` : "—"}
+          <span className="card__by">
+            {image.uploader ? `by ${image.uploader.name ?? "—"}` : image.credit?.creator ? `Photo: ${image.credit.creator}` : "—"}
+          </span>
           {image.credit?.license && <span className="card__license">{image.credit.license}</span>}
         </span>
         <Link href={`/p/${image.id}`} className="card__more">
