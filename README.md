@@ -53,7 +53,7 @@ Open **[lgtmkit.com](https://lgtmkit.com)**, click any image, and paste into you
 [![LGTM](https://lgtmkit.com/i/WdP6FNLNVJ.webp)](https://lgtmkit.com/p/WdP6FNLNVJ)
 ```
 
-Can't decide? The おまかせでコピー button at the top copies a random one.
+Can't decide? The おまかせでコピー button at the top copies a random one. Star the images you use often and they show up at the top next time (no account needed; saved in your browser).
 
 ### 2. Chrome extension
 
