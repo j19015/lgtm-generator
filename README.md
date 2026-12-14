@@ -80,7 +80,7 @@ main に入ると GitHub Actions が `void deploy` を実行します。リポ�
 Worker の Secret に入れるもの（deploy.yml が GitHub の secrets から入れる。無いものは飛ばす）:
 
 - `HASH_SALT`
-- `AUTH_GITHUB_CLIENT_ID` / `AUTH_GITHUB_CLIENT_SECRET`: GitHub の OAuth App。Callback URL は `https://lgtmkit.com/api/auth/callback/github`。無いあいだはログインできないだけで、他は動く
+- `AUTH_GITHUB_CLIENT_ID` / `AUTH_GITHUB_CLIENT_SECRET`: GitHub の OAuth App。Redirect URI は `https://lgtmkit.com/api/auth/callback/github`（旧 workers.dev のものも残してある）。無いあいだはログインできないだけで、他は動く
 
 ## 投稿と審査
 
