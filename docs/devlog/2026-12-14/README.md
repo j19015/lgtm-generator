@@ -34,6 +34,8 @@
 - [シャッフルと既存サイトの調査](shuffle-and-research.md): PR #6（別スレッドが記録）
 - [ペルソナを立てて UI の課題を洗い出す](persona-ui-audit.md): PR #11。スマホのメニュー崩れ、最近コピーした画像
 - [検索と SNS の土台、独自ドメイン、収益化の調べもの](seo-and-monetization.md): PR #10。lgtmkit.com を取得
+- [Chrome 拡張を作る](chrome-extension.md): PR #12。浮かぶボタン、右クリック、ショートカット、入れ方のページ
+- [ストアに出す準備とアイコンの作り直し](store-publishing.md): PR #14・#16・#17。2 回目からはストアへ自動で提出
 
 ## この日に決まった方針
 

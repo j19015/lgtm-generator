@@ -31,7 +31,7 @@ PR のレビューに貼る LGTM 画像を、誰でもクリック1回で Markdo
 - ローカルで投稿や審査を試すときは、`auth.ts` の `emailAndPassword` を一時的に有効にして `/api/auth/sign-up/email` でユーザーを作り、`npx void db execute` で `account` に `providerId='github'`・`accountId='51984968'` の行を足すと管理者になれる。
 
 - Chrome 拡張は `extension/`（ビルドなし）。権限を足すとストアの審査と利用者の確認が重くなるので、`<all_urls>` などは足さない。接続先を変えるときは `lib/config.js` と `manifest.json` をそろえる。拡張の動作は Playwright で `--load-extension` して確かめられる（GitHub の画面は `context.route` で差し替える）。
-- 拡張の `version` を上げて main に入れると GitHub Releases に ZIP が出る。サイトの `/extension` はいつも最新のリリースを指す。
+- 拡張の `version` を上げて main に入れると GitHub Releases に ZIP が出る。サイトの `/extension` はいつも最新のリリースを指す。`CWS_*` の Variables があれば、同じ ZIP を Chrome ウェブストアにも提出する（手順は `extension/PUBLISHING.md`）。
 
 ## 計画
 
