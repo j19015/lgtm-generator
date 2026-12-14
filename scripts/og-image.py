@@ -4,7 +4,7 @@
 必要なもの: Pillow と JetBrains Mono のフォント（Debian/Ubuntu なら fonts-jetbrains-mono）。
 フォントの場所は環境変数 JETBRAINS_MONO で変えられる。Anton は public/fonts のもの（OFL）を使う。
 
-Slack はリンクの画像を右側に正方形で切り抜いて小さく出し、X は 2:1、Facebook や Discord は
+Slack はリンクの画像を右側に正方形で切り抜いて小さく出し、X は 2:1、Facebook や LinkedIn は
 1.91:1 で出す。どこで切られても読めるよう、中身は中央の 630x630 の中（さらに内側に余白）に
 まとめ、端には何も置かない。小さい文字は縮小で読めなくなるので入れない。
 """
@@ -43,7 +43,8 @@ def draw() -> Image.Image:
     d = ImageDraw.Draw(img)
 
     big = ImageFont.truetype(ANTON, 190)
-    url = ImageFont.truetype(MONO, 34)
+    url_size = 34
+    url = ImageFont.truetype(MONO, url_size)
 
     # LGTM と承認のチェックを1行にし、まとめて中央に置く
     _, ty0, tw, ty1 = d.textbbox((0, 0), "LGTM", font=big)
@@ -55,7 +56,7 @@ def draw() -> Image.Image:
     label = "lgtmkit.com"
     lw = d.textlength(label, font=url)
     line_gap = 40
-    block_h = th + line_gap + 34
+    block_h = th + line_gap + url_size
 
     x = (W - row_w) / 2
     y = (H - block_h) / 2
