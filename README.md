@@ -17,7 +17,7 @@
 ## What it does
 
 - **A gallery of ready-made images.** Photos come from [Wikimedia Commons](https://commons.wikimedia.org/), limited to CC0, public domain and CC BY works. The caption (`LGTM`, `LGTM!`, `LGTM!!`, `SHIP IT`, `APPROVED`) is rendered on the server.
-- **One click to copy.** You get `[![LGTM](image)](credit page)`, which renders as an image in GitHub comments and links back to the photo credit.
+- **One click to copy.** You get `[![LGTM](image)](credit page)`, which renders as an image in GitHub comments and links to the image's page (photo credit or uploader).
 - **Make your own.** Search Commons for a photo and pick a caption, or sign in with GitHub and upload your own picture. Uploads are checked automatically and reviewed before they go public.
 - **No account needed** to browse, copy or use the extension, the MCP server or the API.
 
@@ -90,5 +90,5 @@ The story of how this was built, decisions and mistakes included, is in [docs/de
 
 - **Code:** [MIT](LICENSE).
 - **Photos:** each photo keeps its own license (CC0, public domain or CC BY) from Wikimedia Commons. The credit is on each image's page (`/p/:id`).
-- **Uploaded images:** the uploader keeps the rights. Anyone may use them as LGTM images in code review, as described in the [terms of use](https://lgtmkit.com/terms). They are not covered by the MIT license.
+- **Uploaded images:** the uploader keeps the rights. Anyone may use them as LGTM images in code review and similar places, as described in the [terms of use](https://lgtmkit.com/terms). They are not covered by the MIT license.
 - **Font:** [Anton](https://fonts.google.com/specimen/Anton), SIL Open Font License 1.1 ([`public/fonts/OFL-Anton.txt`](public/fonts/OFL-Anton.txt)).

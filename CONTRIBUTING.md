@@ -12,7 +12,7 @@ Thanks for your interest. Bug reports, ideas and pull requests are all welcome.
 
 ## Setup
 
-Requires Node.js 24.22 or later (see `.nvmrc`).
+Requires Node.js 24.22 or later.
 
 ```sh
 npm install
@@ -32,7 +32,7 @@ More details, including how to try sign-in and uploads locally, are in [docs/dev
 
 These keep the service safe and free to run. PRs that break them can't be merged.
 
-- **Cloudflare only.** No external hosting, databases or paid plans.
+- **Cloudflare only.** No external hosting or databases, and no paid plans without the maintainer's OK.
 - **Photo licenses.** Only CC0, public domain and CC BY from Wikimedia Commons. No BY-SA, ND, or photos with restrictions such as personality rights. Licenses are re-checked on the server.
 - **Fixed captions.** Captions come from `src/captions.ts`. No free text for anonymous users.
 - **No IP addresses stored.** Rate limits and report counts use salted hashes only.
@@ -52,5 +52,5 @@ By contributing, you agree that your contributions are licensed under the [MIT L
 - 開発の始め方は上の Setup、詳しい手順は [docs/development.md](docs/development.md) にあります。
 - push の前に `npm run typecheck` と `npm run build` を通してください。PR は1つの変更にまとめ、確かめたことを書いてください（画面の変更はスクリーンショットがあると助かります）。
 - 画面の文言は日本語で、短く、です・ます調にします。
-- 守ること: Cloudflare だけで動かす。写真は Commons の CC0・パブリックドメイン・CC BY だけ。画像の文字は `src/captions.ts` から選ぶ。IP アドレスは保存しない（ソルト付きハッシュだけ）。デザインは紙とインクの2色に緑の差し色で、グラデーション・大きな影・絵文字のアイコンは使わない。拡張に `<all_urls>` などの広い権限を足さない。
+- 守ること: Cloudflare だけで動かす。写真は Commons の CC0・パブリックドメイン・CC BY だけで、BY-SA・ND・注意書き（Restrictions）付きは使わない。画像の文字は `src/captions.ts` から選ぶ。IP アドレスは保存しない（ソルト付きハッシュだけ）。デザインは紙とインクの2色に緑の差し色で、グラデーション・大きな影・絵文字のアイコンは使わない。拡張に `<all_urls>` などの広い権限を足さない。
 - コントリビュートしたコードは [MIT ライセンス](LICENSE)で公開されます。

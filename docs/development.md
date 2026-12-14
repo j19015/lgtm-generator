@@ -20,7 +20,8 @@ lgtmkit の構成、API、開発とデプロイの手順、投稿と審査の仕
 | デプロイ | GitHub Actions（`.github/workflows/deploy.yml`） |
 
 ```
-pages/      画面（ギャラリー / つくる / 詳細 / 使い方）。*.server.ts がデータを読む
+pages/      画面（ギャラリー・つくる・投稿・詳細・拡張・AI・API の説明・使い方・規約・管理）。*.server.ts がデータを読む
+scripts/    手で動かす補助（ソーシャルプレビュー画像の生成）
 routes/     API と画像の配信
 src/        生成処理・Commons との通信など、画面と API で共有するもの
 crons/      定期実行
@@ -63,7 +64,7 @@ claude mcp add --transport http --scope user lgtm https://lgtmkit.com/mcp
 | `get_lgtm_image` | おまかせで1枚（`query`・`caption` で絞り込み可） |
 | `search_lgtm_images` | 写真の題名で探して最大10枚 |
 
-プロトコルは 2026-07-28（`initialize` なし、毎回 `_meta` で版を送る）と、2025-03-26〜2025-11-25（`initialize` あり）の両方に答えます。セッションも SSE も使わないので、Durable Objects などは要りません。
+プロトコルは 2026-07-28（`initialize` なし、毎回 `_meta` で版を送る）と、2025-03-26〜2025-11-25（`initialize` あり）の両方に答えます。セッションも SSE も使わないので、Durable Objects などは要りません。公開中の画像の一覧は Worker のメモリに5分持ち（`src/mcp-tools.ts`）、呼ぶたびに D1 を読まないようにしています。
 
 ## Chrome 拡張
 
@@ -71,7 +72,7 @@ claude mcp add --transport http --scope user lgtm https://lgtmkit.com/mcp
 
 ## 開発
 
-Node.js 24.22 以上が必要です（`.nvmrc`）。
+Node.js 24.22 以上が必要です（`.nvmrc` は `24` なので、古い 24 系なら上げてください）。
 
 ```sh
 npm install
@@ -114,7 +115,7 @@ Worker の Secret に入れるもの（deploy.yml が GitHub の secrets から�
 
 - README は英語の [README.md](../README.md) と日本語の [README.ja.md](../README.ja.md) の2つです。片方を変えたら、もう片方もそろえます。
 - README の先頭の画像は本番の `/i/:id.webp` をそのまま表示しています。その画像が非公開になったら差し替え、写真のクレジット（作品名・作者・ライセンス）も合わせて直します。
-- GitHub のソーシャルプレビュー（1280×640）は `python3 scripts/social-preview.py` で `docs/images/social-preview.png` に作り、リポジトリの Settings → General → Social preview から上げます（API では設定できません）。サイトの OGP 画像は `public/og.png` で別物です。
+- GitHub のソーシャルプレビュー（1280×640）は `python3 scripts/social-preview.py`（Pillow と Inter・JetBrains Mono のフォントが要る。Linux のコンテナが楽）で `docs/images/social-preview.png` に作り、リポジトリの Settings → General → Social preview から上げます（API では設定できません）。サイトの OGP 画像は `public/og.png` で別物です。
 
 ## ライセンス表示
 

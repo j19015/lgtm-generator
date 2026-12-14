@@ -3,10 +3,12 @@
 使い方: python3 scripts/social-preview.py
 出力: docs/images/social-preview.png
 
-フォントは Anton（public/fonts、OFL）、Inter と JetBrains Mono（OFL、OS に入っているもの）を使う。
+必要なもの: Pillow、Inter と JetBrains Mono のフォント（Debian/Ubuntu なら fonts-inter と fonts-jetbrains-mono）。
+フォントの場所は環境変数 INTER_BOLD・JETBRAINS_MONO で変えられる。Anton は public/fonts のもの（OFL）を使う。
 見た目はサイトの /og.png にそろえる（紙とインクの2色に、承認の緑）。
 """
 
+import os
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -22,8 +24,8 @@ ACCENT = (23, 121, 74)
 
 W, H = 1280, 640
 ANTON = str(ROOT / "public/fonts/Anton-Regular.ttf")
-INTER_BOLD = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"
-MONO = "/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Regular.ttf"
+INTER_BOLD = os.environ.get("INTER_BOLD", "/usr/share/fonts/opentype/inter/Inter-Bold.otf")
+MONO = os.environ.get("JETBRAINS_MONO", "/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Regular.ttf")
 
 
 def main() -> None:
