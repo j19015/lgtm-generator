@@ -36,6 +36,10 @@ export const images = sqliteTable(
     // 投稿時に同意した利用規約の版（src/terms.ts の TERMS_VERSION）
     termsVersion: text("terms_version"),
     reviewedAt: text("reviewed_at"),
+    // 投稿時の自動チェック（src/moderation.ts）。ok / flagged / blocked / error。チェックしていないものは null
+    aiStatus: text("ai_status"),
+    // チェックの中身（確率と理由）を JSON で
+    aiResult: text("ai_result"),
     createdAt: text("created_at").notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
   },
   (t) => [
