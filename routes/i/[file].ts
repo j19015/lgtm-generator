@@ -15,7 +15,7 @@ export const GET = defineHandler(async (c) => {
     .from(images)
     .where(eq(images.id, id))
     .get();
-  // 消したものと断ったもの（r2Key が空）は画像が無い
+  // 投稿者が消したもの（r2Key が空）は画像が無い。断ったものは R2 から消してあるので下の get で 404 になる
   if (!row?.r2Key) return c.notFound();
   const isPublic = row.status === "published";
   if (!isPublic) {
