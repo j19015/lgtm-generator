@@ -201,7 +201,7 @@ export default function ApiDocs() {
         </DocsTable>
         <DocsNote>
           画像を作る、コピーを数える、通報する、投稿する API もありますが、このサイトの画面と拡張のためのものです。ほかのサイトから呼ぶことは想定しておらず、仕様は予告なく変わります。
-          不具合や要望は <a href="https://github.com/j19015/lgtm-generator/issues" rel="noopener">GitHub の Issues</a> へどうぞ。
+          不具合や要望は <a href="https://github.com/j19015/lgtmkit/issues" rel="noopener">GitHub の Issues</a> へどうぞ。
         </DocsNote>
       </DocsSection>
     </>

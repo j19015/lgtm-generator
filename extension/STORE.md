@@ -8,7 +8,7 @@
 - カテゴリ: デベロッパー ツール
 - 言語: 日本語（英語はステップ4で足す）
 - ホームページ: https://lgtmkit.com/extension
-- サポート: https://github.com/j19015/lgtm-generator/issues
+- サポート: https://github.com/j19015/lgtmkit/issues
 - プライバシー ポリシー: https://lgtmkit.com/extension#privacy
 
 ## 概要（132 文字まで）
