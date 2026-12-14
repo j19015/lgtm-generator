@@ -150,13 +150,13 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   }
 
   // 最近コピーした画像があれば「2回目以降の人」とみなす。サーバーが Cookie から描くので、開いた後に段組みが変わらない。
-  // 見ている途中にコピーしても、ここは次に開くまで変えない
+  // 見ている途中にコピーしても、ほかのページへ行って戻っても、ここは次のリロードまで変えない
   const [recent, setRecent] = useRecent(initialRecent);
   // 最近の列でも、押した画像にカードと同じスタンプを押す
   const [stamped, setStamped] = useState<{ id: string; n: number } | null>(null);
   // 説明を畳むかは開いた時点で決め、並べ替えやシャッフルで読み直しても変えない（変えると上の段組みが動く）。
   // 変わるのは、Cookie を使う前の履歴を一度だけ写したときだけ
-  const [returning, setReturning] = useState(() => initialRecent.length > 0);
+  const [returning, setReturning] = useState(() => recent.length > 0);
   if (!returning && recent.length > 0) setReturning(true);
   function forgetAll() {
     // 戻すときは、画面の列ではなく保存していた中身（この訪問でコピーした分も含む）を戻す

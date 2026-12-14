@@ -67,12 +67,27 @@ export function clearRecent() {
 }
 
 // 画面に出す用。最初はサーバーが Cookie から描いた一覧（initial）をそのまま使う。
-// 見ている途中にコピーしても並びは変えない（押した画像が指の下で入れ替わらないように）。次に開いたときに反映される。
+// この読み込み（リロード）のあいだは、最初にトップを描いた時点の列を覚えておき、コピーしても、ページを行き来しても
+// 列を入れ替えない（押した画像が指の下で入れ替わらず、戻ったときに段組みも動かない）。入れ替わるのは次のリロードのとき（Koki さんの提案）。
+// モジュールの変数なので、リロードすると空に戻る。サーバーでは使わない（リクエストをまたいで残るため）。
 // Cookie を使う前から localStorage に履歴があった人だけ、一度 Cookie に写して画面にも出す
+let pinned: RecentImage[] | null = null;
+let migrated = false;
+
 export function useRecent(initial: RecentImage[]): [RecentImage[], (list: RecentImage[]) => void] {
-  const [list, setList] = useState(initial);
+  const [list, setListState] = useState(() => {
+    if (typeof window === "undefined") return initial;
+    pinned ??= initial;
+    return pinned;
+  });
+  const setList = (next: RecentImage[]) => {
+    pinned = next;
+    setListState(next);
+  };
   useEffect(() => {
-    if (cookieIds().length) return;
+    // 写すのはこの読み込みで一度だけ（Cookie を書けないブラウザで、戻るたびに列が入れ替わらないように）
+    if (migrated || cookieIds().length) return;
+    migrated = true;
     const stored = readRecent();
     if (stored.length === 0) return;
     writeCookie(stored);
