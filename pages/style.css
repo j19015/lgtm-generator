@@ -1506,6 +1506,8 @@ button {
     flex: none;
     white-space: nowrap;
   }
+}
+
 /* ---- 自動チェック ---- */
 
 .ai {
