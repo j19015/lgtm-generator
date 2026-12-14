@@ -160,7 +160,10 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
       <DocsSection id="faq" title="よくある質問">
         <dl className="docs-mcp-faq">
           <dt>お金はかかりますか</dt>
-          <dd>かかりません。回数の上限も今はありませんが、短い間に何度も呼ぶ使い方は控えてください。負荷が続くときは、通信を止めることがあります。</dd>
+          <dd>
+            かかりません。呼べるのは 1 つの IP あたり 1 分に 120 回までで、<Link href="/docs/api#rules">API</Link>
+            の読み取りと同じ数え方です。超えると HTTP の 429 を返します。
+          </dd>
           <dt>何が記録されますか</dt>
           <dd>検索の言葉は保存しません。サーバーは PR やリポジトリの中身を受け取らず、書き込みもしません。承認のコメントを書くのは、使っている AI です。</dd>
           <dt>Markdown を書き換えてもいいですか</dt>
