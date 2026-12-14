@@ -18,7 +18,7 @@ lgtmkit の MCP サーバー（`https://lgtmkit.com/mcp`）を、公式の MCP R
 
 - **名前は `io.github.j19015/lgtmkit`。** 独自ドメインの `com.lgtmkit/...` も使えるが、DNS に鍵を置いて秘密鍵を secrets に入れる手間が増える。GitHub の OIDC なら secrets が要らない。
 - **出すのは `server.json` を変えたときだけ。** Registry は同じ version を出し直せないので、毎回のデプロイでは出さない。
-- 公式の Registry に載ると、GitHub の MCP Registry など、そこを読む一覧にも出る。
+- 公式の Registry に載ると、そこを読むクライアントやカタログから見つけやすくなる。
 
 ## 関連
 

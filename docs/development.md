@@ -80,7 +80,7 @@ claude mcp add --transport http --scope user lgtm https://lgtmkit.com/mcp
 
 プロトコルは 2026-07-28（`initialize` なし、毎回 `_meta` で版を送る）と、2025-03-26〜2025-11-25（`initialize` あり）の両方に答えます。セッションも SSE も使わないので、Durable Objects などは要りません。公開中の画像の一覧は Worker のメモリに5分持ち（`src/mcp-tools.ts`）、呼ぶたびに D1 を読まないようにしています。
 
-公式の [MCP Registry](https://registry.modelcontextprotocol.io) に `io.github.j19015/lgtmkit` として載せています。中身はリポジトリ直下の `server.json` で、変えたら `version` を上げて main に入れると `.github/workflows/mcp-registry.yml` が出し直します（同じ version は出し直せません）。認証は GitHub の OIDC なので secrets は要りません。
+公式の [MCP Registry](https://registry.modelcontextprotocol.io) に `io.github.j19015/lgtmkit` として載せています。中身はリポジトリ直下の `server.json` で、変えたら `version` を上げて main に入れると `.github/workflows/mcp-registry.yml` が出し直します。中身が同じなら飛ばして成功になり、version を上げずに中身を変えると失敗します。認証は GitHub の OIDC なので secrets は要りません。
 
 ## Chrome 拡張
 

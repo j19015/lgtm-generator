@@ -1,7 +1,8 @@
 name: MCP Registry
 
 # MCP サーバー（https://lgtmkit.com/mcp）を公式の MCP Registry に io.github.j19015/lgtmkit として載せる。
-# 載せる中身は server.json。変えたら version を上げて main に入れると、ここが出し直す（同じ version は出し直せない）。
+# 載せる中身は server.json。変えたら version を上げて main に入れると、ここが出し直す。
+# 中身が同じなら出し直しは飛ばして成功になり、version を上げずに中身を変えると失敗する。
 # 認証は GitHub の OIDC（このリポジトリの持ち主の名前空間 io.github.j19015/* に出せる）。secrets は要らない
 on:
   push:
@@ -12,6 +13,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: mcp-registry
+  cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -20,7 +25,8 @@ jobs:
       contents: read
       id-token: write
     env:
-      # 版を固定し、配布元が出しているチェックサムで確かめてから使う
+      # 版を固定し、配布元が出しているチェックサムで確かめてから使う。
+      # 版を上げるときは、リリースの registry_<版>_checksums.txt から linux_amd64 の値を写す
       PUBLISHER_VERSION: v1.8.31
       PUBLISHER_SHA256: ad97f2a32da996c6844e8c3d2b93973a6b1970cb5353cf902c94f7283877c88f
     steps:
@@ -39,10 +45,10 @@ jobs:
         run: |
           set -euo pipefail
           # 載せる前に、本番の /mcp が MCP の initialize に答えるのを確かめる
-          curl -fsS --max-time 20 https://lgtmkit.com/mcp \
+          res=$(curl -fsS --max-time 20 https://lgtmkit.com/mcp \
             -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
-            -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"registry-check","version":"1.0.0"}}}' \
-            | grep -q '"serverInfo"'
+            -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"registry-check","version":"1.0.0"}}}')
+          jq -e '.result.serverInfo.name' <<<"$res"
 
       - name: Publish
         run: |
