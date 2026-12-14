@@ -1,5 +1,5 @@
 // POST /mcp  MCP サーバー（Streamable HTTP、状態なし、読み取り専用）。中身は src/mcp.ts
-// GET  /mcp  ブラウザで開いたら導入方法のページへ。MCP のクライアントには 405（SSE の常時接続は持たない）
+// GET  /mcp  ブラウザで開いたら説明のページ（/docs/mcp）へ。MCP のクライアントには 405（SSE の常時接続は持たない）
 import { defineHandler } from "void";
 import { handleMcp } from "../src/mcp";
 import { imageSearch } from "../src/mcp-tools";
@@ -27,7 +27,7 @@ export const POST = defineHandler(async (c) => {
 });
 
 export const GET = defineHandler((c) => {
-  if ((c.req.header("Accept") ?? "").includes("text/html")) return c.redirect("/ai", 302);
+  if ((c.req.header("Accept") ?? "").includes("text/html")) return c.redirect("/docs/mcp", 302);
   c.header("Allow", "POST");
   return c.json({ error: "This MCP endpoint accepts POST only." }, 405);
 });

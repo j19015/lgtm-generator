@@ -8,7 +8,7 @@
 //   Claude Code など、まだ古い版で話すクライアントが多いため
 //
 // DB には触らない。画像を探す処理は deps として受け取る（src/mcp-tools.ts）
-import { CAPTIONS } from "./captions";
+import { CAPTION_GROUPS } from "./captions";
 import type { PublicImage } from "./present";
 
 export const MODERN_VERSIONS = ["2026-07-28"] as const;
@@ -28,11 +28,13 @@ const INVALID_PARAMS = -32602;
 const HEADER_MISMATCH = -32020;
 const UNSUPPORTED_VERSION = -32022;
 
+const CAPTION_KEYS = Object.keys(CAPTION_GROUPS);
+
 export const INSTRUCTIONS = [
   "lgtmkit.com serves LGTM images for code review.",
   "When you approve a pull request (or post a review that says it looks good), call get_lgtm_image",
   "and put the returned markdown on its own line at the end of the comment.",
-  "Use search_lgtm_images when the user wants a specific motif (cat, dog, bird, mountain...).",
+  "Use search_lgtm_images when the user wants a specific motif (cat, dog, bird, mountain, 猫...).",
   "Never change the markdown: the link to the detail page carries the photo credit required by the license.",
 ].join(" ");
 
@@ -51,19 +53,20 @@ const TOOLS = [
     name: "get_lgtm_image",
     title: "LGTM 画像をおまかせで1枚",
     description:
-      "Returns one random LGTM image as ready-to-paste Markdown. Call this when approving a pull request and append the markdown to the approval comment. Optionally narrow it down with an English keyword (e.g. cat, dog, otter, mountain); the keyword is matched against photo titles, so user-uploaded images only appear without one.",
+      "Returns one random LGTM image as ready-to-paste Markdown. Call this when approving a pull request and append the markdown to the approval comment. Optionally narrow it down with words (e.g. cat, otter, 猫) or by the printed text.",
     inputSchema: {
       type: "object",
       properties: {
         query: {
           type: "string",
-          maxLength: 50,
-          description: "Optional English keyword matched against the photo title, such as cat or bird.",
+          maxLength: 60,
+          description:
+            "Optional words matched against the photo title, author and uploader. Space-separated words must all match. English words match from the start of a word; common Japanese words (猫, 犬, 海...) are also searched in English.",
         },
         caption: {
           type: "string",
-          enum: [...CAPTIONS],
-          description: "Optional text printed on the image.",
+          enum: CAPTION_KEYS,
+          description: "Optional printed text: lgtm (LGTM, LGTM!, LGTM!!), ship-it or approved.",
         },
       },
       additionalProperties: false,
@@ -75,11 +78,11 @@ const TOOLS = [
     name: "search_lgtm_images",
     title: "LGTM 画像を探す",
     description:
-      "Searches LGTM images by an English keyword matched against the photo title and returns up to `limit` candidates, each with ready-to-paste Markdown. Pick one and paste its markdown as is.",
+      "Searches LGTM images by words (same rules as get_lgtm_image) and returns up to `limit` random candidates, each with ready-to-paste Markdown. Pick one and paste its markdown as is.",
     inputSchema: {
       type: "object",
       properties: {
-        query: { type: "string", minLength: 1, maxLength: 50, description: "English keyword, such as cat, dog or sea." },
+        query: { type: "string", minLength: 1, maxLength: 60, description: "Words such as cat, sea otter or 猫." },
         limit: { type: "integer", minimum: 1, maximum: 10, default: 5 },
       },
       required: ["query"],
@@ -264,11 +267,11 @@ async function callTool(params: Json, deps: SearchDeps): Promise<Outcome> {
   const name = params.name;
   const args = isObject(params.arguments) ? params.arguments : {};
   if (name === "get_lgtm_image") {
-    const query = optionalString(args.query, 50);
-    if (query === false) return invalid("query must be a string of up to 50 characters");
+    const query = optionalString(args.query, 60);
+    if (query === false) return invalid("query must be a string of up to 60 characters");
     const caption = args.caption;
-    if (caption !== undefined && !(CAPTIONS as readonly unknown[]).includes(caption)) {
-      return invalid(`caption must be one of ${CAPTIONS.join(", ")}`);
+    if (caption !== undefined && !CAPTION_KEYS.includes(caption as string)) {
+      return invalid(`caption must be one of ${CAPTION_KEYS.join(", ")}`);
     }
     let found = await deps.find({ query, caption: caption as string | undefined, limit: 1 });
     let note = "";
@@ -281,15 +284,15 @@ async function callTool(params: Json, deps: SearchDeps): Promise<Outcome> {
     return toolResult(found, `${note}Paste this Markdown as is:\n\n${found[0].markdown}`);
   }
   if (name === "search_lgtm_images") {
-    const query = optionalString(args.query, 50);
-    if (!query) return invalid("query is required (an English keyword of up to 50 characters)");
+    const query = optionalString(args.query, 60);
+    if (!query) return invalid("query is required (words of up to 60 characters)");
     const limit = args.limit === undefined ? 5 : args.limit;
     if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 10) {
       return invalid("limit must be an integer from 1 to 10");
     }
     const found = await deps.find({ query, limit });
     if (found.length === 0) {
-      return toolResult([], `No image matched "${query}". Try another English keyword, or call get_lgtm_image without a query.`);
+      return toolResult([], `No image matched "${query}". Try another word (English works best), or call get_lgtm_image without a query.`);
     }
     const lines = found.map((img, i) => `${i + 1}. ${img.credit?.title ?? img.caption}\n${img.markdown}`);
     return toolResult(found, `Found ${found.length} image(s). Paste one markdown as is:\n\n${lines.join("\n\n")}`);

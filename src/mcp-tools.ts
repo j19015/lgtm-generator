@@ -6,6 +6,8 @@
 // D1 を読むのは、1つの Worker のインスタンスにつき5分に1回だけになる
 import { images } from "@schema";
 import { db, desc, eq } from "void/db";
+import { CAPTION_GROUPS, isCaptionGroup } from "./captions";
+import { JA_WORDS, MAX_TERMS, parseFilter, SEPARATORS } from "./filter";
 import type { SearchDeps } from "./mcp";
 import { present } from "./present";
 
@@ -39,13 +41,31 @@ async function publishedRows(): Promise<Row[]> {
 export function imageSearch(origin: string): SearchDeps {
   return {
     async find({ query, caption, limit }) {
-      const q = query?.toLowerCase();
+      // 言葉の扱いはギャラリーと /api/images の q・caption と同じにする（src/filter.ts・src/gallery.ts）
+      const f = parseFilter(query, caption);
+      const terms = f.q ? [...new Set(f.q.split(" "))].slice(0, MAX_TERMS) : [];
+      const captions: readonly string[] | null = isCaptionGroup(f.caption) ? CAPTION_GROUPS[f.caption].captions : null;
       const rows = (await publishedRows()).filter(
-        (r) => (!caption || r.caption === caption) && (!q || (r.sourceTitle ?? "").toLowerCase().includes(q)),
+        (r) => (!captions || captions.includes(r.caption)) && terms.every((t) => termMatches(haystack(r), t)),
       );
       return pickRandom(rows, limit).map((r) => present(r, origin));
     },
   };
+}
+
+const SEPARATOR_RE = new RegExp(`[${SEPARATORS.map((c) => `\\${c}`).join("")}]`, "g");
+
+// src/gallery.ts の HAYSTACK と同じ。作品名・作者・投稿者・文字をつなぎ、小文字にして記号を空白にする
+function haystack(r: Row): string {
+  const s = [r.sourceTitle, r.sourceCreator, r.uploaderName, r.caption].map((v) => v ?? "").join(" ");
+  return ` ${s.replace(/[A-Z]/g, (c) => c.toLowerCase()).replace(SEPARATOR_RE, " ")}`;
+}
+
+// 英数字の語は語の頭から、日本語などは部分一致。よく使う日本語は英語にも広げる
+function termMatches(hay: string, term: string): boolean {
+  return [term, ...(JA_WORDS[term] ?? [])].some((alt) =>
+    /^[\x20-\x7e]+$/.test(alt) ? hay.includes(` ${alt.toLowerCase()}`) : hay.includes(alt),
+  );
 }
 
 // 重ならないように limit 枚を選ぶ（部分的なフィッシャー–イェーツ）

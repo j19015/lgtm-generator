@@ -22,7 +22,6 @@ export default function Layout({ children }: { children: ReactNode }) {
             つくる
           </Link>
           <Link href="/extension">拡張</Link>
-          <Link href="/ai">AI</Link>
           <Link href="/about">使い方</Link>
           {viewer?.isAdmin && <Link href="/admin">審査</Link>}
         </nav>
@@ -48,7 +47,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <p className="colophon__links">
           <Link href="/about">使い方</Link>
           <Link href="/extension">Chrome 拡張</Link>
-          <Link href="/ai">MCP</Link>
+          <Link href="/docs">開発者向け</Link>
           <Link href="/terms">利用規約</Link>
           <a href="https://github.com/j19015/lgtmkit" rel="noopener">GitHub</a>
         </p>

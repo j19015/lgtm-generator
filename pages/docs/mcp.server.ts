@@ -1,8 +1,8 @@
 import { defineHandler, defineHead } from "void";
 import type { InferProps } from "void";
-import { imageSearch } from "../src/mcp-tools";
-import { originOf } from "../src/present";
-import { siteUrl } from "../src/site";
+import { imageSearch } from "../../src/mcp-tools";
+import { originOf } from "../../src/present";
+import { siteUrl } from "../../src/site";
 
 export type Props = InferProps<typeof loader>;
 
@@ -21,11 +21,11 @@ const description =
   "Claude Code などの AI エージェントが PR を承認するときに、LGTM 画像を添えられる MCP サーバーです。ログインもキーもいりません。";
 
 export const head = defineHead(() => ({
-  title: "AI のレビューで使う",
+  title: "MCP",
   titleTemplate: "%s — lgtm",
   meta: [
     { name: "description", content: description },
-    { property: "og:title", content: "AI のレビューで使う — lgtm" },
+    { property: "og:title", content: "MCP — lgtm" },
     { property: "og:description", content: description },
   ],
 }));

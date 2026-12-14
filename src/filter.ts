@@ -1,0 +1,83 @@
+// ギャラリーの絞り込みの条件。画面からも読むので、DB に触るもの（src/gallery.ts）と分けておく
+import { type CaptionGroup, isCaptionGroup } from "./captions";
+
+// 言葉は5つ、全体で60文字まで。長い検索は D1 の LIKE を重くするだけなので切る
+export const MAX_TERMS = 5;
+const MAX_QUERY = 60;
+
+// 探す対象の文字列でも、打たれた言葉でも、空白として扱う記号（src/gallery.ts と同じものを使う）
+export const SEPARATORS = ["_", "-", "(", ")", ",", ".", "'", "/"] as const;
+const SEPARATOR_RE = /[_\-(),.'\/]/g;
+
+export type Filter = { q: string; caption: CaptionGroup | null };
+
+export function parseFilter(q: string | undefined, caption: string | undefined): Filter {
+  return {
+    // 全角の英数字は半角にそろえる（ｃａｔ → cat）。絵文字の途中で切らないよう、文字単位で切る
+    q: Array.from((q ?? "").normalize("NFKC").replace(SEPARATOR_RE, " ").replace(/\s+/g, " ").trim())
+      .slice(0, MAX_QUERY)
+      .join("")
+      .trim(),
+    caption: isCaptionGroup(caption) ? caption : null,
+  };
+}
+
+export function isFiltered(f: Filter): boolean {
+  return f.q !== "" || f.caption !== null;
+}
+
+// 画面の URL と「もっと見る」の API に付けるクエリ（空のものは付けない）
+export function filterParams(f: Filter): string {
+  const p = new URLSearchParams();
+  if (f.q) p.set("q", f.q);
+  if (f.caption) p.set("caption", f.caption);
+  return p.toString();
+}
+
+// Commons の作品名は英語が多い。よく探されそうな日本語は英語にも広げる（どちらかに当たれば出す）
+export const JA_WORDS: Record<string, string[]> = {
+  猫: ["cat", "tabby"],
+  ねこ: ["cat", "tabby"],
+  ネコ: ["cat", "tabby"],
+  子猫: ["kitten"],
+  犬: ["dog", "puppy"],
+  いぬ: ["dog", "puppy"],
+  イヌ: ["dog", "puppy"],
+  鳥: ["bird"],
+  とり: ["bird"],
+  花: ["flower"],
+  はな: ["flower"],
+  山: ["mountain"],
+  海: ["sea", "ocean", "beach"],
+  空: ["sky"],
+  雪: ["snow"],
+  夕日: ["sunset"],
+  朝日: ["sunrise"],
+  カワウソ: ["otter"],
+  ペンギン: ["penguin"],
+  フクロウ: ["owl"],
+  うさぎ: ["rabbit"],
+  ウサギ: ["rabbit"],
+  きつね: ["fox"],
+  キツネ: ["fox"],
+  パンダ: ["panda"],
+  ライオン: ["lion"],
+  クマ: ["bear"],
+  くま: ["bear"],
+  リス: ["squirrel"],
+  魚: ["fish"],
+  馬: ["horse"],
+  牛: ["cow", "cattle"],
+  ロケット: ["rocket"],
+  花火: ["fireworks"],
+  桜: ["cherry blossom", "sakura"],
+  紅葉: ["autumn leaves", "maple"],
+};
+
+// 写真から作る画面（Commons の検索）に渡す言葉。日本語は英語に置き換える
+export function toCommonsQuery(q: string): string {
+  return q
+    .split(" ")
+    .map((w) => JA_WORDS[w]?.[0] ?? w)
+    .join(" ");
+}

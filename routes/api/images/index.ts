@@ -1,9 +1,12 @@
-// GET  /api/images  一覧（?sort=new|popular|random&seed=123&page=1。seed は random のときだけ使う）
+// GET  /api/images  一覧（?sort=new|popular|random&seed=123&page=1&q=cat&caption=lgtm。seed は random のときだけ使う）
+//      仕様は /docs/api（pages/docs/api.tsx）
 // POST /api/images  Wikimedia Commons の写真から LGTM を作る（{ photoId, caption }）
 import { images } from "@schema";
 import { defineHandler } from "void";
 import { env } from "void/env";
 import { and, count, db, eq, gt } from "void/db";
+import { parseFilter } from "../../../src/filter";
+import { whereFor } from "../../../src/gallery";
 import { isCaption } from "../../../src/captions";
 import { clientHash } from "../../../src/ids";
 import { createFromPhoto, GenerateError } from "../../../src/lgtm";
@@ -22,11 +25,13 @@ export const GET = defineHandler(async (c) => {
   const rows = await db
     .select()
     .from(images)
-    .where(eq(images.status, "published"))
+    .where(whereFor(parseFilter(c.req.query("q"), c.req.query("caption"))))
     .orderBy(...orderFor(sort, seed ?? 1))
     .limit(PAGE_SIZE + 1)
     .offset((page - 1) * PAGE_SIZE);
   const origin = originOf(c.req.url);
+  // 公開中の画像は誰が読んでもよい。ほかのサイトや道具からも呼べるようにする（Cookie は送らせない）
+  c.header("Access-Control-Allow-Origin", "*");
   return {
     images: rows.slice(0, PAGE_SIZE).map((r) => present(r, origin)),
     nextPage: rows.length > PAGE_SIZE ? page + 1 : null,
