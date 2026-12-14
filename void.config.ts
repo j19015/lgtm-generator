@@ -15,6 +15,13 @@ export default defineConfig({
       SITE_URL: "https://lgtm-generator.koki-weben-main.workers.dev",
       // 投稿を審査できる人の GitHub ユーザー ID（数字、カンマ区切り）。j19015
       ADMIN_GITHUB_IDS: "51984968",
+      // 以下はページに埋め込む公開の値（秘密ではない）。空のあいだはタグを出さない（middleware/02.seo.ts）
+      // Google Search Console の HTML タグ（URL プレフィックスのプロパティ）の content
+      GOOGLE_SITE_VERIFICATION: "",
+      // Bing Webmaster Tools の HTML タグ（msvalidate.01）の content
+      BING_SITE_VERIFICATION: "",
+      // Cloudflare Web Analytics のサイトトークン（workers.dev はゾーンが無いので JS ビーコンで計測する）
+      CF_WEB_ANALYTICS_TOKEN: "",
     },
   },
   cloudflare: {
@@ -43,7 +50,20 @@ export default defineConfig({
       { charset: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#f4f2ec" },
+      { name: "description", content: "クリックするだけで、LGTM 画像の Markdown がコピーされます。コードレビュー用の LGTM 画像ギャラリーです。" },
+      // SNS で共有されたときの見え方。og:image は相対パスでも Void がリクエストの origin で絶対 URL にする
+      { property: "og:site_name", content: "lgtm" },
+      { property: "og:locale", content: "ja_JP" },
+      { property: "og:type", content: "website" },
+      { property: "og:image", content: "/og.png" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "LGTM — PR に貼る LGTM 画像" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
-    link: [{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" }],
+    link: [
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+    ],
   },
 });

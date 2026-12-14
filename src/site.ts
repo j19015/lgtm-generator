@@ -1,0 +1,42 @@
+// 検索エンジンと SNS 向けの共通の値と、小さな道具。
+// URL は SITE_URL（void.config.ts）を正とする。独自ドメインに移ったら、そこを変えるだけで
+// canonical・sitemap・構造化データがそろって切り替わる
+import { env } from "cloudflare:workers";
+
+export const SITE_NAME = "lgtm";
+export const SITE_TITLE = "LGTM — PR に貼る LGTM 画像";
+export const SITE_DESCRIPTION =
+  "クリックするだけで、LGTM 画像の Markdown がコピーされます。CC ライセンスの写真と利用者の投稿から作った、コードレビュー用の LGTM 画像ギャラリーです。";
+
+type SiteVars = {
+  SITE_URL?: string;
+  // Google Search Console の所有権確認（HTML タグの content の値。公開される値で、秘密ではない）
+  GOOGLE_SITE_VERIFICATION?: string;
+  // Bing Webmaster Tools の所有権確認（同上）
+  BING_SITE_VERIFICATION?: string;
+  // Cloudflare Web Analytics のサイトトークン（ページに埋め込む値で、秘密ではない）
+  CF_WEB_ANALYTICS_TOKEN?: string;
+};
+
+export function siteVars(): SiteVars {
+  return env as unknown as SiteVars;
+}
+
+export function siteUrl(fallbackOrigin?: string): string {
+  return (siteVars().SITE_URL || fallbackOrigin || "").replace(/\/$/, "");
+}
+
+// 検索結果に出さないページ。ログインした本人や管理者だけが使う画面
+const NOINDEX_PREFIXES = ["/me", "/admin"];
+
+export function isNoindexPath(path: string): boolean {
+  return NOINDEX_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
+}
+
+// <script type="application/ld+json"> の中身。`</script>` で抜けられないよう < を逃がす
+export function jsonLd(data: unknown) {
+  return {
+    type: "application/ld+json",
+    innerHTML: JSON.stringify(data).replace(/</g, "\\u003c"),
+  };
+}
