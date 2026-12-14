@@ -15,7 +15,7 @@ GitHub でリポジトリを開いた人が、何ができて、どう入れる�
 - 18:00 README を書き直す。先頭に本番の LGTM 画像を3枚、使い方（サイト・拡張・MCP・API）、構成、開発、ライセンスの順。
 - 18:05 ソーシャルプレビュー画像を Pillow で描き、生成スクリプトを `scripts/` に残す。
 - 18:10 subagent にレビューさせ、指摘を直して PR #26 を出す。
-- About・Topics などは Koki さんの画面で設定する（後述）。
+- 18:05〜18:12 Koki さんの Chrome で設定画面を開き、Koki さんが保存を押す。About（説明・Website・Topics 11 個）、ソーシャルプレビュー、Wikis と Projects のオフ、非公開の脆弱性報告の有効化。最初に3タブを一度に開いたら「タブ開きすぎてわからん」と言われ、1画面ずつ開いて案内し直した。
 
 ## 判断と理由
 
@@ -29,7 +29,7 @@ GitHub でリポジトリを開いた人が、何ができて、どう入れる�
 
 ## つまずき
 
-- **About・Topics を API で書けない。** `gh api -X PATCH repos/j19015/lgtmkit` が `Repository settings writes are not permitted through this proxy.`（403）で止まる。Koki さんの Chrome で画面を開いて設定する。
+- **About・Topics を API で書けない。** `gh api -X PATCH repos/j19015/lgtmkit` が `Repository settings writes are not permitted through this proxy.`（403）で止まる。Koki さんの Chrome で画面を開いて設定した。設定の案内は、タブを1つずつ開き、1回に押す場所を1つだけ伝えるほうが伝わる。
 - **本番の画面をスクリーンショットできない。** クラウドの環境からも、Mac の作業用 VM からも lgtmkit.com に届かない（プロキシが 403）。README では画像を直接表示し、拡張のスクリーンショットはストア用に撮ったものを使った。
 - **LICENSE に一文足すと MIT と判定されない。** 写真やフォントは対象外という文を LICENSE の末尾に足していたが、GitHub の判定（licensee）は本文の一致率で見るので「Other」になる。レビューで気づき、その文は README に移した。
 - **README の全面書き換えは並行 PR とぶつかる。** #20・#21・#22 が README に追記している。先に入れてもらい、その追記を docs/development.md に移すことにした。
