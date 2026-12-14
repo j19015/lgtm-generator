@@ -129,7 +129,7 @@ export function DocsRow({ name, children }: { name: ReactNode; children: ReactNo
 }
 
 // コード例。label は上に出す小さな名前。右上にコピーボタンを出す（応答の例も、試すときに写せるようにどれも出す）
-export function CodeBlock({ label, code }: { label: string; code: string; copyable?: boolean }) {
+export function CodeBlock({ label, code }: { label: string; code: string }) {
   return (
     <figure className="docs-code">
       <figcaption>

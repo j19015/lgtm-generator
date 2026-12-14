@@ -4,14 +4,25 @@ import "./copy-button.css";
 
 // コードの右上などに置く、アイコンつきのコピーボタン。押すと少しのあいだ ✓ に変わる
 // （GitHub・Stripe・Vercel のドキュメントと同じ形）。読み上げは画面下の通知に任せ、ボタンの名前は変えない
-export function CopyButton({ text, label, className = "" }: { text: string; label: string; className?: string }) {
+// done: コピーできたときの通知の文言
+export function CopyButton({
+  text,
+  label,
+  className = "",
+  done: doneMessage = "コピーしました",
+}: {
+  text: string;
+  label: string;
+  className?: string;
+  done?: string;
+}) {
   const [done, setDone] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
   async function copy() {
     if (await copyText(text)) {
-      toast("コピーしました");
+      toast(doneMessage);
       setDone(true);
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setDone(false), 1600);

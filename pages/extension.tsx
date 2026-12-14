@@ -87,7 +87,7 @@ export default function Extension() {
           </li>
           <li>
             アドレスバーに <code>chrome://extensions</code> を入れて開きます。
-            <CopyButton text="chrome://extensions" label="chrome://extensions をコピー" className="ext__copy" />
+            <CopyButton text="chrome://extensions" label="chrome://extensions をコピー" className="ext__copy" done="コピーしました。アドレスバーに貼ってください" />
           </li>
           <li>右上の「デベロッパー モード」をオンにします。</li>
           <li>「パッケージ化されていない拡張機能を読み込む」を押し、展開したフォルダを選びます。</li>

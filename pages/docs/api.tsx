@@ -100,8 +100,8 @@ export default function ApiDocs() {
 
       <DocsSection id="quickstart" title="すぐ試す">
         <p>おまかせの1枚を取ります。返ってきた <code>markdown</code> を PR のコメントに貼れば、そのまま画像が出ます。</p>
-        <CodeBlock label="ターミナル" code={QUICK_CURL} copyable />
-        <CodeBlock label="ブラウザの JavaScript" code={QUICK_FETCH} copyable />
+        <CodeBlock label="ターミナル" code={QUICK_CURL} />
+        <CodeBlock label="ブラウザの JavaScript" code={QUICK_FETCH} />
       </DocsSection>
 
       <DocsSection id="rules" title="使うときの決まり">
@@ -177,7 +177,7 @@ export default function ApiDocs() {
           おかしな値はエラーにせず、既定の値に読み替えます（知らない <code>sort</code> は <code>new</code>、<code>page</code> は 1〜500 に収める、知らない{" "}
           <code>caption</code> は無視）。ページ送りは <code>nextPage</code> を次の <code>page</code> に渡します。<code>null</code> なら最後のページです。応答はサーバー側で 1 分キャッシュするので、新しい画像やコピー数は少し遅れて出ます。
         </p>
-        <CodeBlock label="例" code={LIST_CURL} copyable />
+        <CodeBlock label="例" code={LIST_CURL} />
       </DocsEndpoint>
 
       <DocsEndpoint id="random" method="GET" path="/api/images/random" summary="公開中の画像からおまかせで1枚返します。">

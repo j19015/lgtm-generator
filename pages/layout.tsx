@@ -11,7 +11,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   const onCreate = useLinkStatus("/create").current;
   const onUpload = useLinkStatus("/upload").current;
   // 「API・MCP」は /docs 以下のどのページでも選ばれた見た目にする
-  const onDocs = [useLinkStatus("/docs").current, useLinkStatus("/docs/api").current, useLinkStatus("/docs/mcp").current].some(Boolean);
+  const onDocs = useLinkStatus("/docs", { activeMatch: "prefix" }).active;
   return (
     <div className="shell">
       <header className="masthead">
