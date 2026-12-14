@@ -34,8 +34,7 @@ export async function overLimit(name: LimitName, key: string): Promise<boolean> 
 export function limitFor(method: string, path: string): LimitName | null {
   if (path === "/mcp") return method === "POST" ? "LIMIT_READ" : null;
   if (!path.startsWith("/api/")) return null;
-  // ログインまわりは Better Auth が自分で数えている（auth.ts）
-  if (path.startsWith("/api/auth/")) return null;
+  // ログインまわり（/api/auth/*）も数える。Better Auth の制限は Worker のインスタンスごとのメモリで、弱いため
   if (method === "GET" || method === "HEAD" || method === "OPTIONS") return "LIMIT_READ";
   // 新しく画像を作るもの（Images の変換と、投稿なら Workers AI も使う）
   if (method === "POST" && (path === "/api/images" || path === "/api/uploads")) return "LIMIT_CREATE";

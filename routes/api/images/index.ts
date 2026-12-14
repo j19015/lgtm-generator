@@ -16,8 +16,9 @@ const PAGE_SIZE = 24;
 const CREATES_PER_HOUR = 20;
 // 全員あわせて 24 時間に新しく作れる枚数（自動で集める cron は除く）。
 // Images の無料枠（月 5,000 変換）を使い切って、cron や投稿まで止まらないようにするため。
-// 30 日で 3,000 枚、cron（毎日 8 枚）と投稿（1 日 50 枚まで）を足しても枠に収まる
-const NEW_PER_DAY = 100;
+// 30 日で 2,400 枚。cron（最初の約 300 枚と毎日 8 枚）と投稿（1 日 50 枚まで）を足しても枠に収まる。
+// 数えてから保存するまでの間に同時に来たぶんは少し超えうる（IP ごとの制限があるので数枚）
+const NEW_PER_DAY = 80;
 
 export const GET = defineHandler(async (c) => {
   const sort = parseSort(c.req.query("sort"));

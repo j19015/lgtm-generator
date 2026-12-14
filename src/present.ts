@@ -54,4 +54,5 @@ export function presentOwn(r: Row, origin: string) {
   return { ...present(r, origin), status: r.status as ImageStatus, reportCount: r.reportCount };
 }
 
-export type ImageStatus = "pending" | "published" | "hidden" | "rejected";
+// deleted: 投稿者が消したもの（画像は無く、1 日の枚数を数えるために行だけ残す）
+export type ImageStatus = "pending" | "published" | "hidden" | "rejected" | "deleted";

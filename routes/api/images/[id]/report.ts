@@ -1,9 +1,9 @@
 // POST /api/images/:id/report  通報。別々の人から3件集まったら一覧と配信から外す。
-// 投稿時の自動チェックで要注意だった画像は、1 件で外す
+// 投稿時の自動チェックで要注意だった画像は、1 件で外す。通報できるのは公開中のものだけ
 import { images, reports } from "@schema";
 import { defineHandler } from "void";
 import { env } from "void/env";
-import { db, eq, sql } from "void/db";
+import { and, db, eq, sql } from "void/db";
 import { clientHash, isImageId } from "../../../../src/ids";
 
 const HIDE_AFTER = 3;
@@ -12,7 +12,7 @@ const HIDE_AFTER_FLAGGED = 1;
 export const POST = defineHandler(async (c) => {
   const id = c.req.param("id");
   if (!isImageId(id)) return c.json({ error: "見つかりません" }, 404);
-  const exists = await db.select({ id: images.id, aiStatus: images.aiStatus }).from(images).where(eq(images.id, id)).get();
+  const exists = await db.select({ id: images.id, aiStatus: images.aiStatus }).from(images).where(and(eq(images.id, id), eq(images.status, "published"))).get();
   if (!exists) return c.json({ error: "見つかりません" }, 404);
 
   const body = (await c.req.json().catch(() => ({}))) as { reason?: unknown };

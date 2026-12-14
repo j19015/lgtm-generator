@@ -57,13 +57,13 @@ Chrome 拡張（計画のステップ3）からも使う前提の JSON API で�
 
 | 対象 | 上限 |
 | --- | --- |
-| `GET /api/*`、`POST /mcp` | 1 分 120 回 |
+| `GET /api/*`、`POST /mcp`（MCP サーバー） | 1 分 120 回 |
 | `POST /api/images`、`POST /api/uploads` | 1 分 6 回 |
 | ほかの `POST`・`DELETE`（コピーの記録、通報、審査など） | 1 分 30 回 |
-| `POST /api/images` で新しく作る枚数 | 1 人 1 時間 20 枚、全員で 1 日 100 枚 |
+| `POST /api/images` で新しく作る枚数 | 1 人 1 時間 20 枚、全員で 1 日 80 枚 |
 | `POST /api/uploads` | 1 人 1 日 10 枚、全員で 1 日 50 枚 |
 
-ログイン（`/api/auth/*`）は Better Auth の制限に任せ、画像（`/i/`）は数えません（GitHub の camo がまとめて取りに来るため）。全員での上限は、Images（月 5,000 変換）と Workers AI（1 日 10,000 ニューロン）の無料枠を使い切らないためのものです。
+ログイン（`/api/auth/*`）も同じ決まりで数えます。画像（`/i/`）は数えません（GitHub の camo がまとめて取りに来るため）。全員での上限は、Images（月 5,000 変換）と Workers AI（1 日 10,000 ニューロン）の無料枠を使い切らないためのものです。
 
 ## Chrome 拡張
 

@@ -3,7 +3,7 @@
 import { images } from "@schema";
 import { defineHandler } from "void";
 import { requireAuth } from "void/auth";
-import { and, count, db, desc, eq, gt } from "void/db";
+import { and, count, db, desc, eq, gt, ne } from "void/db";
 import { isCaption } from "../../../src/captions";
 import { createFromUpload, GenerateError, UPLOAD_MAX_BYTES } from "../../../src/lgtm";
 import { originOf, presentOwn } from "../../../src/present";
@@ -12,7 +12,8 @@ import { TERMS_VERSION } from "../../../src/terms";
 // 1人あたり 24 時間に投稿できる枚数と、審査待ちにためておける枚数
 const UPLOADS_PER_DAY = 10;
 const MAX_PENDING = 20;
-// 全員あわせて 24 時間に受け付ける枚数。Workers AI（1 日 10,000 ニューロン）と Images の無料枠に収めるため
+// 全員あわせて 24 時間に受け付ける枚数。Workers AI（1 日 10,000 ニューロン）と Images の無料枠に収めるため。
+// 数えてから保存するまでの間に同時に来たぶんは少し超えうる（IP ごとの制限があるので数枚）
 const UPLOADS_PER_DAY_ALL = 50;
 
 export const GET = defineHandler(async (c) => {
@@ -20,7 +21,7 @@ export const GET = defineHandler(async (c) => {
   const rows = await db
     .select()
     .from(images)
-    .where(eq(images.uploaderId, user.id))
+    .where(and(eq(images.uploaderId, user.id), ne(images.status, "deleted")))
     .orderBy(desc(images.createdAt))
     .limit(200);
   const origin = originOf(c.req.url);
@@ -30,8 +31,10 @@ export const GET = defineHandler(async (c) => {
 
 export const POST = defineHandler(async (c) => {
   const user = requireAuth(c);
-  // 中身を読む前に大きさで断る（multipart の余白のぶん、画像の上限より少し大きく見る）
-  const length = Number(c.req.header("Content-Length") ?? 0);
+  // 中身を読む前に大きさで断る（multipart の余白のぶん、画像の上限より少し大きく見る）。
+  // 大きさの無い送り方（chunked）は、全部を読み込むまで分からないので受けない。ブラウザの fetch は必ず付ける
+  const length = Number(c.req.header("Content-Length"));
+  if (!Number.isFinite(length) || length <= 0) return c.json({ error: "送信できませんでした" }, 411);
   if (length > UPLOAD_MAX_BYTES + 64 * 1024) return c.json({ error: "画像は 8MB までです" }, 413);
   const form = await c.req.formData().catch(() => null);
   if (!form) return c.json({ error: "送信できませんでした" }, 400);

@@ -15,7 +15,8 @@ export const GET = defineHandler(async (c) => {
     .from(images)
     .where(eq(images.id, id))
     .get();
-  if (!row) return c.notFound();
+  // 消したものと断ったもの（r2Key が空）は画像が無い
+  if (!row?.r2Key) return c.notFound();
   const isPublic = row.status === "published";
   if (!isPublic) {
     const viewer = await getViewer();
