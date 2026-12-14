@@ -3,6 +3,7 @@
 // - 公開中が TARGET 枚に届くまでは、毎時 BACKFILL_PER_RUN 枚ずつ作る（2 日ほどで届く）
 // - 届いた後は、毎日 04:00（日本時間）に DAILY 枚だけ足す
 // Images の無料枠（月 5,000 変換）には、TARGET までの約 300 枚と毎日 8 枚で収まる。
+// 1 枚ごとにサムネイル（src/thumbs.ts）でもう 1 回使うので、多く見ても約 600 回と毎日 16 回。
 //
 // 写真は Commons の Quality images（審査を通った写真）に絞り、キーワードは学名など
 // 取り違えの起きにくいものにする（"otter" で飛行機の DHC-3 Otter が出たため）。
@@ -13,6 +14,7 @@ import { defineScheduled } from "void";
 import type { Caption } from "../src/captions";
 import { createFromPhoto } from "../src/lgtm";
 import { type PhotoResult, searchPhotos } from "../src/photos";
+import { fillMissingThumbs } from "../src/thumbs";
 
 export const cron = "0 * * * *";
 
@@ -38,6 +40,12 @@ const CAPTION_CYCLE: Caption[] = ["LGTM", "LGTM", "LGTM!", "LGTM", "SHIP IT", "L
 
 export default defineScheduled(async (controller) => {
   const time = controller.scheduledTime;
+  // サムネイルの無い画像（サムネイルを作るようにする前の画像など）に、毎時 20 枚まで作る
+  const thumbs = await fillMissingThumbs(20).catch((err) => {
+    console.error("[cron] thumbs failed", err);
+    return 0;
+  });
+  if (thumbs > 0) console.log(`[cron] made ${thumbs} thumbnails`);
   const hour = new Date(time).getUTCHours();
   const published = await db.select({ n: count() }).from(images).where(eq(images.status, "published")).get();
   const backfill = (published?.n ?? 0) < TARGET;

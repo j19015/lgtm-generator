@@ -7,11 +7,14 @@ export type PublicImage = ReturnType<typeof present>;
 
 export function present(r: Row, origin: string) {
   const imageUrl = `${origin}/i/${r.id}.webp`;
+  // 一覧に並べる用の小さな画像（400x250）。PR に貼るのは imageUrl
+  const thumbUrl = `${origin}/i/${r.id}.thumb.webp`;
   const pageUrl = `${origin}/p/${r.id}`;
   return {
     id: r.id,
     caption: r.caption,
     imageUrl,
+    thumbUrl,
     pageUrl,
     width: r.width,
     height: r.height,

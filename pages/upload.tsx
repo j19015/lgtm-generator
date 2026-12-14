@@ -1,4 +1,4 @@
-import { Link, useShared } from "@void/react";
+import { Link, useRouter, useShared } from "@void/react";
 import { type ChangeEvent, type DragEvent, type FormEvent, useEffect, useRef, useState } from "react";
 import { signInWithGitHub } from "../components/auth";
 import { toast } from "../components/clipboard";
@@ -42,6 +42,7 @@ function SignInFirst() {
 }
 
 function UploadForm() {
+  const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [caption, setCaption] = useState<Caption>("LGTM");
@@ -83,6 +84,8 @@ function UploadForm() {
       const data = (await res.json().catch(() => ({}))) as { image?: { imageUrl: string }; error?: string };
       if (!res.ok || !data.image) throw new Error(data.error);
       setDone(data.image);
+      // 先読みしておいたページ（一覧・自分の投稿など）を捨てる。古い一覧を見せないため
+      router.flushAll();
       setFile(null);
       setPreview(null);
     } catch (err) {

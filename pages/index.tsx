@@ -18,6 +18,12 @@ function galleryHref(sort: string, seed: number | null, filter: Filter): "/" | `
   return qs ? `/?${qs}` : "/";
 }
 
+// 最近コピーした画像は小さく並べるので、サムネイル（/i/:id.thumb.webp）で足りる。
+// 一覧はブラウザに保存した imageUrl しか持たないので、そこから作る
+function thumbOf(imageUrl: string): string {
+  return imageUrl.replace(/(\/i\/[A-Za-z0-9_-]+)\.webp$/, "$1.thumb.webp");
+}
+
 export default function Gallery({ sort, seed, filter, total, images, hasMore }: Props) {
   const router = useRouter();
   const [list, setList] = useState<PublicImage[]>(images);
@@ -88,9 +94,19 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
   }
 
   // 押すたびに新しい種で並べ直す。URL に種が残るので、戻る・共有でも同じ並びになる
+  // 次の種は先に決めておき、ボタンにカーソルを置いた・触れた時点でその並びを読み始める（リンクの先読みと同じ）
+  const nextSeed = useRef(0);
+  function shuffleHref() {
+    if (!nextSeed.current) nextSeed.current = 1 + Math.floor(Math.random() * 2147483646);
+    return galleryHref("random", nextSeed.current, filter);
+  }
+  function prefetchShuffle() {
+    router.prefetch(shuffleHref()).catch(() => {});
+  }
   function shuffle() {
-    const next = 1 + Math.floor(Math.random() * 2147483646);
-    router.visit(galleryHref("random", next, filter), { preserveScroll: true });
+    const href = shuffleHref();
+    nextSeed.current = 0;
+    router.visit(href, { preserveScroll: true });
   }
 
   // 言葉は Enter（または「探す」）で確定する。打つたびに読み直すと、日本語の変換中に画面が動く
@@ -187,7 +203,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
                   onClick={() => copyMarkdown(img)}
                   aria-label={`${img.caption} の Markdown をもう一度コピー`}
                 >
-                  <img src={img.imageUrl} alt="" width={160} height={100} loading="lazy" onError={() => forgetCopy(img.id)} />
+                  <img src={thumbOf(img.imageUrl)} alt="" width={160} height={100} loading="lazy" onError={() => forgetCopy(img.id)} />
                 </button>
               </li>
             ))}
@@ -207,6 +223,8 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
             type="button"
             className="tab tab--shuffle"
             onClick={shuffle}
+            onPointerEnter={prefetchShuffle}
+            onFocus={prefetchShuffle}
             aria-current={sort === "random" ? "page" : undefined}
             title={sort === "random" ? "もう一度シャッフルします" : "画像の並びをシャッフルします"}
           >
