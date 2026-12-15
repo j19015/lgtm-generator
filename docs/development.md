@@ -158,6 +158,8 @@ main の履歴は公開されるので、[Conventional Commits](https://www.conv
 - README の「Add your own」の3枚は本番の `/i/:id.webp` をそのまま表示しています。非公開になったら差し替え、写真のクレジット（作品名・作者・ライセンス）も直します。先頭のスクリーンショット（`docs/images/extension-preview.jpg`）にはコアラ（WdP6FNLNVJ、CC BY 3.0）が写っているので、その画像を差し替えてもクレジットは残します。
 - README の先頭のバナー（`docs/images/banner-light.png`・`banner-dark.png`）と、GitHub のソーシャルプレビュー（1280×640）は、どちらも `python3 scripts/social-preview.py`（Pillow と Inter・JetBrains Mono のフォントが要る。Linux のコンテナが楽）で作ります。ソーシャルプレビューは `docs/images/social-preview.png` をリポジトリの Settings → General → Social preview から上げます（API では設定できません）。マーク（緑の丸に肉球）は `public/favicon.svg` と `scripts/mark.py` に同じ形で書いてあり、拡張のアイコンと色と構成をそろえています。形を変えたら両方を直し、`python3 scripts/mark.py` で `public/apple-touch-icon.png` を作り直してから、バナーも作り直します。サイトの OGP 画像は `public/og.png` で別物で、`python3 scripts/og-image.py` で作ります。Slack はリンクの画像を正方形に切り抜いて小さく出すので、中身は中央の 630×630 の内側にまとめ、小さい文字は入れません。作り直したら `void.config.ts` の `og:image` の `?v=` を上げます（Slack や X は画像を URL ごとに覚えているため）。
 
+- README の「構成」の図（`docs/images/architecture.png`・`architecture-dark.png`）は `docs/architecture.html` から作ります。[stack-diagram](https://github.com/caru-ini/stack-diagram) のテンプレート（kt-tech.blog・pawlulu と同じ）で、アイコンは Simple Icons と Lucide を埋め込んでいます。ブラウザか Playwright で開き、`.canvas` 要素をライトとダーク（`<html data-theme="dark">`）でそれぞれ 2 倍の解像度（2040×1600）で撮って差し替えます。キャンバスの大きさを変えるときは、`.canvas` と `svg.edges` の width/height と `viewBox` の 3 か所をそろえます。
+
 ## ライセンス表示
 
 - コードは [MIT](../LICENSE) です。
