@@ -1,12 +1,16 @@
 import { useShared } from "@void/react";
 import { type ReactNode, useEffect, useSyncExternalStore } from "react";
 import { THEME_COOKIE, type Theme } from "../src/theme";
+import { type Lang, useLang } from "./i18n";
 import "./theme-switch.css";
 
 // ヘッダーの右上に置く、画面の色の切り替え（自動・ライト・ダーク）。
 // サーバーが <html data-theme> を入れて返すので、ここはその値を読んで書き換えるだけ。
 // 見た目はアイコンだけの3つ（丸い枠の中、選んだものを塗りの円で示す）。名前は読み上げとホバー（title）で伝える
-const LABELS: Record<Theme, string> = { system: "自動", light: "ライト", dark: "ダーク" };
+const LABELS: Record<Lang, Record<Theme, string>> = {
+  ja: { system: "自動", light: "ライト", dark: "ダーク" },
+  en: { system: "Auto", light: "Light", dark: "Dark" },
+};
 const ORDER: Theme[] = ["light", "dark", "system"];
 
 // 線のアイコン（16px、線の太さ 1.5）。絵文字は使わない
@@ -68,6 +72,8 @@ export function ThemeSwitch() {
   // 見た目の「選ばれている」は CSS が <html data-theme> から描く
   const initial = useShared().theme ?? "system";
   const theme = useSyncExternalStore(subscribe, current, () => initial);
+  const lang = useLang();
+  const legend = lang === "en" ? "Theme" : "画面の色";
   useEffect(() => {
     paintBar();
     const mq = osDark();
@@ -76,10 +82,10 @@ export function ThemeSwitch() {
   }, []);
   return (
     <fieldset className="theme-switch">
-      <legend className="theme-switch__legend">画面の色</legend>
+      <legend className="theme-switch__legend">{legend}</legend>
       {ORDER.map((t) => (
-        <label key={t} className="theme-switch__item" data-value={t} title={`画面の色: ${LABELS[t]}`}>
-          <input type="radio" name="theme" value={t} checked={theme === t} onChange={() => apply(t)} aria-label={LABELS[t]} />
+        <label key={t} className="theme-switch__item" data-value={t} title={`${legend}: ${LABELS[lang][t]}`}>
+          <input type="radio" name="theme" value={t} checked={theme === t} onChange={() => apply(t)} aria-label={LABELS[lang][t]} />
           <span className="theme-switch__dot">
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
               {ICONS[t]}

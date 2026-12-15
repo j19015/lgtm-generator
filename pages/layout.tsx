@@ -2,6 +2,7 @@ import { Link, useLinkStatus, useShared } from "@void/react";
 import { SignInButton } from "../components/SignInButton";
 import { type ReactNode, useEffect, useRef } from "react";
 import { ThemeSwitch } from "../components/ThemeSwitch";
+import { localePath, useLang } from "../components/i18n";
 import "../components/skip-link.css";
 import { Toaster } from "../components/Toast";
 import "./style.css";
@@ -10,11 +11,14 @@ import "./polish.css";
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { viewer, sponsorsUrl } = useShared();
+  // 画面の言語。英語のページ（/en/…）ではヘッダーとフッターも英語にする。リンク先に英語版があれば英語版へ
+  const lang = useLang();
+  const en = lang === "en";
   // 「作る」は写真から作る画面と投稿の画面の両方を受け持つ
   const onCreate = useLinkStatus("/create").current;
   const onUpload = useLinkStatus("/upload").current;
   // 「API・MCP」は /docs 以下のどのページでも選ばれた見た目にする
-  const onDocs = useLinkStatus("/docs", { activeMatch: "prefix" }).active;
+  const onDocs = useLinkStatus(localePath(lang, "/docs"), { activeMatch: "prefix" }).active;
   // 画像の詳細（/p/…）はギャラリーの中の 1 枚なので、「ギャラリー」を選ばれた見た目にする
   const onHome = useLinkStatus("/").current;
   // /p だけのページは無いので型付きのルートに無い。比べるのは文字列だけなので型を合わせる
@@ -31,6 +35,10 @@ export default function Layout({ children }: { children: ReactNode }) {
   useEffect(() => {
     (window as Window & { __lgtmReady?: boolean }).__lgtmReady = true;
   }, []);
+  // <html lang> はサーバーが最初の読み込みのときだけ入れる（middleware/03.seo.ts）。ページの中を移ったときはここで合わせる
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
   const popped = useRef(false);
   useEffect(() => {
     const onPop = () => {
@@ -68,30 +76,33 @@ export default function Layout({ children }: { children: ReactNode }) {
     <div className="shell">
       {/* キーボードで操作する人が、ヘッダーのリンクを飛ばして本文へ行けるように（フォーカスしたときだけ見える） */}
       <a className="skip-link" href="#main">
-        本文へ移動
+        {en ? "Skip to content" : "本文へ移動"}
       </a>
       <header className="masthead">
-        <Link href="/" className="wordmark" aria-label="lgtmkit トップ">
+        <Link href="/" className="wordmark" aria-label={en ? "lgtmkit home" : "lgtmkit トップ"}>
           <span className="wordmark__mark">LGTM</span>
           {/* サービスの名前。アドレス（lgtmkit.com）と画面の名前をそろえる */}
           <span className="wordmark__sub">lgtmkit</span>
         </Link>
-        <nav ref={navRef} className="nav" aria-label="メイン">
+        <nav ref={navRef} className="nav" aria-label={en ? "Main" : "メイン"}>
           <Link href="/" aria-current={onGallery ? "page" : undefined}>
-            ギャラリー
+            {en ? "Gallery" : "ギャラリー"}
           </Link>
           <Link href="/create" aria-current={onCreate || onUpload ? "page" : undefined}>
-            作る
+            {en ? "Create" : "作る"}
           </Link>
-          <Link href="/extension">Chrome 拡張</Link>
+          <Link href="/extension">{en ? "Chrome extension" : "Chrome 拡張"}</Link>
           {/* MCP（AI のレビュー）と API の入口。「開発者向け」だと何があるか分からないので、中身の名前で出す */}
-          <Link href="/docs" aria-current={onDocs ? "page" : undefined}>
-            API・MCP
+          <Link href={localePath(lang, "/docs")} aria-current={onDocs ? "page" : undefined}>
+            {en ? "API & MCP" : "API・MCP"}
           </Link>
-          <Link href="/about">使い方</Link>
+          <Link href="/about">{en ? "How to use" : "使い方"}</Link>
           {viewer?.isAdmin && (
-            <Link href="/admin" aria-label={viewer.reviewCount ? `審査（${viewer.reviewCount}件）` : undefined}>
-              審査
+            <Link
+              href="/admin"
+              aria-label={viewer.reviewCount ? (en ? `Review (${viewer.reviewCount})` : `審査（${viewer.reviewCount}件）`) : undefined}
+            >
+              {en ? "Review" : "審査"}
               {viewer.reviewCount ? <span className="nav__count">{viewer.reviewCount}</span> : null}
             </Link>
           )}
@@ -99,13 +110,17 @@ export default function Layout({ children }: { children: ReactNode }) {
         <div className="account">
           <ThemeSwitch />
           {viewer ? (
-            <Link href="/me" className="nav__me" aria-label="自分の投稿">
+            <Link href="/me" className="nav__me" aria-label={en ? "My uploads" : "自分の投稿"}>
               {viewer.image ? <img src={viewer.image} alt="" width={24} height={24} /> : null}
               <span>{viewer.name}</span>
             </Link>
           ) : (
-            <SignInButton className="nav__login" busyLabel="移動中…" title="GitHub でログインします。画像の投稿にだけ必要です">
-              ログイン
+            <SignInButton
+              className="nav__login"
+              busyLabel={en ? "Redirecting…" : "移動中…"}
+              title={en ? "Sign in with GitHub. Only needed to upload images" : "GitHub でログインします。画像の投稿にだけ必要です"}
+            >
+              {en ? "Sign in" : "ログイン"}
             </SignInButton>
           )}
         </div>
@@ -114,20 +129,27 @@ export default function Layout({ children }: { children: ReactNode }) {
         {children}
       </main>
       <footer className="colophon">
-        <p>
-          写真は <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a> の CC0・CC BY・パブリックドメインの作品と、利用者の投稿です。{""}
-          クレジットは各画像の詳細ページにあります。
-        </p>
+        {en ? (
+          <p>
+            Photos are CC0, CC BY, and public domain works from <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a>, plus user uploads.
+            Credits are on each image’s detail page.
+          </p>
+        ) : (
+          <p>
+            写真は <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a> の CC0・CC BY・パブリックドメインの作品と、利用者の投稿です。{""}
+            クレジットは各画像の詳細ページにあります。
+          </p>
+        )}
         <p className="colophon__links">
-          <Link href="/about">使い方</Link>
-          <Link href="/extension">Chrome 拡張</Link>
-          <Link href="/docs/api">API</Link>
-          <Link href="/docs/mcp">MCP</Link>
-          <Link href="/terms">利用規約</Link>
+          <Link href="/about">{en ? "How to use" : "使い方"}</Link>
+          <Link href="/extension">{en ? "Chrome extension" : "Chrome 拡張"}</Link>
+          <Link href={localePath(lang, "/docs/api")}>API</Link>
+          <Link href={localePath(lang, "/docs/mcp")}>MCP</Link>
+          <Link href="/terms">{en ? "Terms" : "利用規約"}</Link>
           <a href="https://github.com/j19015/lgtmkit" rel="noopener">GitHub</a>
           {sponsorsUrl && (
             <a href={sponsorsUrl} rel="noopener">
-              支援する
+              {en ? "Sponsor" : "支援する"}
             </a>
           )}
         </p>
