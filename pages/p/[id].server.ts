@@ -8,6 +8,8 @@ import { isImageId } from "../../src/ids";
 import { sampleBySeed } from "../../src/sample";
 import { linkShareable, originOf, present } from "../../src/present";
 import { SITE_NAME, jsonLd, siteUrl } from "../../src/site";
+import { recentIdsFromCookie } from "../../src/recent";
+import { favoriteIdsFromCookie } from "../../src/favorites";
 
 export type Props = InferProps<typeof loader>;
 
@@ -41,7 +43,12 @@ export const loader = defineHandler(async (c) => {
       .orderBy(...orderFor("random", seedOf(id)))
       .limit(6));
   const origin = originOf(c.req.url);
-  return { image: present(row, origin), unreviewed, others: others.map((r) => present(r, origin)) };
+  // 初めて来た人か（このブラウザでコピーもお気に入りもしたことがない）。PR に貼られた画像を押して来た人に、
+  // ここが何のサイトで、次にどう使えるかを先に見せる（ペルソナ検証の B7、docs/devlog/2026-12-15/activation-personas.md）
+  const cookie = c.req.header("Cookie");
+  const newcomer = recentIdsFromCookie(cookie).length === 0 && favoriteIdsFromCookie(cookie).length === 0;
+  // 画面（[id].tsx）でも同じ判定を Cookie で見直す。先読みしたデータが古いことがあるため
+  return { image: present(row, origin), unreviewed, newcomer, others: others.map((r) => present(r, origin)) };
 });
 
 // 画像 ID から 1〜2^31-2 の種を作る

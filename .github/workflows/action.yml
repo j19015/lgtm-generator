@@ -1,0 +1,56 @@
+name: GitHub Action
+
+# action/（PR の Approve で LGTM 画像を貼る Action）を確かめ、action/VERSION を上げて main に入れたら
+# action-v<version> のタグとリリースを作る。使う人はタグかコミット SHA で固定する（https://lgtmkit.com/docs/github-action）
+on:
+  pull_request:
+    paths: ["action/**", ".github/workflows/action.yml"]
+  push:
+    branches: [main]
+    paths: ["action/**", ".github/workflows/action.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Shellcheck
+        run: shellcheck action/post.sh action/test.sh
+      - name: Test
+        run: bash action/test.sh
+      - name: Check version
+        run: grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' action/VERSION
+
+  release:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(cat action/VERSION)
+          tag="action-v$version"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "$tag は作成済み。action/VERSION を上げると新しいリリースになる"
+            exit 0
+          fi
+          # --latest=false: サイトの /extension が releases/latest/download/lgtm-extension.zip を指すので、
+          # Action のリリースを「最新」にしない（拡張の ZIP が見つからなくなる）
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+            --title "GitHub Action v$version" \
+            --notes "uses: j19015/lgtmkit/action@$tag  (or pin the commit SHA $GITHUB_SHA). Docs: https://lgtmkit.com/docs/github-action"

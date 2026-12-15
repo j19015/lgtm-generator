@@ -86,3 +86,89 @@
     top: 24px;
   }
 }
+
+/* 初めて来た人への帯（ペルソナ検証の B7）。紙の上に一段沈めた面と、細い線だけ */
+.detail-intro {
+  margin: clamp(20px, 3vw, 32px) 0 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-sunk);
+}
+
+.detail-intro__lead {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.detail-intro__sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.detail-intro__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.detail-intro__links a {
+  display: inline-block;
+  padding: 2px 0;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.detail-intro__links a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* 拡張が入っている人には帯を出さない（拡張は document_start で <html data-lgtm-extension> を付けるので、ちらつかない）。
+   帯がある間は、見出しの上の1文の説明を隠す（同じことを2回言わない） */
+html[data-lgtm-extension] .detail-intro {
+  display: none;
+}
+
+html:not([data-lgtm-extension]) .detail-intro ~ .detail .detail__site {
+  display: none;
+}
+
+/* 帯の下は、詳細の上の余白を詰める（帯と画像の間が空きすぎないように） */
+html:not([data-lgtm-extension]) .detail-intro + .detail {
+  padding-top: clamp(20px, 3vw, 32px);
+}
+
+/* 初めての人がコピーした後の1行（次から楽に貼れる道） */
+.detail__next {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.detail__next a {
+  margin-left: 4px;
+  color: var(--accent);
+}
+
+@media (pointer: coarse) {
+  .detail-intro__links a {
+    padding: 10px 0;
+  }
+}
+
+@media print {
+  .detail-intro,
+  .detail__next {
+    display: none;
+  }
+}

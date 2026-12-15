@@ -17,6 +17,11 @@ export const DOCS_NAV: { href: ComponentProps<typeof Link>["href"]; label: strin
     label: "MCP",
     summary: "Claude Code などの AI が PR を承認するとき、LGTM 画像を添えられます。",
   },
+  {
+    href: "/docs/github-action",
+    label: "GitHub Action",
+    summary: "PR が Approve されたら、LGTM 画像を1枚コメントします。チームの全員の Approve に画像が付きます。",
+  },
 ];
 
 // ページの頭。小さな見出し、題、ひとこと、要点の表

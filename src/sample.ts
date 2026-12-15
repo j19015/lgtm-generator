@@ -4,6 +4,7 @@
 // 消した・隠した画像で rowid に穴があっても、次の公開中の行に進むだけなので、読む行は数行で済む
 import { images } from "@schema";
 import { and, db, notInArray, sql } from "void/db";
+import { SOURCES, type SourceName } from "./source";
 
 type Row = typeof images.$inferSelect;
 
@@ -16,20 +17,23 @@ const PUBLISHED = sql`+${images.status} = 'published'`;
 // 位置の後ろに公開中が無ければ先頭から探す。穴の後ろの画像が少し選ばれやすいが、用途には十分
 // exclude: 選ばない ID（最近コピーした画像。続けて同じ画像を貼らないように、第2期 H13）。
 // 外すと 1 枚も残らないときは、外さずに選び直す
-export async function randomPublished(exclude: readonly string[] = []): Promise<Row | undefined> {
+// source: 出どころで絞る（?source=commons なら写真だけ）。status と同じく「+」を付けて索引を使わせない。
+// images_source_caption（source, source_id, caption）の索引に乗ると、写真の全行を読んでから並べ替えてしまう
+export async function randomPublished(exclude: readonly string[] = [], source: SourceName | null = null): Promise<Row | undefined> {
   // max(rowid) は単独の副問い合わせにすると1行で求まる（式の中に入れると全行を読む）
   const start = sql`abs(random()) % (SELECT max(rowid) FROM ${images}) + 1`;
   const notRecent = exclude.length ? notInArray(images.id, [...exclude]) : undefined;
+  const fromSource = source ? sql`+${images.source} = ${SOURCES[source]}` : undefined;
   const pick = await db
     .select()
     .from(images)
-    .where(and(PUBLISHED, notRecent, sql`${ROWID} >= ${start}`))
+    .where(and(PUBLISHED, notRecent, fromSource, sql`${ROWID} >= ${start}`))
     .orderBy(ROWID)
     .limit(1)
     .get();
   if (pick) return pick;
-  const first = await db.select().from(images).where(and(PUBLISHED, notRecent)).orderBy(ROWID).limit(1).get();
-  return first ?? (exclude.length ? randomPublished() : undefined);
+  const first = await db.select().from(images).where(and(PUBLISHED, notRecent, fromSource)).orderBy(ROWID).limit(1).get();
+  return first ?? (exclude.length ? randomPublished([], source) : undefined);
 }
 
 // 決まった種から n 枚（詳細ページの「ほかの画像」用）。開くたびに変わらないよう、種から rowid の候補を作る。

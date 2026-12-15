@@ -1,0 +1,53 @@
+name: lgtmkit
+description: Add an LGTM image to the pull request when someone approves it. No API key, no extra permissions beyond pull-requests write.
+author: j19015
+branding:
+  icon: check-circle
+  color: green
+
+# 中身は bash・curl・jq・gh だけ（GitHub のランナーに入っているもの）。ほかの Action も npm も使わない。
+# lgtmkit へ送るのは「おまかせの1枚をください」という GET だけで、リポジトリ名・PR の中身・トークンは送らない。
+# 失敗してもジョブを赤にしない（画像はおまけなので、CI を止めない）。
+# 説明: action/README.md（英語）と https://lgtmkit.com/docs/github-action（日本語）
+inputs:
+  github-token:
+    description: Token used to post the comment. Needs pull-requests write.
+    default: ${{ github.token }}
+  source:
+    description: "commons (default): only Wikimedia Commons photos with checked licenses. all: also include reviewed user uploads."
+    default: commons
+  skip-label:
+    description: Do nothing on pull requests that have this label.
+    default: no-lgtm-image
+  include-bots:
+    description: Also react when a bot (for example an AI reviewer) approves.
+    default: "false"
+  once-per-pr:
+    description: Post at most one image per pull request.
+    default: "true"
+  footer:
+    description: Add a small line under the image that says where it came from.
+    default: "true"
+  base-url:
+    description: Where to get images from.
+    default: https://lgtmkit.com
+
+outputs:
+  image-id:
+    description: The id of the posted image (empty when nothing was posted).
+    value: ${{ steps.post.outputs.image-id }}
+
+runs:
+  using: composite
+  steps:
+    - id: post
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        SOURCE: ${{ inputs.source }}
+        SKIP_LABEL: ${{ inputs.skip-label }}
+        INCLUDE_BOTS: ${{ inputs.include-bots }}
+        ONCE_PER_PR: ${{ inputs.once-per-pr }}
+        FOOTER: ${{ inputs.footer }}
+        BASE_URL: ${{ inputs.base-url }}
+      run: bash "$GITHUB_ACTION_PATH/post.sh"
