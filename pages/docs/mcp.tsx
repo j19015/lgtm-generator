@@ -311,6 +311,11 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
             <p>
               That is expected: MCP clients call it with POST. If your client can’t connect, check that the URL ends with <code>/mcp</code>.
             </p>
+            <h3>Where can I check that it’s working?</h3>
+            <p>
+              The <a href="https://glama.ai/mcp/connectors/io.github.j19015/lgtmkit" rel="noopener">Glama listing</a> shows a score for the tool descriptions and
+              uptime over the last 24 hours. It is also listed in the official MCP Registry as <code>io.github.j19015/lgtmkit</code>.
+            </p>
             <h3>Which MCP versions are supported?</h3>
             <p>2026-07-28, and 2025-03-26 through 2025-11-25. The server is stateless, so it uses no sessions and no long-lived SSE connections.</p>
           </div>
@@ -334,6 +339,11 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
             <h3>ブラウザで URL を開くと、このページに移るのはなぜですか</h3>
             <p>
               MCP のクライアントは POST で呼ぶので、正しく動いています。クライアントから使えないときは、URL の末尾が <code>/mcp</code> になっているか確かめてください。
+            </p>
+            <h3>動いているか、どこで確かめられますか</h3>
+            <p>
+              <a href="https://glama.ai/mcp/connectors/io.github.j19015/lgtmkit" rel="noopener">Glama の掲載ページ</a>
+              で、ツールの説明の点数と、ここ 24 時間の稼働状況を見られます。公式の MCP Registry にも <code>io.github.j19015/lgtmkit</code> で載っています。
             </p>
             <h3>対応している MCP のバージョンは</h3>
             <p>
