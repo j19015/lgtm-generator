@@ -57,7 +57,7 @@
 
 ### 2. Chrome 拡張
 
-**[lgtmkit.com/extension](https://lgtmkit.com/extension)** から入れられます（Chrome ウェブストアは審査中です）。GitHub ではこう使います。
+**[Chrome ウェブストア](https://chromewebstore.google.com/detail/dpdgjmleoojebcenannplkihhcekijbc)** から入れられます（説明は [lgtmkit.com/extension](https://lgtmkit.com/extension)）。GitHub ではこう使います。
 
 | 操作 | できること |
 | --- | --- |
