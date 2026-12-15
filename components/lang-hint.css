@@ -1,0 +1,49 @@
+/* 日本語のページを英語のブラウザで開いた人への、1行の案内（pages/layout.tsx の EnglishHint）。
+   ヘッダーの下に、本文と同じ幅で細く置く。サーバーが描くので、開いた後に画面は動かない */
+.lang-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 8px var(--gutter);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+/* 404 のページ（.lost）では、英語版も無いので案内とフッターの切り替えを出さない */
+body:has(.lost) .lang-hint,
+body:has(.lost) .colophon__links a[hreflang] {
+  display: none;
+}
+
+.lang-hint p {
+  margin: 0;
+}
+
+.lang-hint a {
+  color: var(--ink);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.lang-hint__close {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.lang-hint__close:hover {
+  background: var(--paper-sunk);
+  color: var(--ink);
+}

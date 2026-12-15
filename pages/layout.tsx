@@ -1,6 +1,8 @@
-import { Link, useLinkStatus, useShared } from "@void/react";
+import { Link, useLinkStatus, useRouter, useShared } from "@void/react";
 import { SignInButton } from "../components/SignInButton";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { LANG_HINT_COOKIE, alternates } from "../src/locale";
+import "../components/lang-hint.css";
 import { ThemeSwitch } from "../components/ThemeSwitch";
 import { localePath, useLang } from "../components/i18n";
 import "../components/skip-link.css";
@@ -10,19 +12,21 @@ import "./transitions.css";
 import "./polish.css";
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { viewer, sponsorsUrl } = useShared();
+  const { viewer, sponsorsUrl, englishHint } = useShared();
   // 画面の言語。英語のページ（/en/…）ではヘッダーとフッターも英語にする。リンク先に英語版があれば英語版へ
   const lang = useLang();
   const en = lang === "en";
+  // いまのページのほかの言語の URL（フッターの「English / 日本語」）。英語版の無いページでは出さない
+  const pair = alternates(useRouter().path);
   // 「作る」は写真から作る画面と投稿の画面の両方を受け持つ
   const onCreate = useLinkStatus("/create").current;
   const onUpload = useLinkStatus("/upload").current;
   // 「API・MCP」は /docs 以下のどのページでも選ばれた見た目にする
   const onDocs = useLinkStatus(localePath(lang, "/docs"), { activeMatch: "prefix" }).active;
   // 画像の詳細（/p/…）はギャラリーの中の 1 枚なので、「ギャラリー」を選ばれた見た目にする
-  const onHome = useLinkStatus("/").current;
+  const onHome = useLinkStatus(localePath(lang, "/")).current;
   // /p だけのページは無いので型付きのルートに無い。比べるのは文字列だけなので型を合わせる
-  const onDetail = useLinkStatus("/p" as "/", { activeMatch: "prefix" }).active;
+  const onDetail = useLinkStatus((en ? "/en/p" : "/p") as "/", { activeMatch: "prefix" }).active;
   const onGallery = onHome || onDetail;
   // 狭い画面でメニューが横にはみ出すとき、いまのページの項目が見える所までずらす。
   // ページ全体は動かさないよう、scrollIntoView ではなくメニューの横の位置だけを変える
@@ -79,13 +83,13 @@ export default function Layout({ children }: { children: ReactNode }) {
         {en ? "Skip to content" : "本文へ移動"}
       </a>
       <header className="masthead">
-        <Link href="/" className="wordmark" aria-label={en ? "lgtmkit home" : "lgtmkit トップ"}>
+        <Link href={localePath(lang, "/")} className="wordmark" aria-label={en ? "lgtmkit home" : "lgtmkit トップ"}>
           <span className="wordmark__mark">LGTM</span>
           {/* サービスの名前。アドレス（lgtmkit.com）と画面の名前をそろえる */}
           <span className="wordmark__sub">lgtmkit</span>
         </Link>
         <nav ref={navRef} className="nav" aria-label={en ? "Main" : "メイン"}>
-          <Link href="/" aria-current={onGallery ? "page" : undefined}>
+          <Link href={localePath(lang, "/")} aria-current={onGallery ? "page" : undefined}>
             {en ? "Gallery" : "ギャラリー"}
           </Link>
           <Link href="/create" aria-current={onCreate || onUpload ? "page" : undefined}>
@@ -125,6 +129,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           )}
         </div>
       </header>
+      {englishHint && <EnglishHint href={englishHint} />}
       <main id="main" className="main" tabIndex={-1}>
         {children}
       </main>
@@ -147,6 +152,17 @@ export default function Layout({ children }: { children: ReactNode }) {
           <Link href={localePath(lang, "/docs/mcp")}>MCP</Link>
           <Link href="/terms">{en ? "Terms" : "利用規約"}</Link>
           <a href="https://github.com/j19015/lgtmkit" rel="noopener">GitHub</a>
+          {/* ほかの言語の同じページ。<html lang> を変えるため、ページごと読み直す */}
+          {pair && (
+            <a
+              href={en ? pair.ja : pair.en}
+              hrefLang={en ? "ja" : "en"}
+              lang={en ? "ja" : "en"}
+              onClick={(e) => (e.currentTarget.href = (en ? pair.ja : pair.en) + location.search + location.hash)}
+            >
+              {en ? "日本語" : "English"}
+            </a>
+          )}
           {sponsorsUrl && (
             <a href={sponsorsUrl} rel="noopener">
               {en ? "Sponsor" : "支援する"}
@@ -156,5 +172,40 @@ export default function Layout({ children }: { children: ReactNode }) {
       </footer>
       <Toaster />
     </div>
+  );
+}
+
+// 日本語のページを、日本語を1番に望まないブラウザで開いた人への案内（middleware/02.viewer.ts が URL を渡す）。
+// 自動では移さない。英語版はページごと読み直す（<html lang> を変えるため）。閉じたら1年は出さない
+// 閉じたことは、この読み込みのあいだ覚えておく（閉じる前に先読みしたページのデータには、案内の URL が残っているため）
+let hintDismissed = false;
+function EnglishHint({ href }: { href: string }) {
+  const [open, setOpen] = useState(true);
+  if (!open || (typeof window !== "undefined" && hintDismissed)) return null;
+  return (
+    <aside className="lang-hint" lang="en" aria-label="Language">
+      <p>
+        This page is also available in English.{" "}
+        <a href={href} hrefLang="en" onClick={(e) => (e.currentTarget.href = href + location.search + location.hash)}>
+          Read in English
+        </a>
+      </p>
+      <button
+        type="button"
+        className="lang-hint__close"
+        aria-label="Dismiss"
+        onClick={() => {
+          const secure = location.protocol === "https:" ? "; Secure" : "";
+          document.cookie = `${LANG_HINT_COOKIE}=0; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+          hintDismissed = true;
+          setOpen(false);
+          document.getElementById("main")?.focus({ preventScroll: true });
+        }}
+      >
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      </button>
+    </aside>
   );
 }

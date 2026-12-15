@@ -2,11 +2,11 @@
 import { images } from "@schema";
 import { defineHandler } from "void";
 import { db, desc, eq } from "void/db";
-import { EN_PAGES } from "../src/locale";
+import { EN_PAGES, localePath } from "../src/locale";
 import { siteUrl } from "../src/site";
 
-// サイトマップ1つに入れられる URL は 50,000 件まで。超えそうになったら分割する
-const MAX_URLS = 45_000;
+// サイトマップ1つに入れられる URL は 50,000 件まで。画像は日本語と英語の2つずつ載せるので、その半分弱。超えそうになったら分割する
+const MAX_URLS = 22_000;
 
 // 英語のページ（/en/…）は src/locale.ts の EN_PAGES から足す
 const STATIC_PAGES = [
@@ -20,7 +20,7 @@ const STATIC_PAGES = [
   "/docs/mcp",
   "/docs/github-action",
   "/terms",
-  ...EN_PAGES.map((p) => `/en${p}`),
+  ...EN_PAGES.map((p) => localePath("en", p)),
 ];
 
 function esc(s: string): string {
@@ -40,12 +40,14 @@ export const GET = defineHandler(async (c) => {
   const latest = rows[0]?.createdAt;
   const urls = [
     ...STATIC_PAGES.map(
-      (p) => `<url><loc>${esc(base + p)}</loc>${p === "/" && latest ? `<lastmod>${esc(latest)}</lastmod>` : ""}</url>`,
+      (p) => `<url><loc>${esc(base + p)}</loc>${(p === "/" || p === "/en") && latest ? `<lastmod>${esc(latest)}</lastmod>` : ""}</url>`,
     ),
-    ...rows.map(
-      (r) =>
-        `<url><loc>${esc(`${base}/p/${r.id}`)}</loc><lastmod>${esc(r.reviewedAt ?? r.createdAt)}</lastmod>` +
-        `<image:image><image:loc>${esc(`${base}/i/${r.id}.webp`)}</image:loc></image:image></url>`,
+    ...rows.flatMap((r) =>
+      [`/p/${r.id}`, `/en/p/${r.id}`].map(
+        (path) =>
+          `<url><loc>${esc(base + path)}</loc><lastmod>${esc(r.reviewedAt ?? r.createdAt)}</lastmod>` +
+          `<image:image><image:loc>${esc(`${base}/i/${r.id}.webp`)}</image:loc></image:image></url>`,
+      ),
     ),
   ];
   const xml =

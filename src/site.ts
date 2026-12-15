@@ -5,8 +5,11 @@ import { env } from "cloudflare:workers";
 
 export const SITE_NAME = "lgtmkit";
 export const SITE_TITLE = "lgtmkit — PR に貼る LGTM 画像";
+export const SITE_TITLE_EN = "lgtmkit — LGTM images for pull requests";
 export const SITE_DESCRIPTION =
   "クリックするだけで、LGTM 画像の Markdown がコピーされます。CC ライセンスの写真と利用者の投稿から作った、コードレビュー用の LGTM 画像ギャラリーです。";
+export const SITE_DESCRIPTION_EN =
+  "Click an image to copy its Markdown. A gallery of LGTM images for code review, made from Creative Commons photos and user uploads.";
 
 type SiteVars = {
   SITE_URL?: string;
