@@ -38,10 +38,17 @@ export function alternates(path: string): Record<Lang, string> | null {
   return hasEnglish(base) ? { ja: base, en: toEnglish(base) } : null;
 }
 
-// ブラウザの言語（Accept-Language）の1番目が日本語か。並びは q の大きい順に送られてくる
+// ブラウザが日本語を読めるか（Accept-Language のどこかに q>0 の ja がある）。言語の指定が無いとき（検索エンジンの巡回など）も true。
+// 英語の OS や ブラウザで日本語も足している日本の開発者が多いので、1番目だけでは決めない
 export function prefersJapanese(acceptLanguage: string | undefined): boolean {
-  const first = (acceptLanguage ?? "").split(",")[0]?.trim().toLowerCase() ?? "";
-  return first === "" || first === "*" || first === "ja" || first.startsWith("ja-");
+  const header = (acceptLanguage ?? "").trim();
+  if (header === "" || header === "*") return true;
+  return header.split(",").some((part) => {
+    const [tag, ...params] = part.trim().toLowerCase().split(";");
+    if (tag !== "ja" && !tag.startsWith("ja-")) return false;
+    const q = params.map((p) => p.trim()).find((p) => p.startsWith("q="));
+    return !q || Number(q.slice(2)) > 0;
+  });
 }
 
 // 日本語のページで「English」への案内を閉じたことを覚える Cookie

@@ -177,9 +177,11 @@ export default function Layout({ children }: { children: ReactNode }) {
 
 // 日本語のページを、日本語を1番に望まないブラウザで開いた人への案内（middleware/02.viewer.ts が URL を渡す）。
 // 自動では移さない。英語版はページごと読み直す（<html lang> を変えるため）。閉じたら1年は出さない
+// 閉じたことは、この読み込みのあいだ覚えておく（閉じる前に先読みしたページのデータには、案内の URL が残っているため）
+let hintDismissed = false;
 function EnglishHint({ href }: { href: string }) {
   const [open, setOpen] = useState(true);
-  if (!open) return null;
+  if (!open || (typeof window !== "undefined" && hintDismissed)) return null;
   return (
     <aside className="lang-hint" lang="en" aria-label="Language">
       <p>
@@ -195,6 +197,7 @@ function EnglishHint({ href }: { href: string }) {
         onClick={() => {
           const secure = location.protocol === "https:" ? "; Secure" : "";
           document.cookie = `${LANG_HINT_COOKIE}=0; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+          hintDismissed = true;
           setOpen(false);
           document.getElementById("main")?.focus({ preventScroll: true });
         }}

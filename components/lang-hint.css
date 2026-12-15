@@ -14,6 +14,12 @@
   font-size: 14px;
 }
 
+/* 404 のページ（.lost）では、英語版も無いので案内とフッターの切り替えを出さない */
+body:has(.lost) .lang-hint,
+body:has(.lost) .colophon__links a[hreflang] {
+  display: none;
+}
+
 .lang-hint p {
   margin: 0;
 }

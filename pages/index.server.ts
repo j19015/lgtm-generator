@@ -37,10 +37,15 @@ export const loader = defineHandler(async (c) => {
       .orderBy(...orderFor(sort, seed ?? 1))
       .limit(PAGE_SIZE + 1),
     // 絞り込んだときだけ件数を出す（「12枚」）。絞り込まないときは数えない
-    isFiltered(filter) ? db.select({ n: count() }).from(images).where(where).get().then((r) => r?.n ?? 0) : Promise.resolve(null),
-    savedIds.length
-      ? db.select().from(images).where(inArray(images.id, savedIds))
-      : Promise.resolve([]),
+    isFiltered(filter)
+      ? db
+          .select({ n: count() })
+          .from(images)
+          .where(where)
+          .get()
+          .then((r) => r?.n ?? 0)
+      : Promise.resolve(null),
+    savedIds.length ? db.select().from(images).where(inArray(images.id, savedIds)) : Promise.resolve([]),
   ]);
   const origin = originOf(c.req.url);
   const savedById = new Map(savedRows.filter((r) => r.status === "published").map((r) => [r.id, r]));
@@ -88,15 +93,20 @@ export function galleryHead(c: { req: { url: string; query: (name: string) => st
     ],
     script: [
       { innerHTML: EARLY_COPY_SCRIPT },
-      jsonLd({
-        "@context": "https://schema.org",
-        "@type": "WebSite",
-        name: SITE_NAME,
-        alternateName: title,
-        url: home,
-        description,
-        inLanguage: lang,
-      }),
+      // サイト名は Google がホストごとに読むので、WebSite は日本語のトップ（/）にだけ出す
+      ...(lang === "en"
+        ? []
+        : [
+            jsonLd({
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: SITE_NAME,
+              alternateName: title,
+              url: home,
+              description,
+              inLanguage: lang,
+            }),
+          ]),
       jsonLd({
         "@context": "https://schema.org",
         "@type": "WebApplication",

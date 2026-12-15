@@ -28,7 +28,7 @@ export default defineMiddleware(async (c, next) => {
   });
   await next();
   // 案内の有無がブラウザの言語で変わるので、途中のキャッシュに伝える
-  if (isPage) c.res.headers.append("Vary", "Accept-Language");
+  if (isPage && splitLocale(path).lang === "ja" && alternates(path)) c.res.headers.append("Vary", "Accept-Language");
 });
 
 function englishHintFor(path: string, acceptLanguage: string | undefined, cookie: string | undefined): string | null {

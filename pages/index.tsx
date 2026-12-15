@@ -340,7 +340,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
             <h2 id="fav-title" className="recent__title">
               {en ? "Favorites" : "お気に入り"}
             </h2>
-            <span className="recent__count">{en ? `${favorites.length} · saved in this browser` : `${favorites.length}枚・このブラウザに保存`}</span>
+            <span className="recent__count">{en ? `${favorites.length} saved in this browser` : `${favorites.length}枚・このブラウザに保存`}</span>
           </div>
           <ul className="recent__list" ref={favListRef}>
             {favorites.map((img) => (
@@ -410,9 +410,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
             onPointerEnter={prefetchShuffle}
             onFocus={prefetchShuffle}
             aria-current={sort === "random" ? "page" : undefined}
-            title={
-              sort === "random" ? (en ? "Shuffle again" : "もう一度シャッフルします") : en ? "Shuffle the images" : "画像の並びをシャッフルします"
-            }
+            title={sort === "random" ? (en ? "Shuffle again" : "もう一度シャッフルします") : en ? "Shuffle the images" : "画像の並びをシャッフルします"}
           >
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
               <path
@@ -427,7 +425,14 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
             {en ? "Shuffle" : "シャッフル"}
           </button>
         </div>
-        <button type="button" className="finder-toggle" onClick={toggleFinder} aria-expanded={finderOpen} aria-controls="finder" aria-label={en ? "Search images" : "画像を探す"}>
+        <button
+          type="button"
+          className="finder-toggle"
+          onClick={toggleFinder}
+          aria-expanded={finderOpen}
+          aria-controls="finder"
+          aria-label={en ? "Search images" : "画像を探す"}
+        >
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
             <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
             <path d="M10.4 10.4 14 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -455,7 +460,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
                   setQ(filter.q);
                 }
               }}
-              placeholder={en ? "cat, otter, author" : "ねこ、cat、作者名"}
+              placeholder={en ? "cat, otter, or a name" : "ねこ、cat、作者名"}
               aria-label={en ? "Search images" : "画像を探す"}
               maxLength={60}
               className="finder__input"
@@ -467,7 +472,11 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
           </form>
           {/* スマホでは場所を取らないよう、文字の切り替えを1つの選択肢にまとめる（CSS で出し分ける） */}
           <span className="finder__pick">
-            <select aria-label={en ? "Filter by caption" : "文字で絞り込む"} value={filter.caption ?? ""} onChange={(e) => pickCaption((e.target.value || null) as CaptionGroup | null)}>
+            <select
+              aria-label={en ? "Filter by caption" : "文字で絞り込む"}
+              value={filter.caption ?? ""}
+              onChange={(e) => pickCaption((e.target.value || null) as CaptionGroup | null)}
+            >
               <option value="">{en ? "Caption: all" : "文字: すべて"}</option>
               {(Object.keys(CAPTION_GROUPS) as CaptionGroup[]).map((key) => (
                 <option key={key} value={key}>
@@ -588,18 +597,17 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
           </button>
         </div>
       ) : (
-        list.length > 0 && (
-          // 最後まで見たことを伝え、次の一手（作る）を置く
-          en ? (
-            <p className="list-end">
-              That’s all ({total ?? list.length} images). Didn’t find one you like? <Link href="/create">Make one from a photo</Link>.
-            </p>
-          ) : (
-            <p className="list-end">
-              ここまでです（全{total ?? list.length}枚）。好みの画像がなければ、<Link href="/create">写真から作れます</Link>。
-            </p>
-          )
-        )
+        list.length > 0 &&
+        // 最後まで見たことを伝え、次の一手（作る）を置く
+        (en ? (
+          <p className="list-end">
+            That’s all ({total ?? list.length} images). Didn’t find one you like? <Link href="/create">Make one from a photo</Link>.
+          </p>
+        ) : (
+          <p className="list-end">
+            ここまでです（全{total ?? list.length}枚）。好みの画像がなければ、<Link href="/create">写真から作れます</Link>。
+          </p>
+        ))
       )}
       <p className="sr-only" aria-live="polite">
         <span key={announce.n}>{announce.text}</span>

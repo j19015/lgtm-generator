@@ -31,7 +31,11 @@ export const loader = defineHandler(async (c) => {
   // 本体と「ほかの画像」の下読みは同時に投げる（D1 への往復を 1 回分減らす）。
   // 全行を並べる予備の読み方は、画像があると分かってからだけ使う（存在しない ID で重い読み取りをさせない）
   const sampled = sampleBySeed(seedOf(id), 6, id).catch(() => null);
-  const row = await db.select().from(images).where(and(eq(images.id, id), inArray(images.status, ["published", "pending"]))).get();
+  const row = await db
+    .select()
+    .from(images)
+    .where(and(eq(images.id, id), inArray(images.status, ["published", "pending"])))
+    .get();
   // 確認待ちは、限定公開のもの（src/present.ts の linkShareable）だけ。PR に貼られた画像から来た人が、報告できるように開く
   if (!row || !linkShareable(row)) throw new HTTPException(404, { message: "見つかりません" });
   const unreviewed = row.status !== "published";
@@ -84,7 +88,7 @@ export function detailHead(c: { req: { url: string } }, { image, unreviewed }: P
         ? `投稿: ${image.uploader.name}`
         : "";
   const description = en
-    ? `“${image.caption}” LGTM image. Click to copy the Markdown and paste it into a GitHub pull request review.${by ? ` ${by}` : ""}`
+    ? `An LGTM image captioned “${image.caption}”. Copy the Markdown in one click and paste it into a GitHub pull request review.${by ? ` ${by}` : ""}`
     : `「${image.caption}」の LGTM 画像。押すだけで Markdown をコピーして、GitHub の PR レビューに貼れます。${by ? ` ${by}` : ""}`;
   const photoBy = en ? "Photo by" : "写真:";
   const title = `${image.caption}${credit?.creator ? ` — ${photoBy} ${credit.creator}` : image.uploader?.name ? ` — ${image.uploader.name}` : ""}`;

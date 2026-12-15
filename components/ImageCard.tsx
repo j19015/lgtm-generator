@@ -43,7 +43,7 @@ export function ImageCard({ image, priority = false }: { image: PublicImage; pri
           decoding="async"
         />
         <span className="card__cta" aria-hidden="true">
-          {en ? "Click to copy" : "押すとコピー"}
+          {en ? "Copy" : "押すとコピー"}
         </span>
         <CopyStamp shot={shot} onDone={() => setShot(0)} />
       </button>

@@ -129,7 +129,7 @@ export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, 
       setCopiedHere((n) => n + 1);
       // 確認前の画像は「最近コピーした画像」に入れない（ギャラリーに出ないものなので、枠だけ使ってしまう）
       if (!unreviewed) rememberCopy(image);
-      toast(en ? `Copied the ${label}` : `${label} をコピーしました`);
+      toast(en ? `${label} copied` : `${label} をコピーしました`);
       // スマホなど指で使う端末には拡張を入れられないので、マウスのある画面だけ
       if (newcomer && !document.documentElement.dataset.lgtmExtension && matchMedia("(pointer: fine)").matches) setShowNext(true);
       setCopied(key);
@@ -222,7 +222,7 @@ export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, 
           {/* 名前は外のボタンが持つので、画像は読み上げない（二重に読まれるため。第2期 A17） */}
           <img src={image.imageUrl} width={image.width} height={image.height} alt="" />
           <span className="card__cta" aria-hidden="true">
-            {en ? "Click to copy" : "押すとコピー"}
+            {en ? "Copy" : "押すとコピー"}
           </span>
           <CopyStamp shot={shot} onDone={() => setShot(0)} />
         </button>
