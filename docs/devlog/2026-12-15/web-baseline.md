@@ -52,3 +52,9 @@
 - D1 Time Travel: https://developers.cloudflare.com/d1/reference/time-travel/
 - Crawler Hints: https://developers.cloudflare.com/cache/advanced-configuration/crawler-hints/
 - IndexNow: https://www.indexnow.org
+
+## 追記: hono 5 の版上げを止める（PR #58 を閉じる）
+
+- Dependabot が hono を 4.13 から 5.0 に上げる PR #58 を出した。Void（1.14・最新の 1.15 とも）は hono `^4` に依存している。
+- PR の版でビルドすると、Worker に hono が2つ入った（`node_modules/hono` の 5 と `node_modules/void/node_modules/hono` の 4）。アプリが投げる `HTTPException` と Void の中の `HTTPException` が別のクラスになる。ローカルでは 404・401 が正しく返ったが、得るものが無く、壊れる余地だけが増える。
+- PR #58 は閉じ、`dependabot.yml` で hono のメジャーの版上げを止めた。Void が hono 5 に上がったら外す。
