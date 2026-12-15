@@ -39,7 +39,7 @@
 ## Koki さんの画面でしかできないこと
 
 - Cloudflare のデプロイ用トークン（`lgtm-generator-github-actions-deploy`）に期限を付け、要らない権限を外す。このアカウントには uchinoko と kt-tech-blog もあり、今のトークンはそれらの Worker と D1 も触れる。
-- GitHub の Settings > Environments に `production` を作って main だけに絞り、Cloudflare の secrets をそこへ移す（deploy.yml に `environment: production` を足すのは、移したあと）。
+- GitHub の Settings > Environments に `production` を作って main だけに絞り、Cloudflare のトークンをそこへ移す（実際には deploy.yml を先に変えた。下の「その後」）。
 - Settings > Rules でタグ `extension-v*` の削除と書き換えを禁止し、Releases を書き換え不可（immutable releases）にする。
 - 使っていない `OPENVERSE_CLIENT_ID` / `OPENVERSE_CLIENT_SECRET` を GitHub の secrets から消し、Openverse の鍵も取り消す。
 - Settings > Actions > General で、workflow の既定の権限を読み取りだけにし、「Actions に PR の作成と承認を許す」を外す。Secret scanning と push protection を有効にする。

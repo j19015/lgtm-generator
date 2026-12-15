@@ -105,7 +105,7 @@ npm run typecheck
 
 ## デプロイ
 
-main に入ると GitHub Actions が `void deploy` を実行します。リポジトリの secrets に次の2つが必要です。
+main に入ると GitHub Actions が `void deploy` を実行します。ジョブは `production` Environment（main だけが使える）で動きます。次の2つが必要です（`CLOUDFLARE_API_TOKEN` は Environment の secret、`CLOUDFLARE_ACCOUNT_ID` はリポジトリの secret）。
 
 - `CLOUDFLARE_API_TOKEN`: Workers Scripts Edit（初回は Workers Admin 相当）、D1 Edit、Workers R2 Storage Edit を持つトークン
 - `CLOUDFLARE_ACCOUNT_ID`
