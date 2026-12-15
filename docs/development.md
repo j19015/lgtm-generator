@@ -45,13 +45,13 @@ Chrome 拡張からも使う JSON API です。公開している読み取りの
 | `GET /api/photos/search?q=cat` | 使える写真を探す |
 | `GET /api/uploads` | 自分の投稿（要ログイン） |
 | `POST /api/uploads` | 画像を投稿（multipart: `file`, `caption`, `agree`。審査待ちで保存、1日10枚まで） |
-| `DELETE /api/uploads/:id` | 自分の投稿を消す（通報で隠れているあいだは 409） |
-
-書き込みの API（`/api/auth/*` と `/api/csp-report` 以外の GET 以外）は、`Origin` がこのサイトか Chrome 拡張でなければ 403 を返します（`src/origin.ts`）。`Origin` の無いリクエスト（curl など）は通します。
+| `DELETE /api/uploads/:id` | 自分の投稿を消す（通報で隠れ、管理者がまだ確かめていないあいだは 409） |
 | `POST /api/admin/images/:id` | 審査（`{ action: approve\|reject\|hide\|restore\|delete }`、管理者だけ） |
 | `GET /i/:id.webp` | 画像（公開中以外は投稿者と管理者だけ） |
 
 各画像には `markdown`（`[![LGTM](画像)](詳細ページ)`）が付いています。
+
+書き込みの API（GET 以外。`/api/auth/*` と `/api/csp-report` は除く）は、`Origin` がこのサイトか Chrome 拡張でなければ `403` を返します（`src/origin.ts`）。`Origin` の無いリクエスト（curl など）は通します。
 
 ### 回数の制限
 

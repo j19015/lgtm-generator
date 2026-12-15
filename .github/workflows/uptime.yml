@@ -62,11 +62,12 @@ jobs:
       - name: Open or close the issue
         env:
           BAD: ${{ steps.check.outputs.bad }}
+          BOT: github-actions[bot]
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           # 題が同じだけの Issue は、ほかの人でも立てられる。この workflow（github-actions[bot]）が立てたものだけを見る
-          open=$(gh api "repos/$REPO/issues?state=open&per_page=100" --jq "[.[] | select(.title == env.TITLE and .pull_request == null and .user.login == "github-actions[bot]")][0].number // empty")
+          open=$(gh api "repos/$REPO/issues?state=open&per_page=100" --jq "[.[] | select(.title == env.TITLE and .pull_request == null and .user.login == env.BOT)][0].number // empty")
           now=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M JST')
           if [ -n "$BAD" ]; then
             if [ -z "$open" ]; then
