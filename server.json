@@ -3,8 +3,8 @@
   "name": "io.github.j19015/lgtmkit",
   "title": "lgtmkit",
   "description": "Find LGTM images for GitHub PR reviews and get ready-to-paste Markdown. Read-only, no API key.",
-  "version": "1.0.0",
-  "websiteUrl": "https://lgtmkit.com/docs/mcp",
+  "version": "1.0.1",
+  "websiteUrl": "https://lgtmkit.com/en/docs/mcp",
   "repository": {
     "url": "https://github.com/j19015/lgtmkit",
     "source": "github"

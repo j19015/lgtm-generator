@@ -2,12 +2,26 @@
 import { images } from "@schema";
 import { defineHandler } from "void";
 import { db, desc, eq } from "void/db";
+import { EN_PAGES } from "../src/locale";
 import { siteUrl } from "../src/site";
 
 // サイトマップ1つに入れられる URL は 50,000 件まで。超えそうになったら分割する
 const MAX_URLS = 45_000;
 
-const STATIC_PAGES = ["/", "/create", "/upload", "/about", "/extension", "/docs", "/docs/api", "/docs/mcp", "/docs/github-action", "/terms"];
+// 英語のページ（/en/…）は src/locale.ts の EN_PAGES から足す
+const STATIC_PAGES = [
+  "/",
+  "/create",
+  "/upload",
+  "/about",
+  "/extension",
+  "/docs",
+  "/docs/api",
+  "/docs/mcp",
+  "/docs/github-action",
+  "/terms",
+  ...EN_PAGES.map((p) => `/en${p}`),
+];
 
 function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");

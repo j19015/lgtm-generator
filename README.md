@@ -14,8 +14,8 @@
 <p align="center">
   <a href="https://lgtmkit.com"><b>lgtmkit.com</b></a> ·
   <a href="https://lgtmkit.com/extension">Chrome extension</a> ·
-  <a href="https://lgtmkit.com/docs/mcp">MCP server</a> ·
-  <a href="https://lgtmkit.com/docs/api">API</a> ·
+  <a href="https://lgtmkit.com/en/docs/mcp">MCP server</a> ·
+  <a href="https://lgtmkit.com/en/docs/api">API</a> ·
   <a href="README.ja.md">日本語</a>
 </p>
 
@@ -78,7 +78,7 @@ claude mcp add --transport http --scope user lgtm https://lgtmkit.com/mcp
 codex mcp add lgtm --url https://lgtmkit.com/mcp
 ```
 
-Then ask: *"Review this PR and approve it with an LGTM image if it looks good."* Any client that supports Streamable HTTP works. See [lgtmkit.com/docs/mcp](https://lgtmkit.com/docs/mcp) for other clients and a one-line instruction for `CLAUDE.md` or `AGENTS.md`.
+Then ask: *"Review this PR and approve it with an LGTM image if it looks good."* Any client that supports Streamable HTTP works. See [lgtmkit.com/en/docs/mcp](https://lgtmkit.com/en/docs/mcp) for other clients and a one-line instruction for `CLAUDE.md` or `AGENTS.md`.
 
 ### 4. GitHub Action for the whole team
 
@@ -102,7 +102,7 @@ jobs:
       - uses: j19015/lgtmkit/action@action-v1.0.0
 ```
 
-It only needs `pull-requests: write`, sends nothing about your repository, uses only Wikimedia Commons photos by default, and never fails your CI. It is built for team repositories: on pull requests from forks GitHub gives a read-only token, so nothing is posted. Options and the security notes: [action/README.md](action/README.md) (Japanese: [lgtmkit.com/docs/github-action](https://lgtmkit.com/docs/github-action)).
+It only needs `pull-requests: write`, sends nothing about your repository, uses only Wikimedia Commons photos by default, and never fails your CI. It is built for team repositories: on pull requests from forks GitHub gives a read-only token, so nothing is posted. Options and the security notes: [lgtmkit.com/en/docs/github-action](https://lgtmkit.com/en/docs/github-action) or [action/README.md](action/README.md).
 
 ### 5. API and the command line
 
@@ -114,7 +114,7 @@ curl -s https://lgtmkit.com/api/images/random | jq -r .image.markdown | pbcopy
 curl -s 'https://lgtmkit.com/api/images?q=otter&caption=ship-it'
 ```
 
-The read-only JSON API needs no key and allows cross-origin requests. Full reference: [lgtmkit.com/docs/api](https://lgtmkit.com/docs/api). For AI agents there is also [/llms.txt](https://lgtmkit.com/llms.txt).
+The read-only JSON API needs no key and allows cross-origin requests. Full reference: [lgtmkit.com/en/docs/api](https://lgtmkit.com/en/docs/api). For AI agents there is also [/llms.txt](https://lgtmkit.com/llms.txt).
 
 ## Add your own
 

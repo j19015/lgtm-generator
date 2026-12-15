@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLang } from "./i18n";
 
 // thumb: コピーした画像の小さな見本（どれが入ったか分かるように）。action: 「元に戻す」などの 1 つの操作
 // action.undo: 消したものを戻す操作。キーボードで消したときだけ、このボタンへフォーカスを移す
@@ -12,6 +13,7 @@ type Item = { id: number; message: string; tone: "ok" | "error"; top: boolean; k
 const BOTTOM_ZONE = 96;
 
 export function Toaster() {
+  const lang = useLang();
   const [item, setItem] = useState<Item | null>(null);
   // 読み上げる文。同じ文が続いても読まれるよう、いったん空にしてから次のフレームで入れる
   const [spoken, setSpoken] = useState<{ text: string; tone: "ok" | "error" }>({ text: "", tone: "ok" });
@@ -152,7 +154,7 @@ export function Toaster() {
             </button>
           )}
           {item.tone === "error" && (
-            <button type="button" className="toast__close" onClick={dismiss} aria-label="閉じる">
+            <button type="button" className="toast__close" onClick={dismiss} aria-label={lang === "en" ? "Close" : "閉じる"}>
               <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
                 <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
               </svg>
