@@ -17,6 +17,7 @@
 - Glama にはもう載っていた（`io.github.j19015/lgtmkit`、公式の MCP Registry から取り込まれた）。ツールの説明の点数は A（3.8/5.0）、稼働は正常。
 - /docs/mcp の「よくある質問」に「動いているか、どこで確かめられますか」を足し、Glama の掲載ページへリンクした（MCP Registry は人が読む画面が無く JSON の API なので、名前だけ書いた）。リンクのためだけの文にせず、使う人が確かめられる情報として置いた。
 - Zenn の記事「Claude Code の Approve に、LGTM 画像を付けてみる」を書いた（MCP の 1 行と、GitHub Action の 2 通り。`GITHUB_TOKEN` での Approve ではワークフローが動かない件も）。下書きは project files の `lgtm-promo/zenn-approve-recipe.md`。
+- 一覧への PR を出した（[punkpeye/awesome-remote-mcp-servers#8594](https://github.com/punkpeye/awesome-remote-mcp-servers/pull/8594)、Developer Tools の Launch Ready と Loadster の間に 3 行）。フォークと最後の「Create pull request」は Koki さんが押した。Zenn の記事は非公開の下書きとして保存した（公開は Koki さん）。
 
 ## 判断と理由
 
@@ -29,6 +30,7 @@
 
 ## ブログに使えそうな話
 
+- PR を開くと CI が「サイトから Glama へのリンクを見せてね」というコメントを必ず 1 回付ける（失敗ではなく、全員に出る案内）。項目の書式やバッジに問題があるときは、それぞれ別のコメントが付く仕組み。
 - 一覧ごとに条件がかなり違う。awesome-remote-mcp-servers は CI がエンドポイントに `initialize` を送って確かめ、Glama のバッジとサイトからのリンクを求める。公式の MCP Registry に載せておくと、Glama には自動で取り込まれていた。
 
 ## 関連
