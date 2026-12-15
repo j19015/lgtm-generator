@@ -54,10 +54,10 @@ export default function Extension() {
         {/* 入っているかは表示の後に分かる。どの表示でも同じ高さの枠に入れ、切り替わっても下が動かないようにする */}
         <div className="ext__slot">
         {version && isOlder(version, LATEST) ? (
-          // 誰の何に入っているかを主語で言う。古い版のままなら、更新の手順へ案内する
+          // 誰の何に入っているかを主語で言う。ストアは審査の後に配るので、出たばかりの版はしばらく届かない
           <div className="ext__status ext__status--old" role="status">
             <span>
-              このブラウザの拡張はバージョン {version} です。新しいバージョン {LATEST} があります。
+              このブラウザの拡張はバージョン {version} です。新しいバージョン {LATEST} を準備しています。
             </span>
             <a href="#update" className="btn btn--small">
               更新のしかた
@@ -126,13 +126,26 @@ export default function Extension() {
         </p>
 
         <h2 id="update">更新のしかた</h2>
-        <p>ストアから入れた拡張は、ブラウザが自動で新しくします。すぐに新しくしたいときは、<code>chrome://extensions</code> を開き、右上の「デベロッパー モード」をオンにして「更新」を押します。</p>
+        <p>
+          ストアから入れた拡張は、ブラウザが自動で新しくします。新しいバージョンはストアの審査の後に届くので、公開から数日かかることがあります。すぐに新しくしたいときは、<code>chrome://extensions</code> を開き、右上の「デベロッパー モード」をオンにして「更新」を押します。
+        </p>
+        <p>
+          ZIP から入れた拡張は自動では新しくなりません。<a href="#zip">ZIP から入れていた方へ</a>を見てください。
+        </p>
 
         <h2 id="zip">ZIP から入れていた方へ</h2>
-        <p>
-          ストアの公開前に ZIP から入れた拡張は、自動では新しくなりません。ストア版と両方入っているとボタンが2つ出るので、<code>chrome://extensions</code> で ZIP から入れた方（「パッケージ化されていない拡張機能」と出ているもの）を削除し、ストアから入れ直してください。お気に入りと最近使った画像は、ストア版には引き継がれません。
-          <CopyButton text="chrome://extensions" label="chrome://extensions をコピー" className="ext__copy" done="コピーしました。アドレスバーに貼ってください" />
-        </p>
+        <p>ZIP から入れた拡張は、自動では新しくなりません。ストア版に入れ替えてください。両方入っていると、コメント欄のボタンが2つ出ます。</p>
+        <ol className="ext__steps">
+          <li>
+            アドレスバーに <code>chrome://extensions</code> を入れて開きます。
+            <CopyButton text="chrome://extensions" label="chrome://extensions をコピー" className="ext__copy" done="コピーしました。アドレスバーに貼ってください" />
+          </li>
+          <li>LGTM のうち「パッケージ化されていない拡張機能」と出ている方の「削除」を押します。</li>
+          <li>
+            <a href={STORE_URL}>Chrome ウェブストア</a>から入れ直します。
+          </li>
+        </ol>
+        <p>お気に入りと最近使った画像は、ストア版には引き継がれません。</p>
         <p>
           会社の設定などでストアを使えない場合は、<a href={ZIP_URL}>lgtm-extension.zip</a>（{LATEST}）を展開し、<code>chrome://extensions</code> の「パッケージ化されていない拡張機能を読み込む」から入れられます。
         </p>
