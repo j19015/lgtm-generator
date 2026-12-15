@@ -67,6 +67,7 @@ export const POST = defineHandler(async (c) => {
       caption: body.caption,
       createdBy: who,
       origin: originOf(c.req.url),
+      moderate: true,
       canCreate: async () => {
         const day = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
         const [{ n: made }] = await db

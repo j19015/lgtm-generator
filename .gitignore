@@ -6,6 +6,8 @@ dist
 .void-wrangler.jsonc
 .env
 .env.*
+.dev.vars
+.dev.vars.*
 *.tsbuildinfo
 .DS_Store
 __pycache__/

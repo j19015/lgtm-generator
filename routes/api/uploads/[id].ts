@@ -16,11 +16,15 @@ export const DELETE = defineHandler(async (c) => {
   const id = c.req.param("id");
   if (!isImageId(id)) return c.json({ error: "見つかりません" }, 404);
   const row = await db
-    .select({ r2Key: images.r2Key })
+    .select({ r2Key: images.r2Key, status: images.status, reportCount: images.reportCount })
     .from(images)
     .where(and(eq(images.id, id), eq(images.uploaderId, user.id), ne(images.status, "deleted")))
     .get();
   if (!row) return c.json({ error: "見つかりません" }, 404);
+  // 通報で隠れた画像は、管理者が確かめるまで消せない（画像と通報が証拠として要る。公開からは外れている）
+  if (row.status === "hidden" && row.reportCount > 0) {
+    return c.json({ error: "通報を確かめているあいだは消せません。確認が済むまでお待ちください" }, 409);
+  }
   await deleteImageFiles(row.r2Key);
   await db.delete(reports).where(eq(reports.imageId, id));
   await db.update(images).set({ status: "deleted", r2Key: "", reportCount: 0 }).where(eq(images.id, id));

@@ -1,5 +1,7 @@
 // お気に入りと最近使ったもの。ログインなしで、ブラウザの中だけに保存する。
 // お気に入りは同じ Google アカウントの Chrome に同期する（storage.sync）。最近使ったものはこの端末だけ。
+import { isValid } from "./api.js";
+
 const FAVORITES = "favorites";
 const RECENT = "recent";
 const SETTINGS = "settings";
@@ -10,7 +12,8 @@ export const DEFAULT_SETTINGS = { githubButton: true };
 
 export async function getFavorites() {
   const { [FAVORITES]: list = [] } = await chrome.storage.sync.get(FAVORITES);
-  return list;
+  // 形の崩れた値は使わない（Markdown を組み立てられないため。lib/api.js の isValid）
+  return Array.isArray(list) ? list.filter(isValid) : [];
 }
 
 // 入っていれば外し、なければ先頭に足す。足したら true
@@ -24,7 +27,7 @@ export async function toggleFavorite(item) {
 
 export async function getRecent() {
   const { [RECENT]: list = [] } = await chrome.storage.local.get(RECENT);
-  return list;
+  return Array.isArray(list) ? list.filter(isValid) : [];
 }
 
 export async function pushRecent(item) {

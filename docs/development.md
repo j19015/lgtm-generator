@@ -39,13 +39,15 @@ Chrome 拡張からも使う JSON API です。公開している読み取りの
 | `GET /api/images?sort=new\|popular\|random&page=1&q=cat&caption=lgtm` | 一覧（24件ずつ）。`q` は言葉、`caption` は `lgtm`・`ship-it`・`approved` で絞り込む |
 | `GET /api/images/random` | ランダムに1枚 |
 | `GET /api/images/:id` | 1枚 |
-| `POST /api/images` | `{ photoId, caption }` から LGTM を作る（1時間20枚まで） |
+| `POST /api/images` | `{ photoId, caption }` から LGTM を作る（1時間20枚まで。Workers AI の自動チェックで性的・暴力・差別に当たれば断る） |
 | `POST /api/images/:id/copy` | コピー回数を数える |
-| `POST /api/images/:id/report` | 通報（別々の人から3件で非公開） |
+| `POST /api/images/:id/report` | 通報（別々の人から3件で非公開。サイト全体の通報が24時間で20件を超えたら、自動では隠さず管理者の確認を待つ） |
 | `GET /api/photos/search?q=cat` | 使える写真を探す |
 | `GET /api/uploads` | 自分の投稿（要ログイン） |
 | `POST /api/uploads` | 画像を投稿（multipart: `file`, `caption`, `agree`。審査待ちで保存、1日10枚まで） |
-| `DELETE /api/uploads/:id` | 自分の投稿を消す |
+| `DELETE /api/uploads/:id` | 自分の投稿を消す（通報で隠れているあいだは 409） |
+
+書き込みの API（`/api/auth/*` と `/api/csp-report` 以外の GET 以外）は、`Origin` がこのサイトか Chrome 拡張でなければ 403 を返します（`src/origin.ts`）。`Origin` の無いリクエスト（curl など）は通します。
 | `POST /api/admin/images/:id` | 審査（`{ action: approve\|reject\|hide\|restore\|delete }`、管理者だけ） |
 | `GET /i/:id.webp` | 画像（公開中以外は投稿者と管理者だけ） |
 
