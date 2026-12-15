@@ -142,7 +142,7 @@ h2.docs-card__title {
   border-color: var(--line-strong);
 }
 
-/* 拡張のページ: スマホでは ZIP を入れられないので、ダウンロードを控えめな線のボタンにし、入れ方を先に出す（O1） */
+/* 拡張のページ: スマホでは拡張を入れられないので、ストアへのボタンを控えめな線のボタンにし、入れ方を先に出す（O1） */
 @media (max-width: 760px) and (pointer: coarse) {
   .ext__actions .btn--line {
     order: -1;

@@ -3,7 +3,8 @@ import { CopyButton } from "../components/CopyButton";
 // いちばん新しい版。main の manifest の version を上げると Releases に同じ版が出るので、ここを正とする
 import { version as LATEST } from "../extension/manifest.json";
 
-// ストアに出るまでは、GitHub Releases の ZIP を「パッケージ化されていない拡張機能」として読み込んでもらう
+// ふだんはストアから入れてもらう。ストアを使えない人向けに、GitHub Releases の ZIP も残す
+const STORE_URL = "https://chromewebstore.google.com/detail/dpdgjmleoojebcenannplkihhcekijbc";
 const ZIP_URL = "https://github.com/j19015/lgtmkit/releases/latest/download/lgtm-extension.zip";
 const SOURCE_URL = "https://github.com/j19015/lgtmkit/tree/main/extension";
 const ISSUES_URL = "https://github.com/j19015/lgtmkit/issues";
@@ -53,10 +54,10 @@ export default function Extension() {
         {/* 入っているかは表示の後に分かる。どの表示でも同じ高さの枠に入れ、切り替わっても下が動かないようにする */}
         <div className="ext__slot">
         {version && isOlder(version, LATEST) ? (
-          // 誰の何に入っているかを主語で言う。古い版のままなら、更新の手順へ案内する
+          // 誰の何に入っているかを主語で言う。ストアは審査の後に配るので、出たばかりの版はしばらく届かない
           <div className="ext__status ext__status--old" role="status">
             <span>
-              このブラウザの拡張はバージョン {version} です。新しいバージョン {LATEST} があります。
+              このブラウザの拡張はバージョン {version} です。新しいバージョン {LATEST} を準備しています。
             </span>
             <a href="#update" className="btn btn--small">
               更新のしかた
@@ -71,8 +72,8 @@ export default function Extension() {
           </p>
         ) : (
           <div className="ext__actions">
-            <a className="btn btn--ink" href={ZIP_URL}>
-              ZIP をダウンロード（{LATEST}）
+            <a className="btn btn--ink" href={STORE_URL}>
+              Chrome ウェブストアで追加
             </a>
             <a className="btn btn--line" href="#install">
               入れ方を見る
@@ -114,34 +115,40 @@ export default function Extension() {
 
       <section className="prose ext__section" id="install">
         <h2>入れ方</h2>
-        <p>Chrome ウェブストアへの公開を準備しています。それまでは ZIP から入れてください（1分ほどです）。</p>
         <ol className="ext__steps">
           <li>
-            <a href={ZIP_URL}>lgtm-extension.zip</a> をダウンロードして展開します。
+            <a href={STORE_URL}>Chrome ウェブストアのページ</a>を開きます。
           </li>
+          <li>「Chrome に追加」を押し、確認の画面で「拡張機能を追加」を押します。</li>
+        </ol>
+        <p>
+          入れるとこのページが開き、「このブラウザに入りました」と表示されます。Edge・Arc・Brave など Chromium 系のブラウザでも、同じストアから入れられます。
+        </p>
+
+        <h2 id="update">更新のしかた</h2>
+        <p>
+          ストアから入れた拡張は、ブラウザが自動で新しくします。新しいバージョンはストアの審査の後に届くので、公開から数日かかることがあります。すぐに新しくしたいときは、<code>chrome://extensions</code> を開き、右上の「デベロッパー モード」をオンにして「更新」を押します。
+        </p>
+        <p>
+          ZIP から入れた拡張は自動では新しくなりません。<a href="#zip">ZIP から入れていた方へ</a>を見てください。
+        </p>
+
+        <h2 id="zip">ZIP から入れていた方へ</h2>
+        <p>ZIP から入れた拡張は、自動では新しくなりません。ストア版に入れ替えてください。両方入っていると、コメント欄のボタンが2つ出ます。</p>
+        <ol className="ext__steps">
           <li>
             アドレスバーに <code>chrome://extensions</code> を入れて開きます。
             <CopyButton text="chrome://extensions" label="chrome://extensions をコピー" className="ext__copy" done="コピーしました。アドレスバーに貼ってください" />
           </li>
-          <li>右上の「デベロッパー モード」をオンにします。</li>
-          <li>「パッケージ化されていない拡張機能を読み込む」を押し、展開したフォルダを選びます。</li>
+          <li>LGTM のうち「パッケージ化されていない拡張機能」と出ている方の「削除」を押します。</li>
+          <li>
+            <a href={STORE_URL}>Chrome ウェブストア</a>から入れ直します。
+          </li>
         </ol>
+        <p>お気に入りと最近使った画像は、ストア版には引き継がれません。</p>
         <p>
-          入れるとこのページが開き、「このブラウザに入りました」と表示されます。Edge・Arc・Brave など Chromium 系のブラウザでも同じ手順で使えます。
+          会社の設定などでストアを使えない場合は、<a href={ZIP_URL}>lgtm-extension.zip</a>（{LATEST}）を展開し、<code>chrome://extensions</code> の「パッケージ化されていない拡張機能を読み込む」から入れられます。
         </p>
-
-        <h2 id="update">更新のしかた</h2>
-        <p>ZIP から入れた拡張は、自動では新しくなりません。新しいバージョンが出たら、次の手順で入れ替えてください。前と同じフォルダの中身を入れ替えれば、お気に入りや設定はそのまま残ります。</p>
-        <ol className="ext__steps">
-          <li>
-            新しい <a href={ZIP_URL}>lgtm-extension.zip</a> をダウンロードして展開し、前に読み込んだフォルダの中身と入れ替えます。
-          </li>
-          <li>
-            アドレスバーに <code>chrome://extensions</code> を入れて開き、LGTM の欄の更新ボタン（丸い矢印）を押します。
-            <CopyButton text="chrome://extensions" label="chrome://extensions をコピー" className="ext__copy" done="コピーしました。アドレスバーに貼ってください" />
-          </li>
-          <li>このページを開き直し、「最新のバージョン」と出れば完了です。</li>
-        </ol>
       </section>
 
       <section className="prose ext__section" id="privacy">

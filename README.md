@@ -57,7 +57,7 @@ Can't decide? The おまかせでコピー button at the top copies a random one
 
 ### 2. Chrome extension
 
-Install it from **[lgtmkit.com/extension](https://lgtmkit.com/extension)** (the Chrome Web Store listing is under review). Then on GitHub:
+Install it from the **[Chrome Web Store](https://chromewebstore.google.com/detail/dpdgjmleoojebcenannplkihhcekijbc)** (guide: [lgtmkit.com/extension](https://lgtmkit.com/extension)). Then on GitHub:
 
 | Do this | To get |
 | --- | --- |
