@@ -4,7 +4,7 @@
 import { images, reports } from "@schema";
 import { defineHandler } from "void";
 import { env } from "void/env";
-import { and, db, eq, inArray, sql } from "void/db";
+import { and, count, db, eq, gt, inArray, sql } from "void/db";
 import { forgetImage } from "../../../../src/edge-cache";
 import { clientHash, isImageId } from "../../../../src/ids";
 import { linkShareable, originOf } from "../../../../src/present";
@@ -12,6 +12,10 @@ import { siteUrl } from "../../../../src/site";
 
 const HIDE_AFTER = 3;
 const HIDE_AFTER_FLAGGED = 1;
+// 公開中の画像を通報で自動的に隠すのは、サイト全体の通報が 24 時間でこの件数に届くまで。
+// IPv6 の /48 を借りれば別人を何万も名乗れるので、まとめて通報して一覧を空にされないようにする。
+// 超えた分も記録は残り、管理画面で見られる。ふだんの通報は 1 日数件もない
+const AUTO_HIDE_BUDGET_PER_DAY = 20;
 
 export const POST = defineHandler(async (c) => {
   const id = c.req.param("id");
@@ -28,7 +32,15 @@ export const POST = defineHandler(async (c) => {
   const who = await clientHash(c.req.header("CF-Connecting-IP"), env.HASH_SALT ?? "lgtm-generator");
 
   const inserted = await db.insert(reports).values({ imageId: id, reporterHash: who, reason }).onConflictDoNothing().returning();
-  const hideAfter = exists.aiStatus === "flagged" || exists.status === "pending" ? HIDE_AFTER_FLAGGED : HIDE_AFTER;
+  let hideAfter = exists.aiStatus === "flagged" || exists.status === "pending" ? HIDE_AFTER_FLAGGED : HIDE_AFTER;
+  if (inserted.length > 0 && exists.status === "published") {
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const [{ n }] = await db.select({ n: count() }).from(reports).where(gt(reports.createdAt, since));
+    if (n > AUTO_HIDE_BUDGET_PER_DAY) {
+      console.warn("[report] auto-hide budget exceeded; keeping the image listed until an admin reviews it", { id, reports24h: n });
+      hideAfter = Number.MAX_SAFE_INTEGER;
+    }
+  }
   if (inserted.length > 0) {
     const [after] = await db
       .update(images)

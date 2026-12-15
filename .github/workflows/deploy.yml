@@ -18,6 +18,8 @@ concurrency:
 
 jobs:
   deploy:
+    # 手で動かすとき（workflow_dispatch）も main だけ。ほかのブランチのレビュー前のコードを本番に出さない
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

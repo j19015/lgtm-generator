@@ -61,5 +61,9 @@ export const reports = sqliteTable(
     reason: text("reason"),
     createdAt: text("created_at").notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
   },
-  (t) => [uniqueIndex("reports_image_reporter").on(t.imageId, t.reporterHash)],
+  (t) => [
+    uniqueIndex("reports_image_reporter").on(t.imageId, t.reporterHash),
+    // サイト全体の 24 時間の通報数を数える（routes/api/images/[id]/report.ts）。読む行を直近の分だけにする
+    index("reports_created").on(t.createdAt),
+  ],
 );

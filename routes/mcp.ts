@@ -4,7 +4,7 @@ import { defineHandler } from "void";
 import { handleMcp } from "../src/mcp";
 import { imageSearch } from "../src/mcp-tools";
 import { originOf } from "../src/present";
-import { siteUrl } from "../src/site";
+import { isAllowedOrigin } from "../src/origin";
 
 const MAX_BODY_BYTES = 64 * 1024;
 
@@ -37,11 +37,3 @@ export const DELETE = defineHandler((c) => {
   return c.json({ error: "This MCP server does not use sessions." }, 405);
 });
 
-function isAllowedOrigin(value: string, self: string): boolean {
-  try {
-    const u = new URL(value);
-    return u.origin === self || u.origin === siteUrl();
-  } catch {
-    return false;
-  }
-}

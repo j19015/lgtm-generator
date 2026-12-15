@@ -133,12 +133,21 @@ export async function createFromPhoto(opts: {
   origin: string;
   // 新しく作ってよいか（既にあるものを返すときは呼ばない）。全体の 1 日の上限を確かめるのに使う
   canCreate?: () => Promise<boolean>;
+  // 自動チェック（Workers AI）を通してから公開するか。利用者が選んだ写真で使う。
+  // Commons には CC0 やパブリックドメインの裸体・流血の写真もあり、選ばれるとすぐ一覧に出てしまうため。
+  // cron はカテゴリを選んで集めているので使わない
+  moderate?: boolean;
 }): Promise<Created> {
-  const existing = await db
-    .select({ id: images.id })
+  // 同じ写真から作ったもの（文字ごとに 1 枚）。自動チェックで断った写真は、文字を変えても作らない
+  const made = await db
+    .select({ id: images.id, caption: images.caption, status: images.status })
     .from(images)
-    .where(and(eq(images.source, SOURCE), eq(images.sourceId, opts.photoId), eq(images.caption, opts.caption)))
-    .get();
+    .where(and(eq(images.source, SOURCE), eq(images.sourceId, opts.photoId)));
+  const existing = made.find((r) => r.caption === opts.caption);
+  if (made.some((r) => r.status === "rejected") || (existing && existing.status !== "published")) {
+    // 隠した・断った画像の中身は返さない
+    throw new GenerateError(400, UNSAFE_MESSAGE);
+  }
   if (existing) return { id: existing.id, existed: true };
   if (opts.canCreate && !(await opts.canCreate())) {
     throw new GenerateError(429, "今日はたくさん作られたため、新しく作るのを止めています。ギャラリーの画像を使うか、明日またどうぞ");
@@ -164,6 +173,32 @@ export async function createFromPhoto(opts: {
 
   const webp = await render(original, opts.caption, opts.origin);
   const id = newId();
+  if (opts.moderate) {
+    const check = await moderateImage(webp, "image/webp");
+    if (unsafeForGallery(check)) {
+      // 断ったことを行で残す。同じ写真でもう一度 Workers AI を使わせないためと、1 時間・1 日の上限に数えるため。
+      // 画像は保存しない
+      await db
+        .insert(images)
+        .values({
+          id,
+          r2Key: "",
+          width: OUT_W,
+          height: OUT_H,
+          bytes: 0,
+          caption: opts.caption,
+          source: SOURCE,
+          sourceId: photo.id,
+          sourceTitle: photo.title,
+          createdBy: opts.createdBy,
+          status: "rejected",
+          aiStatus: check.status,
+          aiResult: JSON.stringify(check),
+        })
+        .onConflictDoNothing();
+      throw new GenerateError(400, UNSAFE_MESSAGE);
+    }
+  }
   const key = `images/${id}.webp`;
   await storage.put(key, webp, { httpMetadata: { contentType: "image/webp" } });
   // 一覧用の小さな画像も一緒に作る（Images の変換を 1 回使う）。作れなくても先へ進む（配信が元の画像で代わりにする）
@@ -199,6 +234,16 @@ export async function createFromPhoto(opts: {
     throw err;
   }
   return { id, existed: false };
+}
+
+// 利用者が選んだ Commons の写真で、公開しないもの。性的・暴力・差別のどれかが要注意以上なら断る。
+// 顔やロゴなどは Commons のライセンスと説明で確かめているので見ない。チェックに失敗したときは通す（cron の写真と同じ扱い）
+const GALLERY_UNSAFE = ["sexual", "violence", "hate"];
+const UNSAFE_MESSAGE = "この写真は使えません。別の写真を選んでください";
+function unsafeForGallery(m: Moderation): boolean {
+  if (m.status === "blocked") return true;
+  if (m.status === "error") return false;
+  return m.reasons.some((r) => GALLERY_UNSAFE.includes(r));
 }
 
 /**

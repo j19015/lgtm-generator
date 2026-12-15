@@ -7,8 +7,20 @@ import { defineMiddleware } from "void";
 import { env } from "void/env";
 import { clientHash } from "../src/ids";
 import { LIMITS, limitFor, overLimit } from "../src/limits";
+import { isAllowedOrigin, needsOriginCheck } from "../src/origin";
+import { originOf } from "../src/present";
 
 export default defineMiddleware(async (c, next) => {
+  // ほかのサイトのページから書き込みの API を呼ばせない（src/origin.ts）。拡張（chrome-extension://）は通す
+  if (needsOriginCheck(c.req.method, c.req.path)) {
+    const from = c.req.header("Origin");
+    if (from && !isAllowedOrigin(from, originOf(c.req.url), { extension: true })) {
+      const res = c.json({ error: "このサイトの外からは送れません" }, 403);
+      res.headers.set("Cache-Control", "no-store");
+      setSecurityHeaders(res.headers);
+      return res;
+    }
+  }
   const name = limitFor(c.req.method, c.req.path);
   if (name) {
     const who = await clientHash(c.req.header("CF-Connecting-IP"), env.HASH_SALT ?? "lgtm-generator");

@@ -19,6 +19,8 @@ concurrency:
 
 jobs:
   publish:
+    # 手で動かすときも main の server.json だけを出す
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
