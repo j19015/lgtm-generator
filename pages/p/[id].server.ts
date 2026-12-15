@@ -11,6 +11,8 @@ import { SITE_NAME, jsonLd, siteUrl } from "../../src/site";
 
 export type Props = InferProps<typeof loader>;
 
+const PUBLIC_DOMAIN_MARK = "https://creativecommons.org/publicdomain/mark/1.0/";
+
 export const loader = defineHandler(async (c) => {
   const id = c.req.param("id");
   if (!isImageId(id)) throw new HTTPException(404, { message: "見つかりません" });
@@ -56,7 +58,7 @@ export const head = defineHead<Props>((c, { image, unreviewed }) => {
   const title = `${image.caption}${credit?.creator ? ` — 写真: ${credit.creator}` : image.uploader?.name ? ` — ${image.uploader.name}` : ""}`;
 
   // Google 画像検索のライセンス表示に使われる ImageObject。
-  // ライセンスは Commons から取り直した値（DB）だけを使う。投稿画像はライセンスを付けない
+  // ライセンスは Commons から取り直した値（DB）だけを使う。投稿画像は利用規約を指す
   const imageObject: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "ImageObject",
@@ -70,16 +72,27 @@ export const head = defineHead<Props>((c, { image, unreviewed }) => {
     uploadDate: image.createdAt,
     isPartOf: { "@type": "WebSite", name: SITE_NAME, url: `${base}/` },
   };
+  // Search Console は license・acquireLicensePage・copyrightNotice の3つを求めるので、どの画像でも3つを出す
+  const termsUrl = `${base}/terms`;
   if (credit) {
     if (credit.creator) imageObject.creator = { "@type": "Person", name: credit.creator, ...(credit.creatorUrl ? { url: credit.creatorUrl } : {}) };
     if (credit.creator) imageObject.creditText = credit.creator;
-    if (credit.licenseUrl) imageObject.license = credit.licenseUrl;
+    // Commons が URL を返さないのはパブリックドメインのときだけ（src/photos.ts の classifyLicense）。そのときは Public Domain Mark を指す
+    imageObject.license = credit.licenseUrl ?? (credit.license === "Public domain" ? PUBLIC_DOMAIN_MARK : credit.sourceUrl ?? `${termsUrl}#use`);
     imageObject.acquireLicensePage = credit.sourceUrl || pageUrl;
-    if (credit.creator) imageObject.copyrightNotice = `${credit.creator} / ${credit.license ?? ""}`.trim();
+    // 作者が分からない写真は、作者名を作らずにライセンスと出どころだけを書く
+    const license = credit.license ?? "";
+    imageObject.copyrightNotice = credit.creator ? `${credit.creator} / ${license}`.trim() : `${license} (Wikimedia Commons)`.trim();
     if (credit.sourceUrl) imageObject.isBasedOn = credit.sourceUrl;
-  } else if (image.uploader?.name) {
-    imageObject.creator = { "@type": "Person", name: image.uploader.name };
-    imageObject.creditText = image.uploader.name;
+  } else {
+    // 投稿画像の使ってよい範囲は利用規約の「画像を使う」に書いてある。権利は投稿者に残る（利用規約の「投稿する」）
+    imageObject.license = `${termsUrl}#use`;
+    imageObject.acquireLicensePage = termsUrl;
+    if (image.uploader?.name) {
+      imageObject.creator = { "@type": "Person", name: image.uploader.name };
+      imageObject.creditText = image.uploader.name;
+      imageObject.copyrightNotice = `© ${image.uploader.name}`;
+    }
   }
 
   return {
