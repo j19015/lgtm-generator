@@ -1,12 +1,19 @@
-// 言語ごとの URL。日本語は今までの URL、英語は先頭に /en を付ける。
-// 英語版のあるページを足したら EN_PAGES に足す（ヘッダーの言語の切り替え、hreflang、sitemap がそろう）
+// 言語ごとの URL。日本語は今までの URL、英語は先頭に /en を付ける（トップは /en）。
+// 英語版のあるページを足したら EN_PAGES か EN_PATTERNS に足す（ヘッダーの言語の切り替え、hreflang、sitemap がそろう）
 export type Lang = "ja" | "en";
 
-// 英語版のあるページ（日本語の URL で書く）
-export const EN_PAGES = ["/docs", "/docs/api", "/docs/mcp", "/docs/github-action"] as const;
+// 英語版のある決まったページ（日本語の URL で書く）
+export const EN_PAGES = ["/", "/docs", "/docs/api", "/docs/mcp", "/docs/github-action"] as const;
+// 英語版のある、パスに値を含むページ（画像の詳細）
+const EN_PATTERNS = [/^\/p\/[A-Za-z0-9_-]+$/];
 
 function hasEnglish(path: string): boolean {
-  return (EN_PAGES as readonly string[]).includes(path);
+  return (EN_PAGES as readonly string[]).includes(path) || EN_PATTERNS.some((re) => re.test(path));
+}
+
+// 日本語の URL（言語なし）を英語の URL にする。"/" は "/en"
+function toEnglish(base: string): string {
+  return base === "/" ? "/en" : `/en${base}`;
 }
 
 // 日本語の URL を、その言語の URL にする。英語版の無いページは日本語の URL のまま返す。
@@ -15,7 +22,8 @@ export function localePath<P extends string>(lang: Lang, path: P): P {
   if (lang === "ja") return path;
   const cut = path.search(/[?#]/);
   const base = cut < 0 ? path : path.slice(0, cut);
-  return (hasEnglish(base) ? `/en${path}` : path) as P;
+  const rest = cut < 0 ? "" : path.slice(cut);
+  return (hasEnglish(base) ? toEnglish(base) + rest : path) as P;
 }
 
 // URL のパスから、言語と、日本語の URL（言語を外したもの）を読む
@@ -26,6 +34,15 @@ export function splitLocale(path: string): { lang: Lang; base: string } {
 
 // そのページの言語ごとの URL。英語版が無ければ null
 export function alternates(path: string): Record<Lang, string> | null {
-  const base = splitLocale(path.replace(/\/$/, "") || "/").base;
-  return hasEnglish(base) ? { ja: base, en: `/en${base}` } : null;
+  const base = splitLocale(path.replace(/(.)\/$/, "$1")).base;
+  return hasEnglish(base) ? { ja: base, en: toEnglish(base) } : null;
 }
+
+// ブラウザの言語（Accept-Language）の1番目が日本語か。並びは q の大きい順に送られてくる
+export function prefersJapanese(acceptLanguage: string | undefined): boolean {
+  const first = (acceptLanguage ?? "").split(",")[0]?.trim().toLowerCase() ?? "";
+  return first === "" || first === "*" || first === "ja" || first.startsWith("ja-");
+}
+
+// 日本語のページで「English」への案内を閉じたことを覚える Cookie
+export const LANG_HINT_COOKIE = "lgtm_lang_hint";

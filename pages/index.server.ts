@@ -9,7 +9,8 @@ import { originOf, present } from "../src/present";
 import { EARLY_COPY_SCRIPT } from "../src/early-copy";
 import { favoriteIdsFromCookie } from "../src/favorites";
 import { recentIdsFromCookie } from "../src/recent";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, jsonLd, siteUrl } from "../src/site";
+import type { Lang } from "../src/locale";
+import { SITE_DESCRIPTION, SITE_DESCRIPTION_EN, SITE_NAME, SITE_TITLE, SITE_TITLE_EN, jsonLd, siteUrl } from "../src/site";
 
 export type Props = InferProps<typeof loader>;
 
@@ -65,18 +66,24 @@ export const loader = defineHandler(async (c) => {
   };
 });
 
-export const head = defineHead((c) => {
+// 英語版（/en、pages/en/index.server.ts）も同じ形で、文言だけを替える
+export const head = defineHead((c) => galleryHead(c, "ja"));
+
+export function galleryHead(c: { req: { url: string; query: (name: string) => string | undefined } }, lang: Lang) {
   const base = siteUrl(new URL(c.req.url).origin);
+  const home = lang === "en" ? `${base}/en` : `${base}/`;
+  const title = lang === "en" ? SITE_TITLE_EN : SITE_TITLE;
+  const description = lang === "en" ? SITE_DESCRIPTION_EN : SITE_DESCRIPTION;
   // 絞り込んだ一覧は題も説明も同じなので、検索結果に出さない
   const filtered = isFiltered(parseFilter(c.req.query("q"), c.req.query("caption")));
   return {
     // ホームはサイト名を含めた題にするので、末尾の「— lgtmkit」を付けない
-    title: SITE_TITLE,
+    title,
     titleTemplate: "",
     meta: [
-      { name: "description", content: SITE_DESCRIPTION },
-      { property: "og:title", content: SITE_TITLE },
-      { property: "og:description", content: SITE_DESCRIPTION },
+      { name: "description", content: description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
       ...(filtered ? [{ name: "robots", content: "noindex, follow" }] : []),
     ],
     script: [
@@ -85,22 +92,22 @@ export const head = defineHead((c) => {
         "@context": "https://schema.org",
         "@type": "WebSite",
         name: SITE_NAME,
-        alternateName: SITE_TITLE,
-        url: `${base}/`,
-        description: SITE_DESCRIPTION,
-        inLanguage: "ja",
+        alternateName: title,
+        url: home,
+        description,
+        inLanguage: lang,
       }),
       jsonLd({
         "@context": "https://schema.org",
         "@type": "WebApplication",
-        name: SITE_TITLE,
-        url: `${base}/`,
+        name: title,
+        url: home,
         applicationCategory: "DeveloperApplication",
         operatingSystem: "Any",
         browserRequirements: "Requires JavaScript",
         offers: { "@type": "Offer", price: "0", priceCurrency: "JPY" },
-        inLanguage: "ja",
+        inLanguage: lang,
       }),
     ],
   };
-});
+}

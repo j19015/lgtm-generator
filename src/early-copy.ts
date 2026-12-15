@@ -12,7 +12,7 @@ navigator.clipboard.writeText(b.getAttribute("data-md")).then(function(){
 var r=document.createElement("div");r.className="toast-region";r.setAttribute("data-early","");
 var t=document.createElement("div");t.className="toast toast--ok";t.setAttribute("role","status");
 r.appendChild(t);document.body.appendChild(r);
-setTimeout(function(){t.textContent="Markdown をコピーしました"},50);setTimeout(function(){r.remove()},2600);
+setTimeout(function(){t.textContent=document.documentElement.lang==="en"?"Copied the Markdown":"Markdown をコピーしました"},50);setTimeout(function(){r.remove()},2600);
 },function(){});
 },true);
 })();`;

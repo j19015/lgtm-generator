@@ -10,6 +10,7 @@ import { linkShareable, originOf, present } from "../../src/present";
 import { SITE_NAME, jsonLd, siteUrl } from "../../src/site";
 import { recentIdsFromCookie } from "../../src/recent";
 import { favoriteIdsFromCookie } from "../../src/favorites";
+import type { Lang } from "../../src/locale";
 
 export type Props = InferProps<typeof loader>;
 
@@ -58,25 +59,42 @@ function seedOf(id: string): number {
   return h + 1;
 }
 
-export const head = defineHead<Props>((c, { image, unreviewed }) => {
+// 英語版（/en/p/:id、pages/en/p/[id].server.ts）も同じ形で、文言だけを替える
+export const head = defineHead<Props>((c, props) => detailHead(c, props, "ja"));
+
+export function detailHead(c: { req: { url: string } }, { image, unreviewed }: Pick<Props, "image" | "unreviewed">, lang: Lang) {
+  const en = lang === "en";
   // 確認前の画像は検索エンジンにも SNS のプレビューにも出さない
   if (unreviewed) {
     return { title: image.caption, titleTemplate: "%s — lgtmkit", meta: [{ name: "robots", content: "noindex, nofollow" }] };
   }
   const base = siteUrl(new URL(c.req.url).origin);
-  const pageUrl = `${base}/p/${image.id}`;
+  const pageUrl = `${base}${en ? "/en" : ""}/p/${image.id}`;
   const imageUrl = `${base}/i/${image.id}.webp`;
   const credit = image.credit;
-  const by = credit?.creator ? `写真: ${credit.creator}（${credit.license ?? "ライセンス不明"}）` : image.uploader?.name ? `投稿: ${image.uploader.name}` : "";
-  const description = `「${image.caption}」の LGTM 画像。押すだけで Markdown をコピーして、GitHub の PR レビューに貼れます。${by ? ` ${by}` : ""}`;
-  const title = `${image.caption}${credit?.creator ? ` — 写真: ${credit.creator}` : image.uploader?.name ? ` — ${image.uploader.name}` : ""}`;
+  const by = en
+    ? credit?.creator
+      ? `Photo: ${credit.creator} (${credit.license ?? "license unknown"})`
+      : image.uploader?.name
+        ? `Uploaded by ${image.uploader.name}`
+        : ""
+    : credit?.creator
+      ? `写真: ${credit.creator}（${credit.license ?? "ライセンス不明"}）`
+      : image.uploader?.name
+        ? `投稿: ${image.uploader.name}`
+        : "";
+  const description = en
+    ? `“${image.caption}” LGTM image. Click to copy the Markdown and paste it into a GitHub pull request review.${by ? ` ${by}` : ""}`
+    : `「${image.caption}」の LGTM 画像。押すだけで Markdown をコピーして、GitHub の PR レビューに貼れます。${by ? ` ${by}` : ""}`;
+  const photoBy = en ? "Photo by" : "写真:";
+  const title = `${image.caption}${credit?.creator ? ` — ${photoBy} ${credit.creator}` : image.uploader?.name ? ` — ${image.uploader.name}` : ""}`;
 
   // Google 画像検索のライセンス表示に使われる ImageObject。
   // ライセンスは Commons から取り直した値（DB）だけを使う。投稿画像は利用規約を指す
   const imageObject: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "ImageObject",
-    name: `LGTM 画像「${image.caption}」`,
+    name: en ? `LGTM image “${image.caption}”` : `LGTM 画像「${image.caption}」`,
     description,
     contentUrl: imageUrl,
     url: pageUrl,
@@ -84,7 +102,7 @@ export const head = defineHead<Props>((c, { image, unreviewed }) => {
     height: image.height,
     encodingFormat: "image/webp",
     uploadDate: image.createdAt,
-    isPartOf: { "@type": "WebSite", name: SITE_NAME, url: `${base}/` },
+    isPartOf: { "@type": "WebSite", name: SITE_NAME, url: en ? `${base}/en` : `${base}/` },
   };
   // Search Console は license・acquireLicensePage・copyrightNotice の3つを求めるので、どの画像でも3つを出す
   const termsUrl = `${base}/terms`;
@@ -131,10 +149,10 @@ export const head = defineHead<Props>((c, { image, unreviewed }) => {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "ギャラリー", item: `${base}/` },
+          { "@type": "ListItem", position: 1, name: en ? "Gallery" : "ギャラリー", item: en ? `${base}/en` : `${base}/` },
           { "@type": "ListItem", position: 2, name: image.caption, item: pageUrl },
         ],
       }),
     ],
   };
-});
+}

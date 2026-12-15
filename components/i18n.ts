@@ -19,3 +19,13 @@ export function useT(): <T>(ja: T, en: T) => T {
   const lang = useLang();
   return (ja, en) => (lang === "en" ? en : ja);
 }
+
+// フックの外（クリックの後の通知など）で使う言語。レイアウトが <html lang> をいまのページの言語に合わせている
+export function pageLang(): Lang {
+  return typeof document !== "undefined" && document.documentElement.lang === "en" ? "en" : "ja";
+}
+
+// pageLang() で選ぶ版。tr("日本語", "English")
+export function tr<T>(ja: T, en: T): T {
+  return pageLang() === "en" ? en : ja;
+}

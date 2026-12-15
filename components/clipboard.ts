@@ -1,4 +1,5 @@
 import type { ToastExtra } from "./Toast";
+import { tr } from "./i18n";
 import { type RecentImage, rememberCopy } from "./recent";
 
 // クリップボードへのコピーと、画面下の通知。どのページからも使う
@@ -42,10 +43,12 @@ export async function copyMarkdown(
     if (remember) rememberCopy(image);
     // 見本を出すとき（おまかせ）は、画面では見えていない画像なので、読み上げで文字と撮った人を伝える
     const who = thumb ? creditOf(image) : null;
-    const spoken = thumb ? `${image.caption}${who ? `（${who}）` : ""}の Markdown をコピーしました` : undefined;
-    toast("Markdown をコピーしました", "ok", { thumb: thumb ? thumbOf(image.imageUrl) : undefined, action, spoken });
+    const spoken = thumb
+      ? tr(`${image.caption}${who ? `（${who}）` : ""}の Markdown をコピーしました`, `Copied the Markdown for ${image.caption}${who ? ` (${who})` : ""}`)
+      : undefined;
+    toast(tr("Markdown をコピーしました", "Copied the Markdown"), "ok", { thumb: thumb ? thumbOf(image.imageUrl) : undefined, action, spoken });
   } else {
-    toast("コピーできませんでした", "error");
+    toast(tr("コピーできませんでした", "Couldn’t copy"), "error");
   }
   return ok;
 }
@@ -54,7 +57,7 @@ export async function copyMarkdown(
 function creditOf(image: RecentImage): string | null {
   const x = image as RecentImage & { credit?: { creator?: string | null } | null; uploader?: { name?: string | null } | null };
   const name = x.credit?.creator ?? x.uploader?.name;
-  return name ? `${x.credit?.creator ? "写真" : "投稿"}: ${name}` : null;
+  return name ? `${x.credit?.creator ? tr("写真", "Photo") : tr("投稿", "Uploaded by")}${tr(": ", x.credit?.creator ? ": " : " ")}${name}` : null;
 }
 
 // 小さく出すときのサムネイル（/i/:id.thumb.webp）。保存した imageUrl しか持たないので、そこから作る

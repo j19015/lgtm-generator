@@ -22,7 +22,8 @@ export async function notifyIndexNow(imageIds: string[], requestOrigin?: string)
   if (!base.startsWith("https://")) return 0;
   const host = new URL(base).host;
   if (requestOrigin && new URL(requestOrigin).host !== host) return 0;
-  const urlList = imageIds.slice(0, MAX_URLS).map((id) => `${base}/p/${id}`);
+  // 英語版（/en/p/:id）も一緒に送る。1回で送れる数に収めるため、画像の数は半分まで
+  const urlList = imageIds.slice(0, Math.floor(MAX_URLS / 2)).flatMap((id) => [`${base}/p/${id}`, `${base}/en/p/${id}`]);
   try {
     const res = await fetch(ENDPOINT, {
       method: "POST",
