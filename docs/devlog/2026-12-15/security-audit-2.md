@@ -52,7 +52,7 @@ Koki さんの Chrome に画面を用意し、選ぶところまでをこちら�
 - WAF（無料）: Koki さんの「セキュリティはしっかりしたい」を受けて、回数制限ルール（1 IP から 10 秒に 60 回で 10 秒ブロック、`/i/` と静的ファイルは除く）と、攻撃用のパスを断るカスタムルールを入れた。Bot Fight Mode は、GitHub の camo（PR の画像を取りに来る）や API・MCP の利用者まで止め、無料プランでは例外を作れないので入れていない。
 - GitHub: Actions の既定の権限と Secret scanning は確かめたら推奨どおりだった。Openverse の secrets を削除、`extension-v*` のタグを守るルールセットと Release immutability を有効にした。
 - production Environment: `CLOUDFLARE_API_TOKEN` は値を読み出せないので、トークンを作り直して（roll）新しい値を Environment に入れる。先に deploy.yml に `environment: production` を足す（Environment に secret が無いあいだは、今のリポジトリの secret が使われるので止まらない）。
-- 仕上げ: トークンを roll して新しい値を production Environment に入れ、リポジトリの `CLOUDFLARE_API_TOKEN` は削除した。いまトークンは main からの production デプロイでしか読めない。この PR のマージ後のデプロイで、新しいトークンで通ることを確かめた。
+- 仕上げ: トークンを roll して新しい値を production Environment に入れ、リポジトリの `CLOUDFLARE_API_TOKEN` は削除した。いまトークンは main からの production デプロイでしか読めない。新しいトークンで通るかは、この追記の PR（#72）のマージ後のデプロイで確かめる。
 
 ## 見送ったもの
 
