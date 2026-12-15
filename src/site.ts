@@ -3,8 +3,8 @@
 // canonical・sitemap・構造化データがそろって切り替わる
 import { env } from "cloudflare:workers";
 
-export const SITE_NAME = "lgtm";
-export const SITE_TITLE = "LGTM — PR に貼る LGTM 画像";
+export const SITE_NAME = "lgtmkit";
+export const SITE_TITLE = "lgtmkit — PR に貼る LGTM 画像";
 export const SITE_DESCRIPTION =
   "クリックするだけで、LGTM 画像の Markdown がコピーされます。CC ライセンスの写真と利用者の投稿から作った、コードレビュー用の LGTM 画像ギャラリーです。";
 

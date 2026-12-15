@@ -6,19 +6,26 @@ export default function About() {
     <article className="prose">
       <h1 className="page-title">使い方</h1>
 
-      <h2>使い方</h2>
+      <h2>貼るまでの手順</h2>
       <ol>
         <li>
           <Link href="/">ギャラリー</Link>で気に入った画像を押します。Markdown がクリップボードに入ります。
         </li>
         <li>GitHub のプルリクエストのコメント欄（Approve のコメントでも）に貼り付けます。</li>
         <li>
-          好みの画像がなければ、<Link href="/create">写真から作る</Link>で CC ライセンスの写真を探して作れます。
+          好みの画像がなければ、<Link href="/create">ネットの写真から作る</Link>で、誰でも使ってよい写真（CC0・CC BY・パブリックドメイン）を探して作れます。
         </li>
         <li>
-          自分で撮った写真は、GitHub でログインして<Link href="/upload">投稿</Link>できます。確認のあとでギャラリーに公開されます。
+          自分で撮った写真は、GitHub でログインして<Link href="/upload">投稿</Link>できます。多くの画像は投稿してすぐ PR に貼れます。ギャラリーへの公開は確認のあとです。
         </li>
       </ol>
+      <h2>お気に入りと履歴</h2>
+      <ul>
+        <li>画像の ☆ を押すとお気に入りに入り、トップページの上のほうに並びます。最近コピーした画像も並ぶので、いつもの1枚をすぐ貼れます。</li>
+        <li>
+          どちらもログインなしで、このブラウザにだけ保存します。別のブラウザや PC には引き継がれません。Chrome 拡張のお気に入りとも別です。
+        </li>
+      </ul>
       <h2>サイトを開かずに使う</h2>
       <ul>
         <li>
@@ -38,7 +45,7 @@ export default function About() {
       <h2>写真とライセンス</h2>
       <ul>
         <li>
-          写真は <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a> で公開されている、CC0・パブリックドメイン・CC BY の作品だけを使います。
+          写真は <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a> で公開されている、CC0・パブリックドメイン・CC BY の作品だけを使います。{""}
           改変を禁じる ND と、同じライセンスでの公開を求める SA は使いません。
         </li>
         <li>CC BY の写真は、詳細ページに作品名・作者・ライセンスと、加えた変更を表示しています。</li>
@@ -64,7 +71,7 @@ export default function About() {
         <>
           <h2>支援について</h2>
           <p>
-            このサイトと Chrome 拡張は、個人で作って無料で公開しています。
+            このサイトと Chrome 拡張は、個人で作って無料で公開しています。{""}
             役に立ったと思ったら、<a href={sponsorsUrl} rel="noopener">GitHub Sponsors</a> で支援していただけるとうれしいです。
           </p>
         </>

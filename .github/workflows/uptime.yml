@@ -1,0 +1,80 @@
+name: Uptime
+
+# 本番（lgtmkit.com）が動いているかを 15 分ごとに外から確かめる。
+# 落ちていたら Issue「稼働監視: lgtmkit.com に届きません」を1つだけ立て（通知が届く）、戻ったら閉じる。
+# 毎回の失敗でメールが続かないよう、Issue を立てたあとはジョブを失敗にしない。
+#
+# - GitHub の定期実行は混んでいると数分〜数十分遅れる。きっちりの監視ではなく「気づける」ための仕組み
+# - 公開リポジトリでは、60 日間コミットが無いと定期実行が止まる（Actions の画面から再開できる）
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE: https://lgtmkit.com
+      TITLE: "稼働監視: lgtmkit.com に届きません"
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Check
+        id: check
+        run: |
+          set -uo pipefail
+          # ページ（Worker）・一覧の API（D1）・画像（R2）・サイトマップを見る。
+          # 1 回目に失敗したら、一時的なものを除くために 60 秒待ってもう一度だけ見る
+          check() {
+            local bad=""
+            code=$(curl -s --max-time 20 -o /tmp/top.html -w '%{http_code}' "$BASE/")
+            if [ "$code" != "200" ] || ! grep -q "lgtmkit" /tmp/top.html; then bad="$bad top=$code"; fi
+            code=$(curl -s --max-time 20 -o /tmp/list.json -w '%{http_code}' "$BASE/api/images")
+            img=$(jq -er '.images[0].imageUrl' /tmp/list.json 2>/dev/null || true)
+            if [ "$code" != "200" ] || [ -z "$img" ]; then bad="$bad api=$code"; fi
+            if [ -n "$img" ]; then
+              code=$(curl -s --max-time 20 -o /dev/null -w '%{http_code} %{content_type}' "$img")
+              case "$code" in "200 image/"*) ;; *) bad="$bad image=${code// /_}" ;; esac
+            fi
+            code=$(curl -s --max-time 20 -o /dev/null -w '%{http_code}' "$BASE/sitemap.xml")
+            if [ "$code" != "200" ]; then bad="$bad sitemap=$code"; fi
+            echo "$bad"
+          }
+          bad=$(check)
+          if [ -n "$bad" ]; then
+            echo "::warning::first check failed:$bad"
+            sleep 60
+            bad=$(check)
+          fi
+          echo "bad=$bad" >> "$GITHUB_OUTPUT"
+          if [ -n "$bad" ]; then echo "::error::lgtmkit.com is down:$bad"; else echo "ok"; fi
+
+      - name: Open or close the issue
+        env:
+          BAD: ${{ steps.check.outputs.bad }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          open=$(gh api "repos/$REPO/issues?state=open&per_page=100" --jq "[.[] | select(.title == env.TITLE and .pull_request == null)][0].number // empty")
+          now=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M JST')
+          if [ -n "$BAD" ]; then
+            if [ -z "$open" ]; then
+              body=$(printf '%s に外から確かめたところ、次の確認が通りませんでした。\n\n`%s`\n\n- 実行の記録: %s\n- Cloudflare の Workers のログ（Observability）で、同じ時刻のエラーを見てください。\n\n戻ったら、この Issue は自動で閉じます。' "$now" "$BAD" "$RUN_URL")
+              gh api "repos/$REPO/issues" -f title="$TITLE" -f body="$body" --jq '.html_url'
+            else
+              echo "issue #$open is already open"
+            fi
+          elif [ -n "$open" ]; then
+            gh api "repos/$REPO/issues/$open/comments" -f body="$now に戻ったのを確かめました（$RUN_URL）。" --jq '.html_url'
+            gh api -X PATCH "repos/$REPO/issues/$open" -f state=closed -f state_reason=completed --jq '.state'
+          fi

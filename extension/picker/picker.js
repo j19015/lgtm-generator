@@ -5,10 +5,13 @@ import { countCopy, listImages, urlsOf } from "../lib/api.js";
 import { dropCache, readCache, writeCache } from "../lib/cache.js";
 import { ORIGIN } from "../lib/config.js";
 import { getFavorites, getRecent, pushRecent, toggleFavorite } from "../lib/store.js";
+import { initTheme } from "../lib/theme.js";
 
 const params = new URLSearchParams(location.search);
 const mode = params.has("embed") ? "embed" : params.has("window") ? "window" : "popup";
 document.documentElement.classList.add(`is-${mode}`);
+// GitHub の中では、github.js が GitHub の画面の色に合わせて決めた色（scheme）を使う
+initTheme(mode === "embed" ? params.get("scheme") : null);
 
 const $ = (id) => document.getElementById(id);
 const grid = $("grid");

@@ -1,0 +1,743 @@
+/* UI の細かな直し（docs/ui-backlog.md の第2弾）。style.css の末尾は並行の作業でぶつかりやすいので分けている */
+
+/* ---- 和文の改行（L12・G14） ---- */
+/* 文節の途中で改行しない。見出しは行の長さをそろえ、本文は最後の行に 1 文字だけ残らないようにする */
+:lang(ja) {
+  word-break: auto-phrase;
+}
+
+h1,
+h2,
+.page-title,
+.intro__title {
+  text-wrap: balance;
+}
+
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
+
+/* ---- トースト（L18・L23） ---- */
+/* 緑の丸の上の ✓ は紙の色で描く。ダークでは緑が明るくなるので白では見えにくい（紙の色なら暗くなる） */
+.toast__mark {
+  color: var(--paper);
+}
+
+.toast__close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px -8px -4px 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0.7;
+}
+
+.toast__close:hover {
+  opacity: 1;
+}
+
+/* ---- 指で押す所の大きさ（L10・G21） ---- */
+@media (pointer: coarse) {
+  .colophon__links {
+    gap: 4px 20px;
+  }
+
+  .colophon__links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* 見た目の位置は変えずに、押せる範囲だけ広げる */
+  .card__more {
+    position: relative;
+  }
+
+  .card__more::after {
+    content: "";
+    position: absolute;
+    inset: -12px -10px;
+  }
+}
+
+/* ---- 狭い画面のメニュー（L5） ---- */
+/* 入りきらないとき、右端を薄く消して横にずらせることを見せる。右に余白を足し、最後までずらすと最後の項目は消えない */
+@media (max-width: 560px) {
+  .nav {
+    padding-right: 28px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+}
+
+/* ---- 拡張のページの状態（O2） ---- */
+/* 入っているかは表示の後に分かる。ボタンの段と「入っています」の段のどちらでも高さが変わらないよう、高いほうに合わせて取っておく。
+   古いバージョンの案内は長いので、そのときだけは伸びる（使っている人が少ない） */
+.ext__slot {
+  min-height: 60px;
+}
+
+@media (max-width: 560px) {
+  .ext__slot {
+    min-height: 88px;
+  }
+}
+
+/* ---- 利用規約の更新日（O13） ---- */
+.terms__updated {
+  margin-top: -8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ---- 開発者向けのページ（O17・O23。O19 は pages/docs/docs.css） ---- */
+/* 目次は指でも押しやすい高さに（コピーボタンは components/copy-button.css） */
+.docs-toc a {
+  display: inline-block;
+  padding-block: 6px;
+}
+
+/* 概要のカードの題は見出し（h2）にした。見た目はこれまでの小さな題のまま */
+h2.docs-card__title {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+  text-wrap: wrap;
+}
+
+/* ---- つくる・投稿（C6・C9） ---- */
+.search__note {
+  margin: -4px 0 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.send-hint {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* 同意のチェックは小さすぎるので大きくし、文全体を押せる範囲にする */
+.consent input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+/* 押せる枠は、ただの区切り線より濃い線にする（L21）。薄い線だと押せるものに見えない */
+.docs-card {
+  border-color: var(--line-strong);
+}
+
+/* 拡張のページ: スマホでは ZIP を入れられないので、ダウンロードを控えめな線のボタンにし、入れ方を先に出す（O1） */
+@media (max-width: 760px) and (pointer: coarse) {
+  .ext__actions .btn--line {
+    order: -1;
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+
+  .ext__actions .btn--ink {
+    background: transparent;
+    color: var(--ink);
+    border-color: var(--line-strong);
+  }
+}
+
+/* ---- タッチの画面で「押すとコピー」を伝える（G7・D1） ---- */
+/* ホバーできないので札は出ない。かわりに右上に小さなコピーの印を置いておく（押した後のスタンプのあいだは隠す） */
+@media (hover: none) {
+  .card__hit::after,
+  .detail__hit::after {
+    content: "";
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    background: rgba(20, 20, 19, 0.72)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23f4f2ec' stroke-width='1.5' stroke-linejoin='round'%3E%3Crect x='5' y='5' width='8.5' height='8.5' rx='1.5'/%3E%3Cpath d='M10.5 5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5H5'/%3E%3C/svg%3E")
+      center / 15px no-repeat;
+    pointer-events: none;
+    transition: opacity 0.15s;
+  }
+
+  .card__hit[data-stamping]::after,
+  .detail__hit[data-stamping]::after {
+    opacity: 0;
+  }
+}
+
+/* ---- ギャラリーの操作（G8・G11・G12・G15・G16） ---- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* トーストの画像の見本（おまかせで何が入ったか） */
+.toast__thumb {
+  flex: none;
+  width: 40px;
+  height: 25px;
+  border-radius: 3px;
+  object-fit: cover;
+}
+
+/* ボタンのある知らせだけ、上にマウスを置くと消えずに待つ（ほかの知らせは下のカードを押せるよう素通し） */
+.toast:has(button) {
+  pointer-events: auto;
+}
+
+.toast__action {
+  margin: -4px -8px -4px 4px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* 最近の列でもスタンプを押す。小さいので印も縮める */
+.recent__item {
+  position: relative;
+}
+
+.recent__item .stamp__mark {
+  /* 印はアニメーションで transform を使うので、大きさは zoom で変える */
+  zoom: 0.6;
+}
+
+.list-end {
+  margin: 40px 0 0;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+/* ---- 詳細（D4・D7） ---- */
+/* 戻る道は指でも押しやすく（見た目は小さな文字のまま、押せる高さだけ 44px） */
+.detail__back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -14px;
+  text-decoration: none;
+}
+
+.detail__back:hover {
+  text-decoration: underline;
+}
+
+.report__note {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  resize: vertical;
+}
+
+/* ---- つくる（C1・C2） ---- */
+/* 探し直しているあいだは前の結果を薄くし、古い写真のまま止まって見えないようにする */
+.picker > li {
+  transition: opacity 0.15s;
+}
+
+/* 薄くするのは写真だけ。上に重ねる「探しています…」は濃いまま */
+.picker[data-busy] > li {
+  opacity: 0.5;
+  transition-delay: 0.1s;
+}
+
+.status--error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  color: var(--ink);
+}
+
+.status--error p {
+  margin: 0;
+}
+
+/* ---- 長いコード（O18） ---- */
+/* 横にはみ出すとき、細いスクロールバーを見せて続きがあると分かるようにする */
+.docs-code pre {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* ---- 印刷（L19） ---- */
+@media print {
+  .masthead nav,
+  .account,
+  .theme-switch,
+  .copy-btn,
+  .docs-nav,
+  .docs-toc,
+  .skip-link,
+  .toast-region {
+    display: none !important;
+  }
+
+  /* ダークの設定（:root[data-theme] など）より強くするため、:not(#…) で詳細度を上げる */
+  :root:not(#print) {
+    --paper: #fff;
+    --paper-raised: #fff;
+    --paper-sunk: #f4f2ec;
+    --ink: #141413;
+    --ink-soft: #3a3833;
+    --muted: #55524a;
+    --line: #d8d4c8;
+    --line-strong: #b9b4a6;
+    --accent: #17794a;
+    --danger: #b3261e;
+    color-scheme: light;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #141413 !important;
+  }
+
+  pre {
+    white-space: pre-wrap;
+  }
+}
+
+/* G5・G6: 初めての人にも、最初の画像の行が1画面目に入るよう説明を詰める */
+@media (min-width: 900px) {
+  .intro:not(.intro--compact) {
+    padding-block: 48px 32px;
+  }
+
+  .intro:not(.intro--compact) .intro__title {
+    font-size: clamp(40px, 4.6vw, 60px);
+  }
+}
+
+@media (max-width: 560px) {
+  /* 2つのボタンを横に並べ、縦に約 50px 詰める。文字を大きくしていて入りきらないときは、折り返して縦に積む */
+  .intro__actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .intro__actions .btn {
+    flex: 1 0 auto;
+    padding-inline: 10px;
+  }
+}
+
+/* G13: 最近コピーした画像が横に続くことを、右端を薄く消して見せる。最後の画像は右の余白で消えない */
+@media (max-width: 720px) {
+  .recent__list {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+
+  .recent__list li:last-child {
+    margin-right: 28px;
+  }
+}
+
+/* D6: 詳細の見出しの下の作品名 */
+.detail__sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* D5: 貼り付け用のコードは折り返して全体を見せる（1 行で切ると、Markdown や HTML の中身を確かめられない）。
+   長くてもスマホで 4 行ほど。フォーカスで高さを変えると隣の「コピー」が動いて押し損ねるので、常に全部見せる */
+.snippet__code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  text-overflow: clip;
+}
+
+/* D2: 押した項目が画面の下にあるときは、知らせを上に出してかぶらないようにする */
+.toast-region[data-top] {
+  inset: max(16px, env(safe-area-inset-top)) 0 auto;
+}
+
+/* M6: 自分の投稿を消す前の、その場での確かめ */
+.row__confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 4px 12px;
+  font-size: 12.5px;
+}
+
+.row__confirm-text {
+  color: var(--muted);
+}
+
+.linkish--danger {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+/* C7: 作り方の切り替えの説明は、狭い画面では短い方を出す */
+.switch__hint--short {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .switch__hint--short {
+    display: block;
+  }
+}
+
+/* M10: 審査を待っている件数 */
+.nav__count {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* G17・G18: スマホの検索。虫眼鏡を押したら、その下（タブの下）に開く。
+   入力欄は1行を使い、「探す」も見せる。文字の切り替えは次の行に。
+   区切りの線はタブと虫眼鏡の下に引き、選んだタブの下線を線の上に保つ（検索欄は線の下に出る） */
+@media (max-width: 640px) {
+  .toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0;
+    border-bottom: 0;
+  }
+
+  .toolbar .tabs,
+  .toolbar .finder-toggle {
+    box-shadow: 0 1px 0 var(--line);
+  }
+
+  .toolbar .tabs {
+    padding-right: 8px;
+  }
+
+  /* タブと同じ高さにして、線の高さをそろえる */
+  .toolbar .finder-toggle {
+    align-self: stretch;
+    height: auto;
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+
+  .finder {
+    order: 1;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    margin: 4px 0 0;
+  }
+
+  .finder__search {
+    flex: 1 1 100%;
+  }
+
+  .finder__submit {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+/* C2: 探し直しているあいだ、前の結果（薄くしている）の上に「『…』を探しています…」を重ねる。行を差し込まないので、結果が来ても下が動かない */
+.picker[data-busy-label] {
+  position: relative;
+}
+
+.picker[data-busy-label]::before {
+  content: attr(data-busy-label);
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* M3: 見送りになった投稿は、一覧の下に畳む */
+.mine__rejected {
+  margin-top: 24px;
+}
+
+.mine__rejected summary {
+  padding: 10px 0;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+#mine-title:focus {
+  outline: none;
+}
+
+/* M8: 審査の画像。押すと原寸を別のタブで開く。スマホでは全幅に */
+.row__zoom {
+  display: block;
+  cursor: zoom-in;
+}
+
+.row__zoom img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  border-radius: var(--radius);
+  background: var(--paper-sunk);
+  object-fit: cover;
+}
+
+@media (max-width: 720px) {
+  .row--review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* G21: 検索の切り替えは、320px でタブと 1 行に収めるため見た目は 36px のまま、押せる範囲だけ 44px に広げる */
+.finder-toggle {
+  position: relative;
+}
+
+.finder-toggle::after {
+  content: "";
+  position: absolute;
+  inset: 0 -4px;
+}
+
+/* L18: いまは viewport-fit=cover を使っていないので env() は 0。画面の端まで描く設定にしたときに、ホームバーの上に余白を取るための備え */
+.toast-region:not([data-top]) {
+  bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+/* ---- ヘッダーを 2 段にする幅（第2期 A・T1） ---- */
+/* メニュー・画面の色・ログインが 1 行に収まらない幅（〜900px。1280〜1440px の画面を 200% に拡大したときも含む）では、
+   1 段目にロゴと画面の色・ログイン、2 段目にメニューを置く。メニューが入りきらなければ横にずらす */
+.account {
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .masthead {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding-block: 14px 10px;
+  }
+
+  .masthead .nav {
+    order: 3;
+    width: calc(100% + 20px);
+    margin: 0 -10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-right: 28px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+
+  .masthead .nav::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .account {
+    gap: 8px;
+  }
+}
+
+/* ログインしているときは名前の分だけ広がるので、1 段で並べる幅（〜1100px）ではアイコンだけにする（名前は aria-label と /me にある） */
+@media (max-width: 1100px) {
+  .account .nav__me span {
+    display: none;
+  }
+
+  .account .nav__me {
+    padding-right: 6px;
+  }
+}
+
+/* ---- 強制カラー（Windows のハイコントラスト、第2期 A） ---- */
+/* 背景色が消えるので、選ばれている印を枠と下線で描き直す（色だけに頼らない） */
+@media (forced-colors: active) {
+  .nav a[aria-current="page"],
+  .account .nav__me[aria-current="page"],
+  .docs-nav a[aria-current="page"],
+  .seg[aria-current="true"],
+  .chip[aria-pressed="true"],
+  .switch__item[aria-current="page"],
+  .segmented__item input:checked + span {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .picker__item[aria-pressed="true"] {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .tab[aria-current="page"]::after {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .docs-toc a[aria-current="location"] {
+    text-decoration: underline 2px;
+  }
+}
+
+/* ---- 待っているあいだのボタン（第2期 A6・A7・A8） ---- */
+/* disabled にするとフォーカスが body に落ちるので、待つあいだは aria-disabled にしてフォーカスを残す。見た目は disabled と同じ */
+.btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: progress;
+}
+
+/* 受け付けた見出しなど、読み上げのためにフォーカスを移す見出しは、マウスでは枠を出さない */
+.page-title[tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ---- 第2期 3 回目の細かい所 ---- */
+/* 詳細ページの頭の、サイトの説明（N6） */
+.detail__site {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.detail__site a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* 押しても何もしないあいだのリンク風ボタン（「報告済み」など） */
+.linkish[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.6;
+  text-decoration: none;
+}
+
+/* iOS は 16px 未満の入力欄にフォーカスすると画面を拡大するので、指で使う画面では 16px に（S4） */
+@media (pointer: coarse) {
+  .report__note {
+    font-size: 16px;
+  }
+
+  /* 詳細の貼り付け用コードの「コピー」を、ほかのコピーと同じくらい押しやすく（S7） */
+  .btn--small.snippet__copy {
+    height: 40px;
+  }
+}
+
+/* お気に入り・最近の列は横にスクロールする枠なので、フォーカスの枠が切れないよう内側に余白を取る（H9） */
+.recent__list {
+  padding: 6px 6px 8px;
+  margin: -6px -6px -4px;
+  /* 横のスナップで左の余白が隠れないように */
+  scroll-padding-inline: 6px;
+}
+
+/* 検索欄の枠が紙に対して薄く（1.85:1）、弱視では見つけにくかった（A14）。文字の薄い色と同じ濃さに */
+.finder__search {
+  border-color: var(--muted);
+}
+
+/* 狭い画面で「別の1枚」などの操作が折り返さないように（S5） */
+.toast__action {
+  white-space: nowrap;
+}
+
+/* ログイン前の案内（左寄せの段）の注記は、ほかの段と同じく左に寄せる（第2期 N） */
+.gate .panel__note {
+  text-align: left;
+}
+
+/* ---- 第2期 4 回目の細かい所 ---- */
+/* Android の Chrome がタップした所に出す四角い色をやめる（角の丸いカードやボタンからはみ出して見えるため。S12）。
+   押したときの見た目は、各ボタンの :active で出している */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (pointer: coarse) {
+  /* 「問題を報告」を指で押しやすく（見た目の位置は変えない。S14） */
+  #report-toggle {
+    position: relative;
+  }
+
+  #report-toggle::after {
+    content: "";
+    position: absolute;
+    inset: -12px -8px;
+  }
+
+  /* カードの ☆ と「詳細」の押せる範囲が重ならないよう、間を空ける（S17） */
+  .card__actions {
+    gap: 16px;
+  }
+}
+
+/* /docs の左の小さな見出しが、狭い画面で「API・／MCP」と割れないように（S16） */
+.docs-nav__title {
+  white-space: nowrap;
+}
+
+/* /create で選んだ写真の作品名が長いと、狭い画面で「この写真で作る」が画面の外へ出る。2 行で切る（全部は詳細ページに出る、第2期 S11） */
+@media (max-width: 640px) {
+  .credit--compact dd:first-of-type {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}

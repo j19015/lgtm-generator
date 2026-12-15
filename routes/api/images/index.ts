@@ -38,13 +38,12 @@ export const GET = defineHandler(async (c) => {
     .limit(PAGE_SIZE + 1)
     .offset((page - 1) * PAGE_SIZE);
   const origin = originOf(c.req.url);
-  // 公開中の画像は誰が読んでもよい。ほかのサイトや道具からも呼べるようにする（Cookie は送らせない）
-  c.header("Access-Control-Allow-Origin", "*");
-  return {
+  // c.json() で返す。素のオブジェクトを返すと Void が Response.json で作り直し、上の CORS が消える
+  return c.json({
     images: rows.slice(0, PAGE_SIZE).map((r) => present(r, origin)),
     nextPage: rows.length > PAGE_SIZE ? page + 1 : null,
     seed,
-  };
+  });
 });
 
 export const POST = defineHandler(async (c) => {
@@ -59,7 +58,7 @@ export const POST = defineHandler(async (c) => {
     .from(images)
     .where(and(eq(images.createdBy, who), gt(images.createdAt, since)));
   if (n >= CREATES_PER_HOUR) {
-    return c.json({ error: "作りすぎです。少し時間をおいてからもう一度どうぞ" }, 429);
+    return c.json({ error: `1時間に作れるのは ${CREATES_PER_HOUR} 枚までです。少し時間をおいてから、もう一度お試しください` }, 429);
   }
 
   try {

@@ -233,10 +233,21 @@
 
 .docs-code pre {
   margin: 0;
-  padding: 12px;
+  padding: 12px 28px 12px 12px;
   overflow-x: auto;
   font-size: 13px;
   line-height: 1.6;
+  /* O18: 長いコマンドに続きがあると分かるよう、右端を薄く消す。右の余白があるので、最後までずらせば文字は消えない */
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
+
+/* キーボードで横にずらすときは、薄くするのをやめてフォーカスの枠を見せる（枠もマスクで消えるため） */
+.docs-code pre:focus-visible {
+  -webkit-mask-image: none;
+  mask-image: none;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 /* ---- /docs の一覧 ---- */
@@ -328,4 +339,116 @@
   .docs-table tbody th {
     width: auto;
   }
+}
+
+/* とても狭い画面では 1 列にする。2 列だと「https://lgtmkit.com」が「lgtmkit.c / om」のように割れる */
+@media (max-width: 359px) {
+  .docs-facts {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 見出しと、その横の「#」（第2期 A21 で h2 の外へ出した） */
+.docs-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  margin: 0 0 8px;
+}
+.docs-section .docs-heading h2 {
+  margin: 0;
+}
+.docs-heading--endpoint {
+  align-items: center;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.docs-heading--endpoint .docs-endpoint {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* O22: 見出しのリンク。カーソルを載せたとき・フォーカスしたときだけ濃くする */
+.docs-anchor {
+  color: var(--muted);
+  opacity: 0.5;
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.docs-heading:hover .docs-anchor,
+.docs-anchor:focus-visible {
+  opacity: 1;
+  color: var(--ink-soft);
+}
+
+/* タッチでは押せる範囲を広げる（第2期 S15）。目次のチップも同じ */
+@media (pointer: coarse) {
+  .docs-anchor {
+    position: relative;
+  }
+  .docs-anchor::after {
+    content: "";
+    position: absolute;
+    inset: -12px -14px;
+  }
+  .docs-toc a {
+    display: inline-block;
+    padding-block: 8px;
+  }
+}
+
+/* O25: 横の一覧で、開発者向けのページと分けて置く拡張 */
+.docs-nav__other {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 800px) {
+  .docs-nav__other {
+    margin: 0;
+    padding: 0;
+    border-top: 0;
+  }
+}
+
+/* O21: デスクトップでは目次を画面の上に留め、いまの節に下線を引く */
+.docs-toc a[aria-current="location"] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (min-width: 801px) {
+  .docs-toc {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+  }
+
+  /* 上に留めた目次の分だけ、スクロールの上端を下げる。節へ飛んだとき（節の上の線が目次の下の線に重なる位置）にも、
+     Tab で本文の中へ戻ったときにも、目次の下に隠れないように */
+  html:has(.docs-toc) {
+    scroll-padding-top: calc(var(--docs-toc-h, 48px) - 1px);
+  }
+
+  .docs-section {
+    scroll-margin-top: 0;
+  }
+}
+
+/* すぐ試すの補足と、ページ末尾の「次に読む」（第2期 V17・V19） */
+.docs-hint {
+  color: var(--muted);
+  font-size: 14px;
+}
+.docs-next {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
 }

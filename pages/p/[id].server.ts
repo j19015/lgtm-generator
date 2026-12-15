@@ -2,11 +2,11 @@ import { images } from "@schema";
 import { HTTPException } from "hono/http-exception";
 import { defineHandler, defineHead } from "void";
 import type { InferProps } from "void";
-import { and, db, eq, ne } from "void/db";
+import { and, db, eq, inArray, ne } from "void/db";
 import { orderFor } from "../../src/order";
 import { isImageId } from "../../src/ids";
 import { sampleBySeed } from "../../src/sample";
-import { originOf, present } from "../../src/present";
+import { linkShareable, originOf, present } from "../../src/present";
 import { SITE_NAME, jsonLd, siteUrl } from "../../src/site";
 
 export type Props = InferProps<typeof loader>;
@@ -14,20 +14,25 @@ export type Props = InferProps<typeof loader>;
 export const loader = defineHandler(async (c) => {
   const id = c.req.param("id");
   if (!isImageId(id)) throw new HTTPException(404, { message: "見つかりません" });
-  const row = await db.select().from(images).where(and(eq(images.id, id), eq(images.status, "published"))).get();
-  if (!row) throw new HTTPException(404, { message: "見つかりません" });
-  const origin = originOf(c.req.url);
   // 続けて選べるよう、ほかの画像を6枚。並びは画像ごとに決まった順（シャッフルと同じ仕組み）にして、開くたびに変わらないようにする
   // 全行を並べると画像の枚数だけ D1 を読むので、まず種から決めた数行だけを読む（src/sample.ts）。足りないときだけ並べる
+  // 本体と「ほかの画像」の下読みは同時に投げる（D1 への往復を 1 回分減らす）。
+  // 全行を並べる予備の読み方は、画像があると分かってからだけ使う（存在しない ID で重い読み取りをさせない）
+  const sampled = sampleBySeed(seedOf(id), 6, id).catch(() => null);
+  const row = await db.select().from(images).where(and(eq(images.id, id), inArray(images.status, ["published", "pending"]))).get();
+  // 確認待ちは、限定公開のもの（src/present.ts の linkShareable）だけ。PR に貼られた画像から来た人が、報告できるように開く
+  if (!row || !linkShareable(row)) throw new HTTPException(404, { message: "見つかりません" });
+  const unreviewed = row.status !== "published";
   const others =
-    (await sampleBySeed(seedOf(id), 6, id)) ??
+    (await sampled) ??
     (await db
       .select()
       .from(images)
       .where(and(eq(images.status, "published"), ne(images.id, id)))
       .orderBy(...orderFor("random", seedOf(id)))
       .limit(6));
-  return { image: present(row, origin), others: others.map((r) => present(r, origin)) };
+  const origin = originOf(c.req.url);
+  return { image: present(row, origin), unreviewed, others: others.map((r) => present(r, origin)) };
 });
 
 // 画像 ID から 1〜2^31-2 の種を作る
@@ -37,14 +42,18 @@ function seedOf(id: string): number {
   return h + 1;
 }
 
-export const head = defineHead<Props>((c, { image }) => {
+export const head = defineHead<Props>((c, { image, unreviewed }) => {
+  // 確認前の画像は検索エンジンにも SNS のプレビューにも出さない
+  if (unreviewed) {
+    return { title: image.caption, titleTemplate: "%s — lgtmkit", meta: [{ name: "robots", content: "noindex, nofollow" }] };
+  }
   const base = siteUrl(new URL(c.req.url).origin);
   const pageUrl = `${base}/p/${image.id}`;
   const imageUrl = `${base}/i/${image.id}.webp`;
   const credit = image.credit;
   const by = credit?.creator ? `写真: ${credit.creator}（${credit.license ?? "ライセンス不明"}）` : image.uploader?.name ? `投稿: ${image.uploader.name}` : "";
   const description = `「${image.caption}」の LGTM 画像。押すだけで Markdown をコピーして、GitHub の PR レビューに貼れます。${by ? ` ${by}` : ""}`;
-  const title = `${image.caption}${credit?.creator ? ` — Photo by ${credit.creator}` : ""}`;
+  const title = `${image.caption}${credit?.creator ? ` — 写真: ${credit.creator}` : image.uploader?.name ? ` — ${image.uploader.name}` : ""}`;
 
   // Google 画像検索のライセンス表示に使われる ImageObject。
   // ライセンスは Commons から取り直した値（DB）だけを使う。投稿画像はライセンスを付けない
@@ -75,11 +84,11 @@ export const head = defineHead<Props>((c, { image }) => {
 
   return {
     title,
-    titleTemplate: "%s — lgtm",
+    titleTemplate: "%s — lgtmkit",
     meta: [
       { name: "description", content: description },
       { property: "og:type", content: "article" },
-      { property: "og:title", content: `${image.caption} — lgtm` },
+      { property: "og:title", content: `${image.caption} — lgtmkit` },
       { property: "og:description", content: description },
       // 一覧と同じ LGTM 画像そのものをプレビューに使う（800×500 の WebP）
       { property: "og:image", content: imageUrl },

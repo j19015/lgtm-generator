@@ -1,0 +1,17 @@
+# 2026-12-15
+
+## ログ
+
+- [写真の種類を増やす（自動収集をカテゴリから取る）](more-photos.md)
+- [検索の載り具合を確かめ、Zenn と X の紹介文を下書きする](search-console-and-promo.md): 静的ページは登録済み、画像の詳細は巡回待ち。紹介文は未投稿
+- [サイトにお気に入りを入れる](favorites.md): カードと詳細に ☆、トップに列。ログインなしでブラウザに保存
+- [確認前の投稿画像を、投稿した本人が PR に貼れるようにする](unlisted-pending.md): 自動チェックを通った確認待ちを限定公開に。ギャラリーなどに出るのは確認後
+- [README のバナーとソーシャルプレビューを作り直す](repo-banner.md): 右の空きにレビュー画面の見本を置き、Gemini 案の賑やかさを方針の範囲で取り入れた
+- [favicon とバナーのロゴを肉球にそろえる](brand-mark.md): 拡張のアイコンと同じマークにした
+- [コミットログを Conventional Commits にそろえる](commit-convention.md): PR のタイトルを `feat:` などで始め、CI で確かめる
+- [稼働監視・CSP の試験・IndexNow など、Web アプリの土台を点検する](web-baseline.md): 足りないものを洗い出し、一覧を docs/operations.md に置いた
+- [MCP サーバーを公式の MCP Registry に載せる](mcp-registry.md): server.json を main に入れると Actions が出す
+- [ペルソナで点検し直し、第2期の 1 回目を直す](ui-persona-batch1.md): 6 人のペルソナで 129 件。API の CORS、お気に入り、画面の色の切り替えをヘッダーへ など 19 件
+- [第2期の 2 回目: 戻る・キーボード・作る・投稿](ui-persona-batch2.md): 戻ると「もっと見る」が消える、列の Tab、JS の前の押下、投稿の画像を縮める など 16 件
+- [第2期の 3 回目: 説明・読み上げ・投稿の管理・MCP](ui-persona-batch3.md): お気に入りの説明、検索の日本語、ログインボタン、MCP の引数 など 26 件
+- [第2期の 4 回目: API のエラーの形・お気に入りと最近の列・残りの P3](ui-persona-batch4.md): API の 404・405 を JSON に、llms.txt、おまかせの重複、お気に入りと最近の列 など 38 件（計 102/129）

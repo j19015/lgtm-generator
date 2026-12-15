@@ -6,21 +6,21 @@ export default function DocsIndex() {
   return (
     <>
       <DocsHeader
-        title="開発者向け"
+        title="API・MCP"
         lede="ギャラリーの LGTM 画像は、ブラウザの外からも使えます。どれもキーとログインはいりません。"
       />
       <ul className="docs-cards">
         {DOCS_NAV.slice(1).map((item) => (
           <li key={item.href}>
             <Link href={item.href} className="docs-card">
-              <span className="docs-card__title">{item.label}</span>
+              <h2 className="docs-card__title">{item.label}</h2>
               <span className="docs-card__summary">{item.summary}</span>
             </Link>
           </li>
         ))}
         <li>
           <Link href="/extension" className="docs-card">
-            <span className="docs-card__title">Chrome 拡張</span>
+            <h2 className="docs-card__title">Chrome 拡張</h2>
             <span className="docs-card__summary">GitHub のコメント欄から、ボタンや右クリックで貼れます。</span>
           </Link>
         </li>

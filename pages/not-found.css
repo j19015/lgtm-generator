@@ -1,0 +1,33 @@
+/* 404 と表示の失敗。ページの中身が無いぶん、縦に余白を取って真ん中より少し上に置く */
+.lost {
+  max-width: 520px;
+  padding-block: clamp(48px, 12vh, 120px) 24px;
+}
+
+.lost__code {
+  margin: 0 0 8px;
+  font-family: var(--display);
+  font-size: clamp(64px, 14vw, 112px);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--line-strong);
+}
+
+.lost__title {
+  margin: 0 0 12px;
+  font-size: clamp(22px, 4vw, 28px);
+  line-height: 1.4;
+}
+
+.lost__lede {
+  text-wrap: pretty;
+  margin: 0 0 28px;
+  color: var(--ink-soft);
+  line-height: 1.8;
+}
+
+.lost__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

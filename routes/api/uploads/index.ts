@@ -42,7 +42,10 @@ export const POST = defineHandler(async (c) => {
   const caption = form.get("caption");
   if (!(file instanceof File)) return c.json({ error: "画像を選んでください" }, 400);
   if (!isCaption(caption)) return c.json({ error: "文字を選んでください" }, 400);
-  if (form.get("agree") !== TERMS_VERSION) return c.json({ error: "利用規約への同意が必要です" }, 400);
+  const agree = form.get("agree");
+  if (!agree) return c.json({ error: "利用規約への同意が必要です" }, 400);
+  // 画面を開いたあとに規約が新しくなった（古い版に同意して送ってきた）とき
+  if (agree !== TERMS_VERSION) return c.json({ error: "利用規約が新しくなりました。ページを読み込み直してから、もう一度送ってください" }, 409);
 
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   const [{ n: recent }] = await db
@@ -82,7 +85,7 @@ export const POST = defineHandler(async (c) => {
   } catch (err) {
     if (err instanceof GenerateError) return c.json({ error: err.message }, err.status as 400);
     console.error("[upload] failed", err instanceof Error ? err.message : err);
-    return c.json({ error: "画像を作れませんでした。別の画像で試してください" }, 500);
+    return c.json({ error: "画像を作れませんでした。少し時間をおいて、もう一度お試しください。続くときは別の画像で試してください" }, 500);
   }
 });
 

@@ -15,7 +15,8 @@
   --paper-sunk: #e9e6dc;
   --ink: #141413;
   --ink-soft: #3a3833;
-  --muted: #747066;
+  /* 紙・浮いた紙・沈んだ紙のどれの上でも 4.5:1 以上（WCAG AA）になる濃さ */
+  --muted: #6a665c;
   --line: #d8d4c8;
   --line-strong: #b9b4a6;
   --accent: #17794a;
@@ -237,7 +238,7 @@ button {
   transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.08s;
 }
 
-.btn:active:not(:disabled) {
+.btn:active:not(:disabled):not([aria-disabled="true"]) {
   transform: translateY(1px);
 }
 
@@ -251,7 +252,7 @@ button {
   color: var(--paper);
 }
 
-.btn--ink:hover:not(:disabled) {
+.btn--ink:hover:not(:disabled):not([aria-disabled="true"]) {
   background: var(--ink-soft);
 }
 
@@ -260,7 +261,7 @@ button {
   background: transparent;
 }
 
-.btn--line:hover:not(:disabled) {
+.btn--line:hover:not(:disabled):not([aria-disabled="true"]) {
   border-color: var(--ink);
 }
 
@@ -346,6 +347,12 @@ button {
 
 .finder__search:focus-within {
   border-color: var(--ink);
+}
+
+/* 入力欄そのものは枠を消しているので、フォーカスしたときは外側にほかと同じ緑の枠を出す（「探す」ボタンは自分の枠を持つ） */
+.finder__search:has(.finder__input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .finder__icon {
@@ -1708,6 +1715,15 @@ button {
   font-weight: 600;
 }
 
+/* 古い版が入っているとき。承認の緑ではなくインクで、更新へ案内する */
+.ext__status--old {
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 8px 8px 8px 14px;
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
 .ext__uses {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -1738,7 +1754,7 @@ button {
 }
 
 .ext__use-title {
-  margin: 10px 0 6px;
+  margin: 0 0 6px;
   font-size: 16px;
 }
 
@@ -2026,7 +2042,7 @@ button {
   color: var(--paper);
 }
 
-/* ---- つくる: 写真から作るか、自分の画像を投稿するかの切り替え ---- */
+/* ---- 作る: ネットの写真から作るか、手元の写真を投稿するかの切り替え ---- */
 
 .switch {
   display: grid;

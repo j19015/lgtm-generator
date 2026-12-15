@@ -72,7 +72,40 @@ export const JA_WORDS: Record<string, string[]> = {
   花火: ["fireworks"],
   桜: ["cherry blossom", "sakura"],
   紅葉: ["autumn leaves", "maple"],
+  // ギャラリーに実際にある題材（第2期 N7。英語なら出るのに日本語で 0 件だったもの）
+  // 先頭の言葉は /create で Commons を探すときにも使う。seal だけだと印章や封蝋の画像が混ざるので harbor seal を先に
+  アザラシ: ["harbor seal", "seal", "phoca", "seehund"],
+  あざらし: ["harbor seal", "seal", "phoca", "seehund"],
+  滝: ["waterfall"],
+  コアラ: ["koala"],
+  カピバラ: ["capybara", "hydrochoerus"],
+  ハリネズミ: ["hedgehog", "erinaceus"],
+  ミーアキャット: ["meerkat", "suricate", "suricata"],
+  レッサーパンダ: ["red panda", "ailurus", "kleinerpanda"],
 };
+
+// 1語を、同じ意味の言葉に広げる（ギャラリーと MCP の検索で使う）。
+// 日本語は英語に広げ、英語は同じ組の英語にも広げる。「ねこ」でも「cat」でも cat・tabby の両方に当たる（G19）。
+// 英語から日本語には広げない（作品名はほぼ英語で、D1 の 1 文に渡せる値の数にも限りがあるため）
+const EN_SIBLINGS: Map<string, string[]> = (() => {
+  const m = new Map<string, Set<string>>();
+  for (const list of Object.values(JA_WORDS)) {
+    for (const w of list) {
+      const set = m.get(w) ?? new Set<string>();
+      for (const x of list) set.add(x);
+      m.set(w, set);
+    }
+  }
+  return new Map([...m].map(([k, v]) => [k, [...v]]));
+})();
+
+export function altsFor(term: string): string[] {
+  // constructor や __proto__ などの名前で、Object の持ち物を拾わない
+  const ja = Object.hasOwn(JA_WORDS, term) ? JA_WORDS[term] : undefined;
+  if (ja) return [term, ...ja];
+  const en = EN_SIBLINGS.get(term.toLowerCase());
+  return en ? [term, ...en.filter((w) => w !== term.toLowerCase())] : [term];
+}
 
 // 写真から作る画面（Commons の検索）に渡す言葉。日本語は英語に置き換える
 export function toCommonsQuery(q: string): string {

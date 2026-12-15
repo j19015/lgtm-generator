@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import "./copy-stamp.css";
 
 // コピーできたときに画像の上へ押す「承認スタンプ」。拡張のアイコン（肉球の承認スタンプ）と同じ考え方で、
@@ -5,6 +6,12 @@ import "./copy-stamp.css";
 // 押すたびに key を変えて描き直し、アニメーションを最初から流す。読み上げは画面下の通知に任せる。
 // 消え終わったら onDone で親に知らせ、要素ごと外してもらう
 export function CopyStamp({ shot, onDone }: { shot: number; onDone: () => void }) {
+  // アニメーションが止められていて（拡張や OS の設定）animationend が来なくても、必ず外す
+  useEffect(() => {
+    if (!shot) return;
+    const t = setTimeout(onDone, 1600);
+    return () => clearTimeout(t);
+  }, [shot]);
   if (!shot) return null;
   return (
     <span

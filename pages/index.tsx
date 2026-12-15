@@ -1,10 +1,15 @@
-import { Link, useRouter } from "@void/react";
+import { Link, useNavigation, useRouter } from "@void/react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { copyMarkdown, toast } from "../components/clipboard";
+import { copyMarkdown, thumbOf, toast } from "../components/clipboard";
+import { CopyStamp } from "../components/CopyStamp";
+import { FavoriteButton } from "../components/FavoriteButton";
+import { useFavoriteRow } from "../components/favorites";
+import { useRovingRow } from "../components/roving";
 import { ImageCard } from "../components/ImageCard";
-import { forgetCopy, useRecent } from "../components/recent";
+import { markFromGallery } from "../components/from-gallery";
+import { clearRecent, restoreRecent, snapshotRecent, useRecent } from "../components/recent";
 import { CAPTION_GROUPS, type CaptionGroup } from "../src/captions";
-import { type Filter, filterParams, isFiltered } from "../src/filter";
+import { type Filter, JA_WORDS, filterParams, isFiltered } from "../src/filter";
 import type { PublicImage } from "../src/present";
 import type { Props } from "./index.server";
 
@@ -18,29 +23,60 @@ function galleryHref(sort: string, seed: number | null, filter: Filter): "/" | `
   return qs ? `/?${qs}` : "/";
 }
 
-// 最近コピーした画像は小さく並べるので、サムネイル（/i/:id.thumb.webp）で足りる。
-// 一覧はブラウザに保存した imageUrl しか持たないので、そこから作る
-function thumbOf(imageUrl: string): string {
-  return imageUrl.replace(/(\/i\/[A-Za-z0-9_-]+)\.webp$/, "$1.thumb.webp");
+// 「もっと見る」で足した分。詳細を開いて戻ったときに、同じ枚数まで並べ直すために覚えておく（H1）。
+// この読み込みのあいだだけ持つ（再読み込みで消える）。並び順や絞り込みが違えば使わない
+let extended: { view: string; list: PublicImage[]; page: number; more: boolean } | null = null;
+// 最後に開いた詳細へのリンク。戻ってきたとき、フォーカスをそのカードへ返す（body に落ちると、キーボードで居場所を失う）
+let openedDetail: string | null = null;
+// 最近の列から外すお気に入り（この読み込みで最初に列に出したもの。第2期 N15）
+let favAtLoad: Set<string> | null = null;
+const SORT_SAID: Record<string, string> = { new: "新着順に並べました", popular: "よく使われている順に並べました", random: "シャッフルしました" };
+// ブラウザの「戻る・進む」でトップに来たか。足した分とフォーカスを戻すのは、このときだけ
+// （ロゴやメニューから来たときは、新しい 1 ページ目を見せる。作った・投稿した画像も出るように）
+let cameBack = false;
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", () => {
+    cameBack = location.pathname === "/";
+  });
 }
 
-export default function Gallery({ sort, seed, filter, total, images, hasMore }: Props) {
+export default function Gallery({ sort, seed, filter, total, images, hasMore, recent: initialRecent, favorites: initialFavorites, goneFavorites }: Props) {
   const router = useRouter();
-  const [list, setList] = useState<PublicImage[]>(images);
-  const [page, setPage] = useState(1);
-  const [more, setMore] = useState(hasMore);
+  // 並び・種・言葉・文字の組（言葉に「:」が入っても区切りが崩れないよう JSON にする）
+  const view = JSON.stringify([sort, seed, filter.q, filter.caption ?? null]);
+  // 戻ってきたときは、足した分まで最初から描く（描き始める前にそろえるので、スクロール位置も合う）
+  // 戻ってきたときだけ使う。サーバーの 1 ページ目と頭がそろわないとき（並びが変わった）は使わない
+  const kept = typeof window !== "undefined" && cameBack && extended?.view === view && extended.list[0]?.id === images[0]?.id ? extended : null;
+  const [list, setList] = useState<PublicImage[]>(kept?.list ?? images);
+  const [page, setPage] = useState(kept?.page ?? 1);
+  const [more, setMore] = useState(kept?.more ?? hasMore);
   const [loading, setLoading] = useState(false);
 
   // 並び順を切り替えたとき・シャッフルし直したとき（ページの props が変わったとき）に一覧を差し替える
   const filtered = isFiltered(filter);
+
+  // ギャラリーの並びや絞り込みを読み込んでいるあいだは、一覧を少し薄くして「押した」が伝わるようにする
+  // （すぐ終わるときは CSS の遅延で薄くならない）
+  const navigation = useNavigation();
+  const busy = navigation.state === "loading" && navigation.location?.pathname === "/";
   // スマホでは検索の行を畳んでおき、虫眼鏡で開く。絞り込んでいるときは開いたまま
   const [finderOpen, setFinderOpen] = useState(filtered);
   const inputRef = useRef<HTMLInputElement>(null);
-  const view = `${sort}:${seed ?? ""}:${filter.q}:${filter.caption ?? ""}`;
   const [shownView, setShownView] = useState(view);
+  // 読み上げで知らせる文（並び順を替えた・足した枚数）
+  // n は同じ文が続いても読まれるよう、要素を作り直すための番号
+  const [announce, setAnnounceState] = useState({ text: "", n: 0 });
+  const setAnnounce = (text: string) => setAnnounceState((a) => ({ text, n: a.n + 1 }));
   const [q, setQ] = useState(filter.q);
   if (shownView !== view) {
+    // 並び順を替えたことを読み上げる（一覧が入れ替わっても、何も読まれなかった。第2期 A12）
+    // 言葉や文字の絞り込みだけを替えたときは読まない（件数は別の所が読む）。シャッフルし直したとき（種だけ変わった）は読む
+    const [prevSort, prevSeed, prevQ, prevCaption] = JSON.parse(shownView) as [string, number | null, string, string | null];
+    const sameFilter = prevQ === filter.q && prevCaption === (filter.caption ?? null);
+    if (prevSort !== sort || (sort === "random" && prevSeed !== seed && sameFilter)) setAnnounce(SORT_SAID[sort]);
     setShownView(view);
+    // 並びや絞り込みを替えたら、足した分は捨てる（戻ったとき、離れた並びの古い分を出さない）
+    extended = null;
     setList(images);
     setPage(1);
     setMore(hasMore);
@@ -71,6 +107,27 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
   }
   useEffect(pickRandom, []);
 
+  const gridRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const href = openedDetail;
+    const back = cameBack;
+    openedDetail = null;
+    cameBack = false;
+    if (!href || !back) return;
+    // レイアウトの「ページが替わったら本文へ」より後に動かすため、次のフレームで
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body && active.id !== "main") return;
+      gridRef.current?.querySelector<HTMLElement>(`.card__more[href="${CSS.escape(href)}"]`)?.focus({ preventScroll: true });
+    });
+  }, []);
+  const firstNew = useRef<number | null>(null);
+  useEffect(() => {
+    if (firstNew.current === null) return;
+    gridRef.current?.querySelectorAll<HTMLElement>(".card__hit")[firstNew.current]?.focus({ preventScroll: true });
+    firstNew.current = null;
+  }, [list]);
+
   async function loadMore() {
     setLoading(true);
     try {
@@ -78,9 +135,18 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
       const f = filterParams(filter);
       const res = await fetch(`/api/images?sort=${sort}${seedParam}&page=${page + 1}${f ? `&${f}` : ""}`);
       const data = (await res.json()) as { images: PublicImage[]; nextPage: number | null };
-      setList((prev) => [...prev, ...data.images]);
+      // 足した最初の画像へフォーカスを移す（最後の読み込みでボタンが消えても、居場所を失わないように）
+      firstNew.current = list.length;
+      // 読んでいるあいだに並びが動くと（新しい公開・コピー数の変化）、同じ画像が次のページにも来る。重ねて出さない
+      const seen = new Set(list.map((i) => i.id));
+      const added = data.images.filter((i) => !seen.has(i.id));
+      const nextList = [...list, ...added];
+      setList(nextList);
       setPage(page + 1);
       setMore(data.nextPage !== null);
+      extended = { view, list: nextList, page: page + 1, more: data.nextPage !== null };
+      // 同じ文だと読み上げが変化に気づかないので、合計も入れる
+      setAnnounce(`${added.length}枚を追加しました（全${list.length + added.length}枚）`);
     } catch {
       toast("読み込めませんでした", "error");
     } finally {
@@ -101,47 +167,99 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
   function shuffle() {
     const href = shuffleHref();
     nextSeed.current = 0;
-    router.visit(href);
+    router.visit(href, { preserveScroll: true });
   }
 
   // 言葉は Enter（または「探す」）で確定する。打つたびに読み直すと、日本語の変換中に画面が動く
   function submitSearch(e: FormEvent) {
     e.preventDefault();
-    router.visit(galleryHref(sort, seed, { ...filter, q: q.replace(/\s+/g, " ").trim() }));
+    // 指で使う画面では、キーボードを閉じて結果を見せる
+    if (window.matchMedia("(pointer: coarse)").matches) inputRef.current?.blur();
+    router.visit(galleryHref(sort, seed, { ...filter, q: q.replace(/\s+/g, " ").trim() }), { preserveScroll: true });
   }
   // 文字を切り替えるときは、入力欄に打ってまだ確定していない言葉も引き継ぐ
   function captionHref(caption: CaptionGroup | null) {
     return galleryHref(sort, seed, { q: q.replace(/\s+/g, " ").trim(), caption });
   }
   function pickCaption(caption: CaptionGroup | null) {
-    router.visit(captionHref(caption));
+    router.visit(captionHref(caption), { preserveScroll: true });
   }
 
   async function copyRandom() {
     // Safari は、押してから通信を待つとコピーを許さない。先に1枚選んでおき、押した瞬間にコピーする
     const picked = nextRandom.current;
     nextRandom.current = null;
-    const done = picked ? copyMarkdown(picked) : null;
-    pickRandom();
-    if (done) return done;
+    // 何が入ったか見えるよう、トーストに画像の見本と「別の1枚」を出す
+    const opts = { thumb: true, action: { label: "別の1枚", run: copyRandom } };
+    if (picked) {
+      await copyMarkdown(picked, opts);
+      // コピーで最近の Cookie が書き変わった後に次を選ぶ（いまの1枚を次でまた引かないように）
+      pickRandom();
+      return;
+    }
     const image = await fetchRandom();
     if (!image) return toast("まだ画像がありません", "error");
-    await copyMarkdown(image);
+    await copyMarkdown(image, opts);
+    pickRandom();
   }
 
-  // 最近コピーした画像があれば「2回目以降の人」とみなす。この一覧はこのブラウザにだけ保存している
-  // 開いた時点で決める。見ている途中にコピーしても、上の段組みが動かないようにする
-  const recentOrNull = useRecent();
-  const recent = recentOrNull ?? [];
-  const [returning, setReturning] = useState<boolean | null>(null);
-  if (returning === null && recentOrNull !== null) setReturning(recentOrNull.length > 0);
-  function clearRecent() {
-    for (const img of recent) forgetCopy(img.id);
+  // 最近コピーした画像があれば「2回目以降の人」とみなす。サーバーが Cookie から描くので、開いた後に段組みが変わらない。
+  // 見ている途中にコピーしても、ほかのページへ行って戻っても、ここは次のリロードまで変えない
+  const [recent, setRecent] = useRecent(initialRecent);
+  // 最近の列でも、押した画像にカードと同じスタンプを押す
+  const [stamped, setStamped] = useState<{ id: string; n: number } | null>(null);
+  // 説明を畳むかは開いた時点で決め、並べ替えやシャッフルで読み直しても変えない（変えると上の段組みが動く）。
+  // 変わるのは、Cookie を使う前の履歴を一度だけ写したときだけ
+  // お気に入りの列も同じく、サーバーが Cookie から描く。外したものはすぐ消え、入れたものは列が出ているときだけ先頭に足す
+  const favorites = useFavoriteRow(initialFavorites, goneFavorites);
+  // お気に入りの列に出ている画像は、最近の列から外す（同じ 1 枚が 2 列に並んでギャラリーが下がるため、第2期 N15）。
+  // 外すのは、この読み込みで最初にお気に入りの列に出したものだけ（列と同じく次のリロードまで変えない。ほかのページで ☆ を
+  // 押して戻っても、どちらの列からも消えることがないように）。全部がお気に入りなら、「履歴を消す」を残すため外さない
+  // サーバーではリクエストごとに作る（モジュールの変数はほかの人のリクエストと共有になるため）
+  const hideInRecent = typeof window === "undefined" ? new Set(favorites.map((x) => x.id)) : (favAtLoad ??= new Set(favorites.map((x) => x.id)));
+  const notFav = recent.filter((x) => !hideInRecent.has(x.id));
+  const recentShown = notFav.length > 0 ? notFav : recent;
+  // 列の ☆ で外すと押したボタンが消えるので、フォーカスを次（なければ前）の ☆ へ移す。最後の 1 枚なら並び順のタブへ
+  const favListRef = useRef<HTMLUListElement>(null);
+  const recentListRef = useRef<HTMLUListElement>(null);
+  useRovingRow(favListRef, [favorites], "row-keys");
+  useRovingRow(recentListRef, [recent], "row-keys");
+  function focusAfterRemove(id: string) {
+    const i = favorites.findIndex((x) => x.id === id);
+    const next = favorites[i + 1] ?? favorites[i - 1];
+    const stars = favListRef.current?.querySelectorAll<HTMLElement>(".fav--row");
+    const target = next ? stars?.[favorites.indexOf(next)] : document.querySelector<HTMLElement>(".tabs a");
+    target?.focus();
+  }
+  const [returning, setReturning] = useState(() => recent.length > 0 || favorites.length > 0);
+  if (!returning && (recent.length > 0 || favorites.length > 0)) setReturning(true);
+  function forgetAll() {
+    // 戻すときは、画面の列ではなく保存していた中身（この訪問でコピーした分も含む）を戻す
+    const shown = recent;
+    const saved = snapshotRecent();
+    clearRecent();
+    // キーボードで押したときは、消えるボタンの代わりに並び順のタブへフォーカスを移す（第2期 H8）。
+    // 「元に戻す」から Esc で戻るときも、ここへ戻る
+    if (document.activeElement?.id === "recent-clear") document.querySelector<HTMLElement>(".tabs a")?.focus({ preventScroll: true });
+    setRecent([]);
+    toast("履歴を消しました", "ok", {
+      action: {
+        label: "元に戻す",
+        undo: true,
+        run: () => {
+          restoreRecent(saved);
+          setRecent(shown);
+          router.flushAll();
+        },
+      },
+    });
+    // 先読みしておいたトップには消す前の列が入っているので、捨てて読み直させる
+    router.flushAll();
   }
 
   return (
     <>
-      {returning === true ? (
+      {returning ? (
         // 2回目からは、説明を1行に畳んで画像を先に見せる
         <section className="intro intro--compact">
           <h1 className="intro__title">LGTM 画像を、PR にそのまま。</h1>
@@ -179,26 +297,65 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
         </section>
       )}
 
-      {returning === true && recent.length > 0 && (
+      {(favorites.length > 0 || recentShown.length > 0) && (
+        <p id="row-keys" className="sr-only">
+          列の中は左右の矢印キーで移動できます
+        </p>
+      )}
+      {favorites.length > 0 && (
+        <section className="recent recent--fav" aria-labelledby="fav-title">
+          <div className="recent__head">
+            <h2 id="fav-title" className="recent__title">
+              お気に入り
+            </h2>
+            <span className="recent__count">{favorites.length}枚・このブラウザに保存</span>
+          </div>
+          <ul className="recent__list" ref={favListRef}>
+            {favorites.map((img) => (
+              <li key={img.id} className="recent__cell">
+                <button
+                  type="button"
+                  className="recent__item"
+                  onClick={async () => {
+                    if (await copyMarkdown(img)) setStamped((s) => ({ id: `fav:${img.id}`, n: (s?.n ?? 0) + 1 }));
+                  }}
+                  data-stamping={stamped?.id === `fav:${img.id}` || undefined}
+                  aria-label={`${img.caption} の Markdown をコピー`}
+                >
+                  <img src={thumbOf(img.imageUrl)} alt="" width={160} height={100} loading="lazy" />
+                  {stamped?.id === `fav:${img.id}` && <CopyStamp shot={stamped.n} onDone={() => setStamped(null)} />}
+                </button>
+                <FavoriteButton image={img} variant="row" beforeRemove={() => focusAfterRemove(img.id)} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {recentShown.length > 0 && (
         <section className="recent" aria-labelledby="recent-title">
           <div className="recent__head">
             <h2 id="recent-title" className="recent__title">
               最近コピーした画像
             </h2>
-            <button type="button" className="linkish" onClick={clearRecent}>
+            <button type="button" id="recent-clear" className="linkish" onClick={forgetAll}>
               履歴を消す
             </button>
           </div>
-          <ul className="recent__list">
-            {recent.map((img) => (
+          <ul className="recent__list" ref={recentListRef}>
+            {recentShown.map((img) => (
               <li key={img.id}>
                 <button
                   type="button"
                   className="recent__item"
-                  onClick={() => copyMarkdown(img)}
+                  onClick={async () => {
+                    if (await copyMarkdown(img)) setStamped((s) => ({ id: img.id, n: (s?.n ?? 0) + 1 }));
+                  }}
+                  data-stamping={stamped?.id === img.id || undefined}
                   aria-label={`${img.caption} の Markdown をもう一度コピー`}
                 >
-                  <img src={thumbOf(img.imageUrl)} alt="" width={160} height={100} loading="lazy" onError={() => forgetCopy(img.id)} />
+                  <img src={thumbOf(img.imageUrl)} alt="" width={160} height={100} loading="lazy" />
+                  {stamped?.id === img.id && <CopyStamp shot={stamped.n} onDone={() => setStamped(null)} />}
                 </button>
               </li>
             ))}
@@ -208,10 +365,10 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
 
       <div className="toolbar">
         <div className="tabs" role="group" aria-label="並び順">
-          <Link href={galleryHref("new", null, filter)} className="tab" aria-current={sort === "new" ? "page" : undefined}>
+          <Link href={galleryHref("new", null, filter)} preserveScroll className="tab" aria-current={sort === "new" ? "page" : undefined}>
             新着
           </Link>
-          <Link href={galleryHref("popular", null, filter)} className="tab" aria-current={sort === "popular" ? "page" : undefined}>
+          <Link href={galleryHref("popular", null, filter)} preserveScroll className="tab" aria-current={sort === "popular" ? "page" : undefined}>
             よく使われている
           </Link>
           <button
@@ -233,17 +390,10 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
                 strokeLinejoin="round"
               />
             </svg>
-            {sort === "random" ? "もう一度シャッフル" : "シャッフル"}
+            シャッフル
           </button>
         </div>
-        <button
-          type="button"
-          className="finder-toggle"
-          onClick={toggleFinder}
-          aria-expanded={finderOpen}
-          aria-controls="finder"
-          aria-label="画像を探す"
-        >
+        <button type="button" className="finder-toggle" onClick={toggleFinder} aria-expanded={finderOpen} aria-controls="finder" aria-label="画像を探す">
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
             <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
             <path d="M10.4 10.4 14 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -264,6 +414,13 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
               name="q"
               value={q}
               onChange={(e) => setQ(e.target.value)}
+              // Esc は入力欄を、いま絞り込んでいる言葉に戻す（ブラウザの既定だと欄だけ空になり、一覧とずれる。第2期 H18）
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && q !== filter.q) {
+                  e.preventDefault();
+                  setQ(filter.q);
+                }
+              }}
               placeholder="ねこ、cat、作者名"
               aria-label="画像を探す"
               maxLength={60}
@@ -290,13 +447,14 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
           </span>
           <div className="finder__captions" role="group" aria-label="文字で絞り込む">
             {/* JavaScript が無くても切り替えられるよう、リンクにする */}
-            <Link href={captionHref(null)} className="seg" aria-current={filter.caption === null ? "true" : false}>
+            <Link href={captionHref(null)} preserveScroll className="seg" aria-current={filter.caption === null ? "true" : false}>
               すべて
             </Link>
             {(Object.keys(CAPTION_GROUPS) as CaptionGroup[]).map((key) => (
               <Link
                 key={key}
                 href={captionHref(filter.caption === key ? null : key)}
+                preserveScroll
                 className="seg seg--display"
                 aria-current={filter.caption === key ? "true" : false}
               >
@@ -307,14 +465,20 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
         </div>
       </div>
 
-      {/* 読み上げで件数が伝わるよう、入れ物はいつも置いておき、絞り込んだときだけ中身を出す */}
-      <div aria-live="polite">
+      {/* 読み上げで件数が伝わるよう、入れ物はいつも置いておき、絞り込んだときだけ中身を入れる。
+          読ませるのは件数の文だけ（リンクの名前まで続けて読まれないように。第2期 A20） */}
+      <p className="sr-only" aria-live="polite">
+        {filtered
+          ? `${filter.q ? `「${filter.q}」` : ""}${filter.caption ? `${filter.q ? "、" : ""}${CAPTION_GROUPS[filter.caption].label}` : ""}で ${total ?? 0}枚`
+          : ""}
+      </p>
+      <div>
         {filtered && (
           <p className="finder__result">
             {filter.q && <span className="finder__term">「{filter.q}」</span>}
             {filter.caption && <span className="finder__term finder__term--display">{CAPTION_GROUPS[filter.caption].label}</span>}
-            <span>{total ?? 0} 枚</span>
-            <Link href={galleryHref(sort, seed, { q: "", caption: null })} className="linkish">
+            <span>{total ?? 0}枚</span>
+            <Link href={galleryHref(sort, seed, { q: "", caption: null })} preserveScroll className="linkish">
               絞り込みを外す
             </Link>
           </p>
@@ -323,14 +487,19 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
 
       {list.length === 0 && filtered ? (
         <div className="empty">
-          <p>合う画像はまだありません。</p>
+          <p>合う画像はまだありません。{englishHint(filter) ? "英語の言葉（cat、dog など）でも探してみてください。" : ""}</p>
+          {filter.q && filter.caption && (
+            <Link href={galleryHref(sort, seed, { q: filter.q, caption: null })} preserveScroll className="btn btn--line">
+              文字の絞り込みを外す
+            </Link>
+          )}
           {filter.q ? (
             <Link href={`/create?q=${encodeURIComponent(filter.q)}`} className="btn btn--ink">
-              「{filter.q}」の写真から作る
+              ネットで「{filter.q}」の写真を探して作る
             </Link>
           ) : (
             <Link href="/create" className="btn btn--ink">
-              写真から作る
+              ネットの写真から作る
             </Link>
           )}
         </div>
@@ -342,20 +511,61 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore }: 
           </Link>
         </div>
       ) : (
-        <div className="grid">
-          {list.map((img, i) => (
-            <ImageCard key={img.id} image={img} priority={i < 6} />
-          ))}
-        </div>
+        <>
+          {/* 見出しで一覧へ飛べるように（読み上げだけ。第2期 A13） */}
+          <h2 className="sr-only">画像の一覧</h2>
+          <div
+            ref={gridRef}
+            onClick={(e) => {
+              // 新しいタブで開くとき（Cmd・Ctrl・Shift や中ボタン）は、このタブは移らないので覚えない
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="/p/"]');
+              if (a) openedDetail = a.getAttribute("href");
+            }}
+            className="grid"
+            data-busy={busy || undefined}
+            aria-busy={busy || undefined}
+            // 一覧から詳細へ移ったことを覚えておく（詳細の「← ギャラリー」で、この位置に戻すため）
+            onClickCapture={(e) => {
+              // 新しいタブで開く押し方（Cmd・Ctrl・中ボタンなど）は、このタブの移動ではないので覚えない
+              if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              const a = (e.target as HTMLElement).closest<HTMLAnchorElement>("a.card__more");
+              if (a) markFromGallery(new URL(a.href).pathname);
+            }}
+          >
+            {list.map((img, i) => (
+              <ImageCard key={img.id} image={img} priority={i < 6} />
+            ))}
+          </div>
+        </>
       )}
 
-      {more && (
+      {more ? (
         <div className="more">
-          <button type="button" className="btn btn--line" onClick={loadMore} disabled={loading}>
+          {/* 読み込み中も disabled にしない（フォーカスが body に落ちるため） */}
+          <button type="button" className="btn btn--line" onClick={() => !loading && loadMore()} aria-disabled={loading || undefined}>
             {loading ? "読み込み中…" : "もっと見る"}
           </button>
         </div>
+      ) : (
+        list.length > 0 && (
+          // 最後まで見たことを伝え、次の一手（作る）を置く
+          <p className="list-end">
+            ここまでです（全{total ?? list.length}枚）。好みの画像がなければ、<Link href="/create">写真から作れます</Link>。
+          </p>
+        )
       )}
+      <p className="sr-only" aria-live="polite">
+        <span key={announce.n}>{announce.text}</span>
+      </p>
     </>
   );
+}
+
+// 日本語で探して 0 件のとき、英語で探し直すよう勧めるか。文字の絞り込みが原因のときや、
+// すでに英語にも広げて探した言葉（猫など）のときは勧めない
+function englishHint(filter: Filter): boolean {
+  if (!filter.q || filter.caption) return false;
+  const terms = filter.q.split(" ");
+  return terms.some((t) => /[^\x00-\x7f]/.test(t)) && !terms.some((t) => Object.hasOwn(JA_WORDS, t));
 }

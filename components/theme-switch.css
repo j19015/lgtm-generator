@@ -1,29 +1,31 @@
-/* フッターの「画面の色」。style.css の末尾は並行の作業でぶつかりやすいので分けている */
+/* ヘッダー右上の「画面の色」。丸い枠に 3 つのアイコンを並べ、選んだものを塗りの円で示す。
+   style.css の末尾は並行の作業でぶつかりやすいので分けている */
 
 .theme-switch {
-  order: 3;
-  align-self: flex-start;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 2px;
-  min-width: 0;
   margin: 0;
-  padding: 0;
-  border: 0;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  min-width: 0;
 }
 
+/* 見出しは読み上げだけ（アイコンの名前は各ラジオの aria-label と title） */
 .theme-switch__legend {
-  float: left;
-  margin-right: 10px;
-  /* 選択肢（上下 3px の余白と線）と文字の高さをそろえる */
-  padding: 4px 0;
-  line-height: 1.7;
-  font-size: 12.5px;
-  color: var(--muted);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .theme-switch__item {
   position: relative;
+  display: block;
   cursor: pointer;
 }
 
@@ -35,29 +37,55 @@
   cursor: pointer;
 }
 
-.theme-switch__item span {
-  display: block;
-  padding: 3px 10px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  font-size: 12px;
+.theme-switch__dot {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
   color: var(--muted);
-  transition: color 0.15s, border-color 0.15s;
+  transition: color 0.15s, background-color 0.2s;
 }
 
-.theme-switch__item:hover span {
+.theme-switch__dot svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.theme-switch__item:hover .theme-switch__dot {
   color: var(--ink);
 }
 
 /* 選ばれている印は <html data-theme>（サーバーが入れる）から描く。ラジオの checked はハイドレーションの後にそろう */
-:root:not([data-theme]) .theme-switch__item[data-value="system"] span,
-:root[data-theme="light"] .theme-switch__item[data-value="light"] span,
-:root[data-theme="dark"] .theme-switch__item[data-value="dark"] span {
-  border-color: var(--line-strong);
-  color: var(--ink);
+:root:not([data-theme]) .theme-switch__item[data-value="system"] .theme-switch__dot,
+:root[data-theme="light"] .theme-switch__item[data-value="light"] .theme-switch__dot,
+:root[data-theme="dark"] .theme-switch__item[data-value="dark"] .theme-switch__dot {
+  background: var(--ink);
+  color: var(--paper);
 }
 
-.theme-switch__item input:focus-visible + span {
+.theme-switch__item input:focus-visible + .theme-switch__dot {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* 指で押すときは、見た目の大きさは変えずに押せる範囲を広げる（枠の外へ上下 8px） */
+@media (pointer: coarse) {
+  .theme-switch__item input {
+    inset: -8px -2px;
+  }
+}
+
+/* Windows のハイコントラストでは背景色が消えるので、選んだものを枠で示す */
+@media (forced-colors: active) {
+  :root:not([data-theme]) .theme-switch__item[data-value="system"] .theme-switch__dot,
+  :root[data-theme="light"] .theme-switch__item[data-value="light"] .theme-switch__dot,
+  :root[data-theme="dark"] .theme-switch__item[data-value="dark"] .theme-switch__dot {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+    color: CanvasText;
+  }
 }

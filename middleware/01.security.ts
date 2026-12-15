@@ -13,7 +13,11 @@ export default defineMiddleware(async (c, next) => {
   if (name) {
     const who = await clientHash(c.req.header("CF-Connecting-IP"), env.HASH_SALT ?? "lgtm-generator");
     if (await overLimit(name, `${name}:${who}`)) {
-      const res = c.json({ error: "リクエストが多すぎます。少し待ってからもう一度どうぞ" }, 429);
+      // MCP のクライアントは JSON-RPC の形でないと中身を読めないので、/mcp だけ形を変える（英語の文で）
+      const res =
+        c.req.path === "/mcp"
+          ? c.json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: `Rate limited. Retry after ${LIMITS[name].period} seconds.` } }, 429)
+          : c.json({ error: "リクエストが多すぎます。少し待ってからもう一度どうぞ" }, 429);
       res.headers.set("Retry-After", String(LIMITS[name].period));
       res.headers.set("Cache-Control", "no-store");
       res.headers.set("Access-Control-Allow-Origin", "*");
@@ -46,4 +50,32 @@ function setSecurityHeaders(h: Headers) {
   h.set("Referrer-Policy", "strict-origin-when-cross-origin");
   h.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
   h.set("Cross-Origin-Opener-Policy", "same-origin");
+  // 使っている仕組みを名乗らない（古い版の弱点を探す手がかりを渡さない）
+  h.delete("X-Powered-By");
+  // スクリプトや画像の読み込み先を絞る CSP を、まず「報告だけ」で試す（ページは止めない）。
+  // 違反は /api/csp-report に届き、Workers のログに残る。しばらく違反が無いのを確かめてから強制に切り替える
+  if (h.get("Content-Type")?.startsWith("text/html")) {
+    h.set("Content-Security-Policy-Report-Only", CSP_REPORT_ONLY);
+    h.set("Reporting-Endpoints", 'csp="/api/csp-report"');
+  }
 }
+
+// Void はページに直にスクリプトを書く（データの受け渡しと読み込みの起動）ので、script-src に 'unsafe-inline' が要る。
+// それでも、ほかのサイトのスクリプトを読み込ませる攻撃と、ほかのサイトへの送信は止められる。
+// - static.cloudflareinsights.com / cloudflareinsights.com: Cloudflare Web Analytics（ゾーンの自動挿入か、CF_WEB_ANALYTICS_TOKEN があれば middleware/03.seo.ts が入れる）
+// - upload.wikimedia.org: 「ネットの写真」で選ぶ写真の縮小版
+// - avatars.githubusercontent.com: ログインした人のアイコン
+const CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://upload.wikimedia.org https://avatars.githubusercontent.com",
+  "font-src 'self'",
+  "connect-src 'self' https://cloudflareinsights.com",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "report-uri /api/csp-report",
+  "report-to csp",
+].join("; ");
