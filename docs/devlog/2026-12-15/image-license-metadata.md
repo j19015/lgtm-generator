@@ -1,7 +1,7 @@
 # 画像の構造化データにライセンスの3項目を出す
 
 - 日付: 2026-12-15
-- PR: #68
+- PR: #68, #69
 - スレッド: lgtmkit.com 画像の構造化データの修正
 
 ## ひとことで
@@ -21,6 +21,8 @@
   - 投稿画像の license は利用規約の「画像を使う」（`/terms#use`）を指し、acquireLicensePage は利用規約のページにしました。
   - 投稿画像の copyrightNotice は「© 投稿者の表示名」です。
 - 利用規約の見出し「画像を使う」に `id="use"` を付けました。文面は変えていないので、TERMS_VERSION は上げていません。
+
+- 本番の API を見ると、CC0 の写真でも licenseUrl が null でした。Commons の LicenseUrl は http で、画面に出す値を作る `src/present.ts` が https 以外を捨てるためです。#69 で、URL がないときはライセンス名（CC0 1.0、CC BY x.x、Public domain）から決まった URL を使うようにしました。
 
 ## 判断と理由
 

@@ -11,7 +11,14 @@ import { SITE_NAME, jsonLd, siteUrl } from "../../src/site";
 
 export type Props = InferProps<typeof loader>;
 
-const PUBLIC_DOMAIN_MARK = "https://creativecommons.org/publicdomain/mark/1.0/";
+// src/photos.ts の classifyLicense が付けるライセンス名から、ライセンスの URL を決める
+function licenseUrlOf(label: string | null): string | null {
+  if (!label) return null;
+  if (label === "CC0 1.0") return "https://creativecommons.org/publicdomain/zero/1.0/";
+  if (label === "Public domain") return "https://creativecommons.org/publicdomain/mark/1.0/";
+  const by = label.match(/^CC BY (\d\.\d)$/);
+  return by ? `https://creativecommons.org/licenses/by/${by[1]}/` : null;
+}
 
 export const loader = defineHandler(async (c) => {
   const id = c.req.param("id");
@@ -77,8 +84,8 @@ export const head = defineHead<Props>((c, { image, unreviewed }) => {
   if (credit) {
     if (credit.creator) imageObject.creator = { "@type": "Person", name: credit.creator, ...(credit.creatorUrl ? { url: credit.creatorUrl } : {}) };
     if (credit.creator) imageObject.creditText = credit.creator;
-    // Commons が URL を返さないのはパブリックドメインのときだけ（src/photos.ts の classifyLicense）。そのときは Public Domain Mark を指す
-    imageObject.license = credit.licenseUrl ?? (credit.license === "Public domain" ? PUBLIC_DOMAIN_MARK : credit.sourceUrl ?? `${termsUrl}#use`);
+    // Commons の LicenseUrl は http のことが多く、画面に出す値（src/present.ts）では null になる。そのときはライセンス名から決まった URL を使う
+    imageObject.license = credit.licenseUrl ?? licenseUrlOf(credit.license) ?? credit.sourceUrl ?? `${termsUrl}#use`;
     imageObject.acquireLicensePage = credit.sourceUrl || pageUrl;
     // 作者が分からない写真は、作者名を作らずにライセンスと出どころだけを書く
     const license = credit.license ?? "";
