@@ -22,13 +22,26 @@ Koki さんの「タイトルとかもダサい、全体的に違和感ある」
 
 ![構成図](../../images/architecture.png)
 
+撮り直した本番の画面は下記のとおりです（ブログと Qiita で使っています）。
+
+| 画面 | 画像 |
+| --- | --- |
+| ギャラリー | ![ギャラリー](images/blog-v2-gallery.jpg) |
+| つくる | ![つくる](images/blog-v2-create.jpg) |
+| 詳細 | ![詳細](images/blog-v2-detail.jpg) |
+| 詳細のクレジット | ![詳細のクレジット](images/blog-v2-detail-credit.jpg) |
+| /docs/mcp | ![/docs/mcp](images/blog-v2-docs-mcp.jpg) |
+| GitHub のプレビュー | ![GitHub のプレビュー](images/blog-v2-github-preview.jpg) |
+| 投稿 | ![投稿](images/blog-v2-upload.jpg) |
+| 自分の投稿 | ![自分の投稿](images/blog-v2-me.jpg) |
+
 ## 判断と理由
 
 ### 構成図は kt-tech.blog の HTML を土台にする
 
 stack-diagram はスキルとして入れる道具ですが、出力は 1 枚の HTML です。kt-tech.blog の `architecture.html` から CSS とフォントをそのまま使い、ノードと線だけを差し替えました。ブログの図と見た目がそろいます。アイコンは npm の Simple Icons と Lucide から埋め込みました（CDN はクラウドの proxy で通らないため）。
 
-### 強みは「入口が 4 つで同じ画像」「クレジット」「インストール不要の MCP」の 3 つ
+### 強みは「入口が 4 つ（サイト・拡張・API・MCP）で同じ画像」「クレジット」「インストール不要の MCP」の 3 つ
 
 「無料・オープンソース」も候補でしたが、LGTMeow なども無料なので違いにはなりません。構成の節に回しました。他サービスについては、調べて分かった特徴だけを書き、「〜はない」とは書いていません。
 
@@ -40,6 +53,10 @@ stack-diagram はスキルとして入れる道具ですが、出力は 1 枚の
 
 - Chrome の拡張から撮ったスクリーンショットは、縮小して撮るとファイルも縮小される。保存するものは等倍で撮った。
 - 開発ブランチは前回の PR がマージ済みで、リモートに古い履歴が残っていた。main から作り直して force-with-lease で出した。
+
+### 構成図で MCP を Edge Cache の後ろに描いていた
+
+レビューで、`/mcp` はキャッシュのルールに無く、毎回 Void が答えると指摘されました。AI エージェントの線を Void に直接つなぎ直し、図を描き直しました。
 
 ## 関連
 

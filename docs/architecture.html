@@ -177,7 +177,7 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <div class="kicker">lgtmkit / architecture / 2026-12</div>
       <h1>lgtmkit のシステム構成</h1>
     </div>
-    <p class="lede">サイト・Chrome 拡張・MCP の 3 つの入口を、Cloudflare Workers 上の 1 つのアプリ（Void）が受ける。写真は Wikimedia Commons から取り、Images で文字を載せて R2 に置く。投稿は Workers AI で確認する。</p>
+    <p class="lede">サイト・Chrome 拡張・API・MCP の入口を、Cloudflare Workers 上の 1 つのアプリ（Void）が受けます。公開の GET は Cache API に置き、MCP は毎回 Void が答えます。写真は Wikimedia Commons から取り、Images で文字を載せて R2 に置きます。投稿は Workers AI で確かめます。</p>
   </header>
   <div class="scroller">
   <div class="canvas">
@@ -200,7 +200,8 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <path class="e" d="M136 180 H274" marker-end="url(#ar)"/>
       <text class="el a" x="205" y="172" text-anchor="middle">HTTPS</text>
       <path class="e" d="M136 360 H205"/>
-      <path class="e" d="M136 540 H205 V196 H274" marker-end="url(#ar)"/>
+      <path class="e" d="M136 540 H372 V204 H454" marker-end="url(#ar)"/>
+      <path class="e" d="M205 360 V196 H274" marker-end="url(#ar)"/>
       <text class="el a" x="150" y="352">/api</text>
       <text class="el a" x="150" y="532">/mcp</text>
       <path class="e" d="M346 180 H454" marker-end="url(#ar)"/>
