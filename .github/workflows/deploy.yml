@@ -20,6 +20,11 @@ jobs:
   deploy:
     # 手で動かすとき（workflow_dispatch）も main だけ。ほかのブランチのレビュー前のコードを本番に出さない
     if: github.ref == 'refs/heads/main'
+    # Cloudflare のトークン（CLOUDFLARE_API_TOKEN）は、この Environment の secret に置く。
+    # Environment は main からしか使えない設定なので、ほかのブランチの workflow からはトークンを読めない
+    environment:
+      name: production
+      url: https://lgtmkit.com
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
