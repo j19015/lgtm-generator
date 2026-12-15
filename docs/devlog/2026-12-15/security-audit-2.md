@@ -39,10 +39,19 @@
 ## Koki さんの画面でしかできないこと
 
 - Cloudflare のデプロイ用トークン（`lgtm-generator-github-actions-deploy`）に期限を付け、要らない権限を外す。このアカウントには uchinoko と kt-tech-blog もあり、今のトークンはそれらの Worker と D1 も触れる。
-- GitHub の Settings > Environments に `production` を作って main だけに絞り、Cloudflare の secrets をそこへ移す（deploy.yml に `environment: production` を足すのは、移したあと）。
+- GitHub の Settings > Environments に `production` を作って main だけに絞り、Cloudflare のトークンをそこへ移す（実際には deploy.yml を先に変えた。下の「その後」）。
 - Settings > Rules でタグ `extension-v*` の削除と書き換えを禁止し、Releases を書き換え不可（immutable releases）にする。
 - 使っていない `OPENVERSE_CLIENT_ID` / `OPENVERSE_CLIENT_SECRET` を GitHub の secrets から消し、Openverse の鍵も取り消す。
 - Settings > Actions > General で、workflow の既定の権限を読み取りだけにし、「Actions に PR の作成と承認を許す」を外す。Secret scanning と push protection を有効にする。
+
+## その後: Koki さんの画面での設定（18:00 ごろ）
+
+Koki さんの Chrome に画面を用意し、選ぶところまでをこちらで入れて、確定のボタンだけ Koki さんが押した。
+
+- Cloudflare のデプロイ用トークン: 期限を 2027-12-15 にし、使っていない Pages・Containers・Agents・Builds・KV の権限を外した（15 → 9）。最初に「1年」だけを頼んだら、選ばずに「更新」が押されて何も変わらなかった。選択はこちらで済ませ、押すのは 1 か所にした方が早かった。
+- WAF（無料）: Koki さんの「セキュリティはしっかりしたい」を受けて、回数制限ルール（1 IP から 10 秒に 60 回で 10 秒ブロック、`/i/` と静的ファイルは除く）と、攻撃用のパスを断るカスタムルールを入れた。Bot Fight Mode は、GitHub の camo（PR の画像を取りに来る）や API・MCP の利用者まで止め、無料プランでは例外を作れないので入れていない。
+- GitHub: Actions の既定の権限と Secret scanning は確かめたら推奨どおりだった。Openverse の secrets を削除、`extension-v*` のタグを守るルールセットと Release immutability を有効にした。
+- production Environment: `CLOUDFLARE_API_TOKEN` は値を読み出せないので、トークンを作り直して（roll）新しい値を Environment に入れる。先に deploy.yml に `environment: production` を足す（Environment に secret が無いあいだは、今のリポジトリの secret が使われるので止まらない）。
 
 ## 見送ったもの
 
