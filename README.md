@@ -142,6 +142,11 @@ It started as a tool for Japanese developers. The images, the Markdown, the exte
 
 ## How it's built
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
+  <img src="docs/images/architecture.png" alt="Architecture: reviewers and the Chrome extension reach Void on Cloudflare Workers through the edge cache, and AI agents call /mcp on Void directly; Void uses Images, D1, R2 and Workers AI, fetches photos from Wikimedia Commons and signs in with GitHub OAuth; GitHub Actions deploys and builds the extension ZIP" width="100%">
+</picture>
+
 Everything runs on Cloudflare: [Void](https://void.cloud) (Vite, Hono, React) on Workers, D1 for data, R2 for image files, the Images binding to draw captions, Workers AI to check uploads, and Cron Triggers to collect new photos. Deployed with GitHub Actions.
 
 ```sh

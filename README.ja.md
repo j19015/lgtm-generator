@@ -136,6 +136,11 @@ curl -s 'https://lgtmkit.com/api/images?q=otter&caption=ship-it'
 
 ## 構成
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
+  <img src="docs/images/architecture.png" alt="構成図: レビュアーと Chrome 拡張は Edge Cache を通って Workers 上の Void に届き、AI エージェントは /mcp で Void に直接届く。Void は Images・D1・R2・Workers AI を使い、写真は Wikimedia Commons から取り、ログインは GitHub OAuth。GitHub Actions がデプロイと拡張の ZIP を作る" width="100%">
+</picture>
+
 すべて Cloudflare の上で動いています。[Void](https://void.cloud)（Vite・Hono・React）を Workers に置き、データは D1、画像のファイルは R2、文字は Images binding で描き、投稿のチェックは Workers AI、写真の収集は Cron Triggers です。デプロイは GitHub Actions です。
 
 ```sh
