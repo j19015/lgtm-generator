@@ -36,7 +36,7 @@ export default function DocsIndex() {
       </ul>
       {en ? (
         <p className="docs-foot">
-          A table of contents for AI agents is at <a href="/llms.txt">/llms.txt</a>. Report bugs or ask questions in{" "}
+          A table of contents for AI agents is at <a href="/llms.txt">/llms.txt</a>. Send questions about the rules and bug reports to{" "}
           <a href="https://github.com/j19015/lgtmkit/issues" rel="noopener">
             GitHub Issues
           </a>

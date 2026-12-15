@@ -98,8 +98,11 @@ export default function Layout({ children }: { children: ReactNode }) {
           </Link>
           <Link href="/about">{en ? "How to use" : "使い方"}</Link>
           {viewer?.isAdmin && (
-            <Link href="/admin" aria-label={viewer.reviewCount ? `審査（${viewer.reviewCount}件）` : undefined}>
-              審査
+            <Link
+              href="/admin"
+              aria-label={viewer.reviewCount ? (en ? `Review (${viewer.reviewCount})` : `審査（${viewer.reviewCount}件）`) : undefined}
+            >
+              {en ? "Review" : "審査"}
               {viewer.reviewCount ? <span className="nav__count">{viewer.reviewCount}</span> : null}
             </Link>
           )}

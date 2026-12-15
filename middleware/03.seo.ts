@@ -17,6 +17,9 @@ export default defineMiddleware(async (c, next) => {
   const prev = c.get("headDefaults") ?? {};
 
   const meta = [...(prev.meta ?? []), { property: "og:url", content: url }, { property: "og:locale", content: lang === "en" ? "en_US" : "ja_JP" }];
+  // 共有の画像の説明（void.config.ts は日本語）を英語のページでは英語にする
+  if (lang === "en") meta.push({ property: "og:image:alt", content: "The lgtmkit logo. LGTM images for pull requests" });
+  if (alternates(path)) meta.push({ property: "og:locale:alternate", content: lang === "en" ? "ja_JP" : "en_US" });
   if (isNoindexPath(path)) meta.push({ name: "robots", content: "noindex, nofollow" });
   if (vars.GOOGLE_SITE_VERIFICATION) meta.push({ name: "google-site-verification", content: vars.GOOGLE_SITE_VERIFICATION });
   if (vars.BING_SITE_VERIFICATION) meta.push({ name: "msvalidate.01", content: vars.BING_SITE_VERIFICATION });
