@@ -1,0 +1,22 @@
+// 日時を日本時間で出す。サーバー（UTC）と画面のどちらで描いても同じ文字になるよう、時間帯を決めて書く
+const DATE = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" });
+const DATE_TIME = new Intl.DateTimeFormat("ja-JP", {
+  timeZone: "Asia/Tokyo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+// "2026/12/14"
+export function jstDate(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso.slice(0, 10) : DATE.format(d);
+}
+
+// "2026/12/14 09:30"
+export function jstDateTime(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso.slice(0, 16).replace("T", " ") : DATE_TIME.format(d);
+}

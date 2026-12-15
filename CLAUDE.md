@@ -1,7 +1,7 @@
 # lgtmkit の作業メモ（Claude 向け）
 
 PR のレビューに貼る LGTM 画像を、誰でもクリック1回で Markdown としてコピーできる公開 Web アプリ。
-構成と開発手順は README.md、Void の使い方は AGENTS.md（`node_modules/void/docs/`）を見る。
+構成と開発手順は docs/development.md、Void の使い方は AGENTS.md（`node_modules/void/docs/`）を見る。
 
 ## 守ること
 
@@ -13,12 +13,14 @@ PR のレビューに貼る LGTM 画像を、誰でもクリック1回で Markdo
 - 画像に載せる文字は `src/captions.ts` の決まった中から選ぶ。自由入力にすると荒らしの文字を載せられるので、入れるならログイン（ステップ2）の後にする。
 - IP アドレスは保存しない。連投の制限と通報の重複には、ソルト付きのハッシュだけを使う。
 
+- コミットと PR のタイトルは Conventional Commits（`feat:` `fix:` `docs:` `chore:` など、説明は日本語でよく、句点で終えない）にする。main へは squash で入り PR のタイトルがそのまま履歴に残る（CI の PR title が確かめる）。API でマージするときは `commit_title` に「PR のタイトル (#番号)」を渡す。公開済みの履歴は書き換えない。詳しくは docs/development.md の「コミットとマージ」。
 - 作業が終わったら、開発ログを `docs/devlog/YYYY-MM-DD/<slug>.md` に書いて PR に含める（Koki さんがブログにする）。書き方とテンプレートは `docs/devlog/README.md`。秘密の値は書かない。
 
 ## UI
 
 - 洗練されて使いやすく、AI が作ったように見えないデザインにする（Koki さんの希望）。紙（#f4f2ec）とインクの2色に、承認の緑を差し色に使う。グラデーション、大きな影、絵文字のアイコンは使わない。
 - 文言は日本語で、短く、です・ます調。
+- README は英語の README.md と日本語の README.ja.md の2つ。片方を変えたら、もう片方もそろえる。開発の細かい話は docs/development.md に書く。
 
 ## 開発のこつ
 
@@ -27,6 +29,8 @@ PR のレビューに貼る LGTM 画像を、誰でもクリック1回で Markdo
 - `routes/` で `_` から始まるファイルはルートにならない。開発用のルートは `xxx.dev.ts` にする。
 - `void.config.ts` の `auth.providers` に `github` を書かない。Secret が無いと全ページが 500 になる。GitHub は `auth.ts` で、値があるときだけ足している（`auth.providers: []` は設定エラーになる）。
 - Worker の Secret を増やすときは `env.ts` にも宣言する。`void secret put` は宣言の無い名前を受け付けず、deploy.yml の Sync secrets が失敗する。
+- 公開の GET は `middleware/00.edge-cache.ts` で Cache API に置く（ルールは `src/edge-cache.ts`）。画像を公開から外す処理を足したら `forgetImage()` を呼ぶ。中身がホストやログインで変わる応答はルールに足さない。
+- D1 は「読んだ行数」で無料枠を使う。`ORDER BY RANDOM()` や式での並べ替えは全行を読むので避け、`src/sample.ts` を使う。SQL の重さは本番 D1 に読み取りの SQL を流して `meta.rows_read` で確かめる（`EXPLAIN QUERY PLAN` も見る）。
 - `void/ai` を読み込むファイルを画面（`.tsx`）から import しない。画面で使う名前や型は `src/moderation-labels.ts` のように分ける。
 - ローカルで投稿や審査を試すときは、`auth.ts` の `emailAndPassword` を一時的に有効にして `/api/auth/sign-up/email` でユーザーを作り、`npx void db execute` で `account` に `providerId='github'`・`accountId='51984968'` の行を足すと管理者になれる。
 

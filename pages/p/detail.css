@@ -1,0 +1,88 @@
+/* 詳細ページ（/p/:id）の、コピーの手応えまわり。style.css の末尾は並行の作業でぶつかりやすいので分けている */
+
+/* 画像を押すと Markdown をコピーする（ギャラリーの .card__hit と同じふるまい） */
+.detail__hit {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--paper-sunk);
+  cursor: copy;
+}
+
+.detail__hit img {
+  transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.detail__hit:hover img {
+  transform: scale(1.015);
+}
+
+/* 「押すとコピー」の札（見た目は .card__cta と同じ）。押せることに気づけるよう、乗せたときに出す */
+.detail__hit:hover .card__cta,
+.detail__hit:focus-visible .card__cta {
+  opacity: 1;
+  transform: none;
+}
+
+/* 2つの文言を同じ枠に重ね、広い方の幅に合わせる。押しても横のコード欄が動かない */
+.snippet__copy {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.snippet__copy-label {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  visibility: hidden;
+}
+
+.snippet__copy-label[data-show] {
+  visibility: visible;
+}
+
+.snippet__copy[data-copied] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail__hit img {
+    transition: none;
+  }
+
+  .detail__hit:hover img {
+    transform: none;
+  }
+}
+
+/* 見出しの下の ☆（お気に入り） */
+.detail__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+/* 限定公開（確認待ち）の画像の注意書き。お気に入りの代わりに置く */
+.detail__note {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+/* 広い画面では、右の欄（コピーの形・クレジット）を下まで読むあいだ、画像を画面に残す（第2期 N18） */
+@media (min-width: 1040px) {
+  .detail__media {
+    position: sticky;
+    top: 24px;
+  }
+}

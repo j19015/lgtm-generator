@@ -1,0 +1,103 @@
+/* ---- MCP の説明（/docs/mcp）。共通の部品は docs.css、このページだけのものをここに置く（docs-mcp- 接頭辞） ---- */
+
+/* 承認コメントの見本。GitHub の見た目をまねず、紙とインクの2色で描く */
+.docs-mcp-sample {
+  margin: 28px 0 0;
+}
+
+.docs-mcp-review {
+  max-width: 560px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+}
+
+.docs-mcp-review__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+
+.docs-mcp-review__head svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.docs-mcp-review__head strong {
+  color: var(--ink);
+}
+
+.docs-mcp-review__body {
+  padding: 14px 16px 16px;
+}
+
+.docs-mcp-review__body p {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
+.docs-mcp-review__body img {
+  display: block;
+  /* 読み込む前から 800×500 の比で場所を取り、読み込んだときに下が動かないようにする（高さ 220px 相当） */
+  width: min(100%, 352px);
+  height: auto;
+  aspect-ratio: 8 / 5;
+  border-radius: 4px;
+}
+
+.docs-mcp-sample figcaption {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* クライアントやツールの小見出し */
+.docs-mcp-client {
+  margin: 28px 0 4px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.docs-section .docs-mcp-steps {
+  margin: 8px 0 0;
+}
+
+.docs-mcp-faq,
+.docs-mcp-asks {
+  margin: 0;
+}
+
+.docs-mcp-faq h3 {
+  margin: 18px 0 0;
+  font-size: inherit;
+  font-weight: 700;
+}
+
+.docs-mcp-faq p {
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+}
+
+/* 頼み方の例。左に頼む言葉、下に AI がすること */
+.docs-mcp-asks {
+  margin-bottom: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.docs-mcp-asks dt {
+  padding-top: 12px;
+  color: var(--ink);
+}
+
+.docs-mcp-asks dd {
+  margin: 4px 0 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}

@@ -3,22 +3,25 @@
 import { images } from "@schema";
 import { defineHandler } from "void";
 import { requireAuth } from "void/auth";
-import { and, count, db, desc, eq, gt } from "void/db";
+import { and, count, db, desc, eq, gt, ne } from "void/db";
 import { isCaption } from "../../../src/captions";
-import { createFromUpload, GenerateError } from "../../../src/lgtm";
+import { createFromUpload, GenerateError, UPLOAD_MAX_BYTES } from "../../../src/lgtm";
 import { originOf, presentOwn } from "../../../src/present";
 import { TERMS_VERSION } from "../../../src/terms";
 
 // 1人あたり 24 時間に投稿できる枚数と、審査待ちにためておける枚数
 const UPLOADS_PER_DAY = 10;
 const MAX_PENDING = 20;
+// 全員あわせて 24 時間に受け付ける枚数。Workers AI（1 日 10,000 ニューロン）と Images の無料枠に収めるため。
+// 数えてから保存するまでの間に同時に来たぶんは少し超えうる（IP ごとの制限があるので数枚）
+const UPLOADS_PER_DAY_ALL = 50;
 
 export const GET = defineHandler(async (c) => {
   const user = requireAuth(c);
   const rows = await db
     .select()
     .from(images)
-    .where(eq(images.uploaderId, user.id))
+    .where(and(eq(images.uploaderId, user.id), ne(images.status, "deleted")))
     .orderBy(desc(images.createdAt))
     .limit(200);
   const origin = originOf(c.req.url);
@@ -28,13 +31,21 @@ export const GET = defineHandler(async (c) => {
 
 export const POST = defineHandler(async (c) => {
   const user = requireAuth(c);
+  // 中身を読む前に大きさで断る（multipart の余白のぶん、画像の上限より少し大きく見る）。
+  // 大きさの無い送り方（chunked）は、全部を読み込むまで分からないので受けない。ブラウザの fetch は必ず付ける
+  const length = Number(c.req.header("Content-Length"));
+  if (!Number.isFinite(length) || length <= 0) return c.json({ error: "送信できませんでした" }, 411);
+  if (length > UPLOAD_MAX_BYTES + 64 * 1024) return c.json({ error: "画像は 8MB までです" }, 413);
   const form = await c.req.formData().catch(() => null);
   if (!form) return c.json({ error: "送信できませんでした" }, 400);
   const file = form.get("file");
   const caption = form.get("caption");
   if (!(file instanceof File)) return c.json({ error: "画像を選んでください" }, 400);
   if (!isCaption(caption)) return c.json({ error: "文字を選んでください" }, 400);
-  if (form.get("agree") !== TERMS_VERSION) return c.json({ error: "利用規約への同意が必要です" }, 400);
+  const agree = form.get("agree");
+  if (!agree) return c.json({ error: "利用規約への同意が必要です" }, 400);
+  // 画面を開いたあとに規約が新しくなった（古い版に同意して送ってきた）とき
+  if (agree !== TERMS_VERSION) return c.json({ error: "利用規約が新しくなりました。ページを読み込み直してから、もう一度送ってください" }, 409);
 
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   const [{ n: recent }] = await db
@@ -52,6 +63,14 @@ export const POST = defineHandler(async (c) => {
     return c.json({ error: "審査待ちの画像が多いため、審査が進むまでお待ちください" }, 429);
   }
 
+  const [{ n: all }] = await db
+    .select({ n: count() })
+    .from(images)
+    .where(and(eq(images.source, "upload"), gt(images.createdAt, since)));
+  if (all >= UPLOADS_PER_DAY_ALL) {
+    return c.json({ error: "今日は投稿が多いため、受付を止めています。明日また投稿してください" }, 429);
+  }
+
   try {
     const { id } = await createFromUpload({
       file,
@@ -66,7 +85,7 @@ export const POST = defineHandler(async (c) => {
   } catch (err) {
     if (err instanceof GenerateError) return c.json({ error: err.message }, err.status as 400);
     console.error("[upload] failed", err instanceof Error ? err.message : err);
-    return c.json({ error: "画像を作れませんでした。別の画像で試してください" }, 500);
+    return c.json({ error: "画像を作れませんでした。少し時間をおいて、もう一度お試しください。続くときは別の画像で試してください" }, 500);
   }
 });
 

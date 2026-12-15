@@ -1,0 +1,102 @@
+/*
+ * コピーしたときのスタンプ（components/CopyStamp.tsx）。
+ * 紙の円に承認の緑の輪と印字。押した瞬間だけ少し大きく、すぐに沈んで消える。
+ * 影やグラデーションは使わない。style.css の末尾は並行の作業でぶつかりやすいので、ここに分けている
+ */
+
+.stamp {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: stamp-veil 1.25s ease-out both;
+}
+
+.stamp__mark {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  width: 92px;
+  height: 92px;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+  background: var(--paper-raised);
+  color: var(--accent);
+  outline: 1px solid var(--accent);
+  outline-offset: -8px;
+  animation: stamp-press 1.25s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.stamp__label {
+  font-family: var(--display);
+  font-size: 13px;
+  line-height: 1;
+  letter-spacing: 0.12em;
+}
+
+/* 画像を少しだけ沈めて、スタンプを読みやすくする */
+@keyframes stamp-veil {
+  0% {
+    background: rgb(20 20 19 / 0);
+  }
+  12%,
+  70% {
+    background: rgb(20 20 19 / 0.28);
+  }
+  100% {
+    background: rgb(20 20 19 / 0);
+  }
+}
+
+@keyframes stamp-press {
+  0% {
+    opacity: 0;
+    transform: scale(1.5) rotate(-14deg);
+  }
+  14% {
+    opacity: 1;
+    transform: scale(0.96) rotate(-8deg);
+  }
+  22%,
+  72% {
+    opacity: 1;
+    transform: scale(1) rotate(-8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1) rotate(-8deg);
+  }
+}
+
+/* 動きを減らす設定では、押し込む動きをやめて、出して消すだけにする。
+   style.css の「動きを減らす」は animation: none !important で全部止めるので、ここも !important で上書きする
+   （止まったままだと animationend が来ず、スタンプが画像の文字の上に残る） */
+@media (prefers-reduced-motion: reduce) {
+  .stamp {
+    animation: stamp-veil 1.25s ease-out both !important;
+  }
+
+  .stamp__mark {
+    animation: stamp-fade 1.25s linear both !important;
+  }
+}
+
+@keyframes stamp-fade {
+  0%,
+  72% {
+    opacity: 1;
+    transform: rotate(-8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(-8deg);
+  }
+}
+
+/* スタンプを押しているあいだは「押すとコピー」の札を引っ込める */
+.card .card__hit[data-stamping] .card__cta,
+.detail .detail__hit[data-stamping] .card__cta {
+  opacity: 0;
+}

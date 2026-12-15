@@ -1,0 +1,41 @@
+# 依存の更新を週に1回まとめて PR にする（セキュリティの修正は、設定で有効なら週を待たずに来る）。
+# PR が増えすぎないよう、npm と Actions をそれぞれ1つの PR にまとめる。
+# void と @void/react は版をそろえて固定しているので、2つを一緒に上げる
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    open-pull-requests-limit: 3
+    # hono は Void が ^4 を使っている。アプリだけ上げると Worker に hono が2つ入り、
+    # HTTPException などのクラスが別物になる。Void が 5 に上がるまで、メジャーの版上げは出さない
+    ignore:
+      - dependency-name: "hono"
+        update-types: ["version-update:semver-major"]
+    groups:
+      void:
+        patterns: ["void", "@void/*"]
+      npm-minor:
+        update-types: ["minor", "patch"]
+    # Conventional Commits の形にそろえる（chore(deps): ...）
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"
+      include: "scope"

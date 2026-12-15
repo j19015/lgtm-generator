@@ -1,0 +1,19 @@
+name: 要望 / Feature request
+description: あると便利な機能 / Suggest an idea
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 困っていること / The problem
+      description: どんな場面で、何が不便か / When does it happen, and what gets in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: こうなるとうれしい / What you'd like
+  - type: textarea
+    id: extra
+    attributes:
+      label: そのほか / Anything else
