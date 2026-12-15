@@ -7,6 +7,8 @@ import { FavoriteButton } from "../../components/FavoriteButton";
 import { ImageCard } from "../../components/ImageCard";
 import { takeFromGallery } from "../../components/from-gallery";
 import type { Props } from "./[id].server";
+import { recentIdsFromCookie } from "../../src/recent";
+import { favoriteIdsFromCookie } from "../../src/favorites";
 import "./detail.css";
 
 const REASONS = [
@@ -15,6 +17,11 @@ const REASONS = [
   "不快・不適切な内容",
   "その他",
 ];
+
+// このブラウザでコピーもお気に入りもしたことがないか（[id].server.ts と同じ判定）
+function isNewcomerCookie(cookie: string): boolean {
+  return recentIdsFromCookie(cookie).length === 0 && favoriteIdsFromCookie(cookie).length === 0;
+}
 
 // 報告した画像の ID（このブラウザだけ。最大 50 件）
 const REPORTED_KEY = "lgtm:reported";
@@ -35,8 +42,14 @@ function rememberReported(id: string) {
   }
 }
 
-export default function Detail({ image, unreviewed, others }: Props) {
+export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, others }: Props) {
   const router = useRouter();
+  // 先読みしたデータ（最大5分）は、コピーする前の判定のままのことがある。画面でも Cookie を見直す
+  // （最初の表示はサーバーと同じ Cookie を見るので、表示はずれない）。確認前の画像には出さない
+  // 画像ごとに一度だけ決める（この画面でコピーした途端に帯が消えて、画面が上にずれないように）。
+  // 画像が変わったときは、下の「ページを移っても」のところで決め直す
+  const decideNewcomer = () => newcomerOnServer && !unreviewed && (typeof document === "undefined" || isNewcomerCookie(document.cookie));
+  const [newcomer, setNewcomer] = useState(decideNewcomer);
   const [reported, setReported] = useState(false);
   const [reporting, setReporting] = useState(false);
   // 報告の欄を開いたら、最初の理由へフォーカスを移す（開いたことがキーボードや読み上げでも分かるように）
@@ -52,7 +65,7 @@ export default function Detail({ image, unreviewed, others }: Props) {
     { key: "md", label: "Markdown", hint: "おすすめ。貼った画像からこのページに戻れます", value: image.markdown },
     { key: "md-img", label: "Markdown（画像だけ）", hint: "", value: `![${image.caption}](${image.imageUrl})` },
     { key: "html", label: "HTML", hint: "幅を指定したいとき", value: `<img src="${image.imageUrl}" alt="${image.caption}" width="400">` },
-    { key: "url", label: "画像の URL", hint: "", value: image.imageUrl },
+    { key: "url", label: "画像の URL", hint: "Slack などに貼るとき", value: image.imageUrl },
   ];
 
   // 押したボタンだけを少しのあいだ「コピーしました」にする。通知は画面の下に出るので、押した場所でも分かるように
@@ -60,6 +73,9 @@ export default function Detail({ image, unreviewed, others }: Props) {
   const [shot, setShot] = useState(0);
   // この画面で数えたコピーの回数（表示の数に足す）
   const [copiedHere, setCopiedHere] = useState(0);
+  // 初めて来た人がコピーしたら、次から楽に貼れる道（Chrome 拡張）を1行だけ出す。拡張が入っていれば出さない
+  // （拡張は lgtmkit.com で <html data-lgtm-extension> を付ける。extension/content/site.js）
+  const [showNext, setShowNext] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(copiedTimer.current), []);
   // ページを移っても（ほかの画像へ）押した印を持ち越さない
@@ -75,6 +91,8 @@ export default function Detail({ image, unreviewed, others }: Props) {
     setReason(REASONS[0]);
     setNote("");
     setBackToGallery(takeFromGallery(`/p/${image.id}`));
+    setShowNext(false);
+    setNewcomer(decideNewcomer());
   }
 
   // D8: このブラウザで報告した画像は、読み直しても「報告済み」にする
@@ -90,6 +108,8 @@ export default function Detail({ image, unreviewed, others }: Props) {
       // 確認前の画像は「最近コピーした画像」に入れない（ギャラリーに出ないものなので、枠だけ使ってしまう）
       if (!unreviewed) rememberCopy(image);
       toast(`${label} をコピーしました`);
+      // スマホなど指で使う端末には拡張を入れられないので、マウスのある画面だけ
+      if (newcomer && !document.documentElement.dataset.lgtmExtension && matchMedia("(pointer: fine)").matches) setShowNext(true);
       setCopied(key);
       if (stamp) setShot((n) => n + 1);
       clearTimeout(copiedTimer.current);
@@ -124,6 +144,27 @@ export default function Detail({ image, unreviewed, others }: Props) {
   const c = image.credit;
   return (
     <>
+    {newcomer && (
+      // 初めて来た人へ。PR の画像を押して来た人は、ここが何のサイトかを知らない（第2期 N6 の1文では気づかれにくかった）
+      // 拡張が入っている人（拡張でコピーするのでサイトの Cookie が残らない）には CSS で隠す（detail.css）
+      <aside className="detail-intro" aria-label="lgtmkit について">
+        <p className="detail-intro__lead">
+          <strong>lgtmkit</strong> は、PR レビューに貼る LGTM 画像を押すだけでコピーできる無料のサイトです。登録はいりません。この画像も、押すとコピーできます。
+        </p>
+        <p className="detail-intro__sub">写真は Wikimedia Commons の自由なライセンスの作品と、審査を通った投稿です。</p>
+        <ul className="detail-intro__links">
+          <li>
+            <Link href="/create">写真から自分で作る</Link>
+          </li>
+          <li>
+            <Link href="/extension">GitHub で使う Chrome 拡張</Link>
+          </li>
+          <li>
+            <Link href="/docs/github-action">チームの Approve に自動で貼る</Link>
+          </li>
+        </ul>
+      </aside>
+    )}
     <article className="detail">
       <div className="detail__media">
         {/* ギャラリーと同じく、画像を押すと Markdown をコピーする */}
@@ -141,6 +182,12 @@ export default function Detail({ image, unreviewed, others }: Props) {
           </span>
           <CopyStamp shot={shot} onDone={() => setShot(0)} />
         </button>
+        {/* 押した画像のすぐ下に出す（右の列の下だと目に入らない） */}
+        {showNext && (
+          <p className="detail__next">
+            貼れたら、次からは GitHub のコメント欄のボタン1つで貼れます。<Link href="/extension">Chrome 拡張を見る</Link>
+          </p>
+        )}
       </div>
 
       <div className="detail__side">
@@ -158,7 +205,7 @@ export default function Detail({ image, unreviewed, others }: Props) {
           >
             ← ギャラリー
           </Link>
-          {/* PR の画像から直接来た人に、ここが何のサイトかを伝える（第2期 N6） */}
+          {/* PR の画像から直接来た人に、ここが何のサイトかを伝える（第2期 N6）。初めての人には上の帯で伝える（帯がある間は CSS で隠す） */}
           <span className="detail__site">
             lgtmkit は、PR に貼る LGTM 画像を押すだけでコピーできるサイトです。<Link href="/create">自分で作る</Link>こともできます。
           </span>

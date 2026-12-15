@@ -80,7 +80,31 @@ codex mcp add lgtm --url https://lgtmkit.com/mcp
 
 あとは「この PR をレビューして、良ければ LGTM 画像つきで承認して」と頼むだけです。Streamable HTTP に対応したクライアントなら使えます。ほかのクライアントでの入れ方や、`CLAUDE.md`・`AGENTS.md` に書く1行は [lgtmkit.com/docs/mcp](https://lgtmkit.com/docs/mcp) にあります。
 
-### 4. API とコマンドライン
+### 4. チーム全員の Approve に貼る GitHub Action
+
+`.github/workflows/lgtm.yml` を置くと、そのリポジトリの Approve に LGTM 画像が1枚付きます。
+
+```yaml
+name: LGTM image
+on:
+  pull_request_review:
+    types: [submitted]
+permissions:
+  pull-requests: write
+jobs:
+  lgtm:
+    if: github.event.review.state == 'approved'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    concurrency:
+      group: lgtmkit-${{ github.event.pull_request.number }}
+    steps:
+      - uses: j19015/lgtmkit/action@action-v1.0.0
+```
+
+権限は `pull-requests: write` だけで、リポジトリの情報は外へ送りません。既定では Wikimedia Commons の写真だけを使い、失敗しても CI を止めません。同じリポジトリのブランチから PR を出すチーム向けです（フォークからの PR では、GitHub の仕様でコメントできません）。設定と、社内で入れるときの確認事項は [lgtmkit.com/docs/github-action](https://lgtmkit.com/docs/github-action) にあります（英語は [action/README.md](action/README.md)）。
+
+### 5. API とコマンドライン
 
 ```sh
 # おまかせの1枚をクリップボードへ（macOS。ほかは xclip や clip）

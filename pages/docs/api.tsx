@@ -210,6 +210,11 @@ export default function ApiDocs() {
         <p>
           <code>{`{ "image": 画像 }`}</code> を返します。毎回変わるので、キャッシュされません。
         </p>
+        <DocsTable head={["クエリ", "内容"]}>
+          <DocsRow name="source">
+            省略可。<code>commons</code> にすると Wikimedia Commons の写真だけから選び、利用者の投稿を混ぜません（<Link href="/docs/github-action">GitHub Action</Link> の既定）
+          </DocsRow>
+        </DocsTable>
       </DocsEndpoint>
 
       <DocsEndpoint id="one" method="GET" path="/api/images/:id" summary="1枚を返します。">

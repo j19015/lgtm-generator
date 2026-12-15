@@ -80,7 +80,31 @@ codex mcp add lgtm --url https://lgtmkit.com/mcp
 
 Then ask: *"Review this PR and approve it with an LGTM image if it looks good."* Any client that supports Streamable HTTP works. See [lgtmkit.com/docs/mcp](https://lgtmkit.com/docs/mcp) for other clients and a one-line instruction for `CLAUDE.md` or `AGENTS.md`.
 
-### 4. API and the command line
+### 4. GitHub Action for the whole team
+
+Add `.github/workflows/lgtm.yml` and every approval on the repository gets an LGTM image:
+
+```yaml
+name: LGTM image
+on:
+  pull_request_review:
+    types: [submitted]
+permissions:
+  pull-requests: write
+jobs:
+  lgtm:
+    if: github.event.review.state == 'approved'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    concurrency:
+      group: lgtmkit-${{ github.event.pull_request.number }}
+    steps:
+      - uses: j19015/lgtmkit/action@action-v1.0.0
+```
+
+It only needs `pull-requests: write`, sends nothing about your repository, uses only Wikimedia Commons photos by default, and never fails your CI. It is built for team repositories: on pull requests from forks GitHub gives a read-only token, so nothing is posted. Options and the security notes: [action/README.md](action/README.md) (Japanese: [lgtmkit.com/docs/github-action](https://lgtmkit.com/docs/github-action)).
+
+### 5. API and the command line
 
 ```sh
 # a random image, copied to the clipboard (macOS; use xclip or clip elsewhere)
