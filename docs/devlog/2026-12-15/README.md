@@ -20,3 +20,4 @@
 - [画像の構造化データにライセンスの3項目を出す](image-license-metadata.md): Search Console の画像メタデータの通知に対応。投稿画像は利用規約を指す
 - [ブログ連載と Qiita の下書きを、本番の画面と構成図で作り直す](blog-v2.md): stack-diagram で構成図を描き README にも載せた。ダミー画像を本番の画面に差し替え
 - [ペルソナで「使ってもらう工夫」を検証し、GitHub Action と初めての人向けの案内を作る](activation-personas.md): 6 人で 2 周。Approve で画像を貼る Action、`source=commons`、詳細ページの帯
+- [英語圏の MCP 一覧に載せる準備と、Zenn の記事の下書き](mcp-directories.md): リモートの一覧の条件に合わせ、/docs/mcp から Glama の掲載ページへリンク

@@ -180,6 +180,11 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
           <p>
             MCP のクライアントは POST で呼ぶので、正しく動いています。クライアントから使えないときは、URL の末尾が <code>/mcp</code> になっているか確かめてください。
           </p>
+          <h3>動いているか、どこで確かめられますか</h3>
+          <p>
+            <a href="https://glama.ai/mcp/connectors/io.github.j19015/lgtmkit" rel="noopener">Glama の掲載ページ</a>
+            で、ツールの説明の点数と、ここ 24 時間の稼働状況を見られます。公式の MCP Registry にも <code>io.github.j19015/lgtmkit</code> で載っています。
+          </p>
           <h3>対応している MCP のバージョンは</h3>
           <p>
             2026-07-28 と、2025-03-26〜2025-11-25 です。状態を持たないサーバーなので、セッションと SSE の常時接続は使いません。
