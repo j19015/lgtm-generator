@@ -139,3 +139,10 @@ button.tag-chip {
 .linkish.finder__random:hover:not(:disabled) {
   color: var(--accent);
 }
+
+/* タグごとのページ（/tags/cat）の題の下の 1 行。件数と使い方 */
+.intro__lead {
+  margin: 6px 0 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+}

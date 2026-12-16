@@ -1,4 +1,5 @@
 import { Link, useLinkStatus, useRouter, useShared } from "@void/react";
+import { isGalleryPath } from "../src/gallery-sort";
 import { SignInButton } from "../components/SignInButton";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { LANG_HINT_COOKIE, switchTarget } from "../src/locale";
@@ -30,7 +31,9 @@ export default function Layout({ children }: { children: ReactNode }) {
   const onHome = useLinkStatus(localePath(lang, "/")).current;
   // /p だけのページは無いので型付きのルートに無い。比べるのは文字列だけなので型を合わせる
   const onDetail = useLinkStatus((en ? "/en/p" : "/p") as "/", { activeMatch: "prefix" }).active;
-  const onGallery = onHome || onDetail;
+  // タグごとのページ（/tags/cat）もギャラリー
+  const onTag = useLinkStatus((en ? "/en/tags" : "/tags") as "/", { activeMatch: "prefix" }).active;
+  const onGallery = onHome || onDetail || onTag;
   // 狭い画面でメニューが横にはみ出すとき、いまのページの項目が見える所までずらす。
   // ページ全体は動かさないよう、scrollIntoView ではなくメニューの横の位置だけを変える
   const navRef = useRef<HTMLElement>(null);
@@ -56,7 +59,8 @@ export default function Layout({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     const path = location.pathname;
-    const moved = lastPath.current !== null && lastPath.current !== path;
+    // ギャラリーの中（トップとタグごとのページ）を移るのは、タグを選び直しただけなので「別のページ」にしない
+    const moved = lastPath.current !== null && lastPath.current !== path && !(isGalleryPath(lastPath.current) && isGalleryPath(path));
     lastPath.current = path;
     const wasPop = popped.current;
     popped.current = false;
