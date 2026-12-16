@@ -1,7 +1,7 @@
 import { Link, useLinkStatus, useRouter, useShared } from "@void/react";
 import { SignInButton } from "../components/SignInButton";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { LANG_HINT_COOKIE, alternates } from "../src/locale";
+import { LANG_HINT_COOKIE, switchTarget } from "../src/locale";
 import "../components/lang-hint.css";
 import { ThemeSwitch } from "../components/ThemeSwitch";
 import { localePath, useLang } from "../components/i18n";
@@ -18,8 +18,8 @@ export default function Layout({ children }: { children: ReactNode }) {
   // 画面の言語。英語のページ（/en/…）ではヘッダーとフッターも英語にする。リンク先に英語版があれば英語版へ
   const lang = useLang();
   const en = lang === "en";
-  // いまのページのほかの言語の URL（フッターの「English / 日本語」）。英語版の無いページでは出さない
-  const pair = alternates(useRouter().path);
+  // 言語の切り替え（ヘッダーとフッターの「English / 日本語」）。英語版の無いページ（審査など）では反対の言語のトップへ
+  const other = switchTarget(useRouter().path);
   // 「作る」は写真から作る画面と投稿の画面の両方を受け持つ
   const onCreate = useLinkStatus(localePath(lang, "/create")).current;
   const onUpload = useLinkStatus(localePath(lang, "/upload")).current;
@@ -114,6 +114,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           )}
         </nav>
         <div className="account">
+          <LangSwitch target={other} className="nav__lang" />
           <ThemeSwitch />
           {viewer ? (
             <Link href={localePath(lang, "/me")} className="nav__me" aria-label={en ? "My uploads" : "自分の投稿"}>
@@ -154,17 +155,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           <Link href={localePath(lang, "/docs/mcp")}>MCP</Link>
           <Link href={localePath(lang, "/terms")}>{en ? "Terms" : "利用規約"}</Link>
           <a href="https://github.com/j19015/lgtmkit" rel="noopener">GitHub</a>
-          {/* ほかの言語の同じページ。<html lang> を変えるため、ページごと読み直す */}
-          {pair && (
-            <a
-              href={en ? pair.ja : pair.en}
-              hrefLang={en ? "ja" : "en"}
-              lang={en ? "ja" : "en"}
-              onClick={(e) => (e.currentTarget.href = (en ? pair.ja : pair.en) + location.search + location.hash)}
-            >
-              {en ? "日本語" : "English"}
-            </a>
-          )}
+          <LangSwitch target={other} />
           {sponsorsUrl && (
             <a href={sponsorsUrl} rel="noopener">
               {en ? "Sponsor" : "支援する"}
@@ -174,6 +165,31 @@ export default function Layout({ children }: { children: ReactNode }) {
       </footer>
       <Toaster />
     </div>
+  );
+}
+
+// 反対の言語へのリンク。名前はその言語で書く（「English」「日本語」。国旗は使わない）。
+// <html lang> を変えるため、ページごと読み直す
+function LangSwitch({ target, className }: { target: ReturnType<typeof switchTarget>; className?: string }) {
+  return (
+    <a
+      href={target.href}
+      hrefLang={target.lang}
+      lang={target.lang}
+      className={className}
+      aria-label={className ? (target.lang === "en" ? "English" : "日本語") : undefined}
+      onClick={(e) => {
+        if (target.same) e.currentTarget.href = target.href + location.search + location.hash;
+      }}
+    >
+      {/* 狭い画面では短く（EN / JA）。ロゴ・画面の色・ログインと同じ1行に収めるため。読み上げは正式な名前 */}
+      <span className={className ? "nav__lang-full" : undefined}>{target.lang === "en" ? "English" : "日本語"}</span>
+      {className && (
+        <span className="nav__lang-short" aria-hidden="true">
+          {target.lang === "en" ? "EN" : "JA"}
+        </span>
+      )}
+    </a>
   );
 }
 

@@ -1376,6 +1376,50 @@ button {
   border-color: var(--ink);
 }
 
+/* 言語の切り替え。ヘッダーの右、画面の色の左。目立たせず、探したときに見つかる控えめな文字のリンクにする */
+.nav__lang {
+  margin-right: 6px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  font-size: 14px;
+  color: var(--ink-soft);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.nav__lang:hover {
+  color: var(--ink);
+  background: var(--paper-sunk);
+}
+
+.nav__lang-short {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .nav__lang {
+    margin-right: 2px;
+    padding: 6px;
+    font-size: 13px;
+  }
+
+  .nav__lang-full {
+    display: none;
+  }
+
+  .nav__lang-short {
+    display: inline;
+  }
+}
+
+/* 幅 360px 未満ではヘッダーに収まらない（2行になる）ので、フッターの切り替えだけにする */
+@media (max-width: 359px) {
+  .nav__lang {
+    display: none;
+  }
+}
+
 /* ---- 投稿 ---- */
 
 .gate {
