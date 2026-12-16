@@ -1,7 +1,7 @@
 # 本番の秘密の値を GitHub の Environment にまとめる
 
 - 日付: 2026-12-16
-- PR: （このログを含む PR）
+- PR: #84
 - スレッド: 本番の secret を Environment に移す
 
 ## ひとことで
