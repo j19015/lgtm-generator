@@ -3,7 +3,8 @@ import { countCopy, randomImage, urlsOf } from "./lib/api.js";
 import { dropCache, readCache, writeCache } from "./lib/cache.js";
 import { ORIGIN } from "./lib/config.js";
 import { sitePath, t } from "./lib/i18n.js";
-import { getFavorites, getRecent, pushRecent } from "./lib/store.js";
+import { getFavorites, getRecent, getSettings, pushRecent } from "./lib/store.js";
+import { tagLabel } from "./lib/tags.js";
 
 const MENU_ITEMS_PER_GROUP = 6;
 const EVERYWHERE = ["page", "selection", "link", "image", "editable"];
@@ -19,12 +20,14 @@ function rebuildMenus() {
 
 async function buildMenus() {
   await chrome.contextMenus.removeAll();
-  const [favorites, recent] = await Promise.all([getFavorites(), getRecent()]);
+  const [favorites, recent, { randomTag }] = await Promise.all([getFavorites(), getRecent(), getSettings()]);
   const add = (props) => chrome.contextMenus.create(props);
 
   add({ id: "root", title: "LGTM", contexts: EVERYWHERE });
-  add({ id: "random:insert", parentId: "root", title: t("menuInsertRandom"), contexts: ["editable"] });
-  add({ id: "random:copy", parentId: "root", title: t("menuCopyRandom"), contexts: ["page", "selection", "link", "image"] });
+  // タグで絞っているときは、メニューの名前でもそう伝える（「#猫 からおまかせで貼る」）
+  const label = randomTag ? tagLabel(randomTag) : null;
+  add({ id: "random:insert", parentId: "root", title: label ? t("menuInsertRandomTag", [label]) : t("menuInsertRandom"), contexts: ["editable"] });
+  add({ id: "random:copy", parentId: "root", title: label ? t("menuCopyRandomTag", [label]) : t("menuCopyRandom"), contexts: ["page", "selection", "link", "image"] });
 
   add({ id: "sep1", parentId: "root", type: "separator", contexts: EVERYWHERE });
   addGroup(add, "fav", t("menuFavorites"), favorites, t("menuFavoritesEmpty"));
@@ -52,8 +55,14 @@ chrome.runtime.onInstalled.addListener((details) => {
   if (details.reason === "install") chrome.tabs.create({ url: sitePath(ORIGIN, "/extension?installed=1") });
 });
 chrome.runtime.onStartup.addListener(rebuildMenus);
-chrome.storage.onChanged.addListener((changes) => {
+chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.favorites || changes.recent) rebuildMenus();
+  // おまかせのタグを替えたら、メニューの名前と、先に選んでおいた1枚を替える
+  // 0.4.0 で保存した設定には randomTag が無い（undefined）ので、null とそろえて比べる
+  if (area === "sync" && changes.settings && (changes.settings.oldValue?.randomTag ?? null) !== (changes.settings.newValue?.randomTag ?? null)) {
+    rebuildMenus();
+    refillRandom();
+  }
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
@@ -82,7 +91,8 @@ async function openPicker() {
 
 // ---- おまかせの 1 枚 ----
 // 押してから通信を待たずに貼れるよう、次の 1 枚を先に選んで chrome.storage.local に置いておく。
-// 使ったらすぐ次を選ぶ。隠された画像を PR に貼らないよう、置いておくのは 1 時間まで
+// 使ったらすぐ次を選ぶ。隠された画像を PR に貼らないよう、置いておくのは 1 時間まで。
+// 設定でタグを選んでいれば、そのタグの中から選ぶ（lib/tags.js）。置いておく1枚にはタグも書き、替わっていたら使わない
 const NEXT_RANDOM = "random:next";
 const NEXT_RANDOM_MAX_AGE = 60 * 60 * 1000;
 
@@ -91,9 +101,10 @@ let taking = Promise.resolve();
 
 function takeRandom() {
   const next = taking.then(async () => {
+    const { randomTag } = await getSettings();
     const ready = await readCache(NEXT_RANDOM, NEXT_RANDOM_MAX_AGE);
     await dropCache(NEXT_RANDOM);
-    const item = ready ?? (await randomImage());
+    const item = ready && (ready.tag ?? null) === randomTag && ready.item ? ready.item : await randomInTag(randomTag);
     refillRandom();
     return item;
   });
@@ -101,10 +112,28 @@ function takeRandom() {
   return next;
 }
 
-function refillRandom() {
-  randomImage()
-    .then((item) => writeCache(NEXT_RANDOM, item))
-    .catch(() => {});
+// タグの画像がまだ無い・取れないときは、すべてから選ぶ（ボタンを押して何も起きないより、LGTM が貼れるほうがよい）
+async function randomInTag(tag) {
+  if (!tag) return randomImage(null);
+  try {
+    return await randomImage(tag);
+  } catch {
+    return randomImage(null);
+  }
+}
+
+// 続けて呼ばれても（タグを続けて替えたときなど）、最後に呼んだ分だけを置く
+let refillToken = 0;
+async function refillRandom() {
+  const token = ++refillToken;
+  try {
+    const { randomTag } = await getSettings();
+    const item = await randomInTag(randomTag);
+    if (token === refillToken) await writeCache(NEXT_RANDOM, { tag: randomTag, item });
+  } catch {
+    // 取れなければ、次に使うときにその場で取る
+    if (token === refillToken) await dropCache(NEXT_RANDOM).catch(() => {});
+  }
 }
 
 // ---- ショートカット（Alt+Shift+L） ----

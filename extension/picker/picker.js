@@ -5,7 +5,8 @@ import { countCopy, listImages, urlsOf } from "../lib/api.js";
 import { dropCache, readCache, writeCache } from "../lib/cache.js";
 import { ORIGIN } from "../lib/config.js";
 import { localize, sitePath, t } from "../lib/i18n.js";
-import { getFavorites, getRecent, pushRecent, toggleFavorite } from "../lib/store.js";
+import { getFavorites, getRecent, getSettings, pushRecent, setSettings, toggleFavorite } from "../lib/store.js";
+import { fillTagSelect, isTag } from "../lib/tags.js";
 import { initTheme } from "../lib/theme.js";
 
 const params = new URLSearchParams(location.search);
@@ -32,6 +33,8 @@ const state = {
   nextRandom: null,
   // 一覧を出した時刻。裏で取り直した一覧に差し替えてよいのは、出してから少しのあいだだけ
   shownAt: 0,
+  // おまかせのタグ（設定の randomTag。null ならすべて）。おまかせのタブだけに効く
+  tag: null,
 };
 // タブを切り替えるたびに増やす。古い読み込みの結果を、別のタブに出さないため
 let showToken = 0;
@@ -69,6 +72,26 @@ async function init() {
   }
 
   await renderHint();
+  state.tag = (await getSettings()).randomTag;
+  const tagSelect = $("random-tag");
+  fillTagSelect(tagSelect, state.tag);
+  // 替えたら設定に残し（ボタン・ショートカット・右クリックも同じタグになる）、その場で並べ直す
+  tagSelect.addEventListener("change", () => {
+    state.tag = isTag(tagSelect.value) ? tagSelect.value : null;
+    state.nextRandom = null;
+    setSettings({ randomTag: state.tag });
+    show("random", { reshuffle: true });
+  });
+  // 設定の画面など、ほかの所でタグを替えたら合わせる（開いたままの小さなウインドウや GitHub の中の画面のため）
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "sync" || !changes.settings) return;
+    const next = isTag(changes.settings.newValue?.randomTag) ? changes.settings.newValue.randomTag : null;
+    if (next === state.tag) return;
+    state.tag = next;
+    tagSelect.value = next ?? "";
+    state.nextRandom = null;
+    if (state.tab === "random") show("random", { reshuffle: true });
+  });
   state.favorites = new Set((await getFavorites()).map((f) => f.id));
   const { lastTab } = await chrome.storage.local.get("lastTab");
   selectTab(lastTab || "random");
@@ -129,9 +152,9 @@ async function showRandom(token, reshuffle) {
     if (reshuffle) showSkeletonIfSlow(pending, token);
     set = await pending;
   } else if (!reshuffle) {
-    set = await readCache("list:random");
+    set = await readCache(randomCacheKey());
     // 同じ並びを二度出さないよう、使ったら消す（次の並びは下で用意する）
-    if (set) dropCache("list:random");
+    if (set) dropCache(randomCacheKey());
   }
   if (token !== showToken) return;
   if (!set) {
@@ -145,6 +168,11 @@ async function showRandom(token, reshuffle) {
   prepareNextRandom();
 }
 
+// おまかせの並びはタグごとに置く（タグを替えて開き直したとき、前のタグの並びを出さないように）
+function randomCacheKey(tag = state.tag) {
+  return tag ? `list:random:${tag}` : "list:random";
+}
+
 // 用意が間に合っていないときだけ、骨組みを出す
 function showSkeletonIfSlow(pending, token) {
   let done = false;
@@ -154,20 +182,22 @@ function showSkeletonIfSlow(pending, token) {
 
 async function fetchRandomSet() {
   const seed = newSeed();
-  const res = await listImages({ sort: "random", seed, page: 1 });
+  const res = await listImages({ sort: "random", seed, page: 1, tag: state.tag });
   return { seed, ...res };
 }
 
 // 次に開いたとき・「並べ直す」を押したときに出す並びを、裏で取っておく。最初の数枚の画像も先に読んでおく。
 // 取れなかったときは null（並べ直すでは、その場で取り直す）
 function prepareNextRandom() {
-  state.nextRandom = fetchRandomSet()
+  const key = randomCacheKey();
+  const pending = fetchRandomSet()
     .then(async (set) => {
-      await writeCache("list:random", set);
+      await writeCache(key, set);
       for (const item of set.images.slice(0, 6)) new Image().src = urlsOf(item).thumbUrl;
       return set;
     })
     .catch(() => null);
+  state.nextRandom = pending;
 }
 
 function prepareView() {
@@ -226,7 +256,7 @@ async function load(reset) {
     if (state.tab === "favorites") items = await getFavorites();
     else if (state.tab === "recent") items = await getRecent();
     else {
-      const res = await listImages({ sort: state.tab, seed: state.seed, page: state.page });
+      const res = await listImages({ sort: state.tab, seed: state.seed, page: state.page, tag: state.tab === "random" ? state.tag : null });
       items = res.images;
       nextPage = res.nextPage;
     }
@@ -250,6 +280,7 @@ async function load(reset) {
 function emptyText() {
   if (state.tab === "favorites") return t("emptyFavorites");
   if (state.tab === "recent") return t("emptyRecent");
+  if (state.tab === "random" && state.tag) return t("emptyTag");
   return t("emptyAll");
 }
 

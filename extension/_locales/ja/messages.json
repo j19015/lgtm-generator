@@ -221,5 +221,75 @@
   },
   "optClearRecent": {
     "message": "最近使ったものを消す"
+  },
+  "tagAll": {
+    "message": "すべて"
+  },
+  "randomTagLabel": {
+    "message": "おまかせで選ぶ画像"
+  },
+  "optRandom": {
+    "message": "おまかせ"
+  },
+  "optRandomNote": {
+    "message": "LGTM のボタン、ショートカット、右クリック、選択画面のおまかせで、選んだタグの画像だけから選びます。"
+  },
+  "menuInsertRandomTag": {
+    "message": "#$TAG$ からおまかせで貼る",
+    "placeholders": {
+      "tag": {
+        "content": "$1"
+      }
+    }
+  },
+  "menuCopyRandomTag": {
+    "message": "#$TAG$ からおまかせでコピー",
+    "placeholders": {
+      "tag": {
+        "content": "$1"
+      }
+    }
+  },
+  "emptyTag": {
+    "message": "このタグの画像はまだありません。"
+  },
+  "tag_cat": {
+    "message": "猫"
+  },
+  "tag_dog": {
+    "message": "犬"
+  },
+  "tag_cute": {
+    "message": "かわいい"
+  },
+  "tag_bird": {
+    "message": "鳥"
+  },
+  "tag_animal": {
+    "message": "動物"
+  },
+  "tag_sea_life": {
+    "message": "海の生き物"
+  },
+  "tag_plant": {
+    "message": "花・植物"
+  },
+  "tag_mushroom": {
+    "message": "きのこ"
+  },
+  "tag_landscape": {
+    "message": "風景"
+  },
+  "tag_sky": {
+    "message": "空・宇宙"
+  },
+  "tag_food": {
+    "message": "食べ物"
+  },
+  "tag_vehicle": {
+    "message": "乗り物"
+  },
+  "tag_city": {
+    "message": "街・建物"
   }
 }

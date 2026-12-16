@@ -144,6 +144,41 @@ button { font: inherit; color: inherit; }
   font-size: 12px;
 }
 
+/* おまかせのタグ。文字の横に置く小さな選択。押しやすさは .linkish と同じくらい */
+.bar__tag {
+  margin-left: auto;
+  margin-right: 6px;
+}
+
+.bar__tag select {
+  height: 24px;
+  max-width: 120px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper-raised);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.bar__tag select:hover { border-color: var(--line-strong); color: var(--ink); }
+
+.bar__tag select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .linkish {
   display: inline-flex;
   align-items: center;
