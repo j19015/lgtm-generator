@@ -1,14 +1,16 @@
 import { Link, useNavigation, useRouter } from "@void/react";
-import { type FormEvent, useEffect, useRef, useState } from "react";
-import { copyMarkdown, thumbOf, toast } from "../components/clipboard";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { afterCopy, copyMarkdown, thumbOf, toast } from "../components/clipboard";
 import { CopyStamp } from "../components/CopyStamp";
 import { type Lang, localePath, useLang } from "../components/i18n";
 import { FavoriteButton } from "../components/FavoriteButton";
 import { useFavoriteRow } from "../components/favorites";
-import { useRovingRow } from "../components/roving";
+import { useRovingGrid, useRovingRow } from "../components/roving";
 import { ImageCard } from "../components/ImageCard";
 import { markFromGallery } from "../components/from-gallery";
-import { clearRecent, restoreRecent, snapshotRecent, useRecent } from "../components/recent";
+import { type RecentImage, clearRecent, recentFormatOf, restoreRecent, snapshotRecent, useRecent, useRecentIds } from "../components/recent";
+import { whoOf } from "../components/who";
+import { type CopyFormat, formatLabel } from "../components/copy-formats";
 import { CAPTION_GROUPS, type CaptionGroup } from "../src/captions";
 import { type Filter, JA_WORDS, filterParams, isFiltered } from "../src/filter";
 import type { PublicImage } from "../src/present";
@@ -50,7 +52,7 @@ if (typeof window !== "undefined") {
   });
 }
 
-export default function Gallery({ sort, seed, filter, total, images, hasMore, recent: initialRecent, favorites: initialFavorites, goneFavorites }: Props) {
+export default function Gallery({ sort, seed, filter, total, images, hasMore, recent: initialRecent, favorites: initialFavorites, goneFavorites, seen }: Props) {
   const router = useRouter();
   const lang = useLang();
   const en = lang === "en";
@@ -213,11 +215,52 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
       pickRandom();
       return;
     }
+    // 先読みがまだ届いていない（遅い回線で開いてすぐ、「別の1枚」を続けて押した）とき。
+    // ClipboardItem に Promise を渡すと、押した瞬間に書き込みを始め、中身は届いてから入る。Safari もこの形なら許す（第2期 S6）
+    if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+      const fetched = fetchRandom();
+      // 画像が無い・取れないときは書き込みを断らせる（クリップボードを空の文字で上書きしない）
+      const blob = fetched.then((img) => {
+        if (!img) throw new Error("no image");
+        return new Blob([img.markdown], { type: "text/plain" });
+      });
+      blob.catch(() => {});
+      const ok = await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]).then(
+        () => true,
+        () => false,
+      );
+      // 書き込みが先に断られても、画像は届くのを待ってから決める
+      const got = await fetched;
+      if (!got) return toast(en ? "No images yet" : "まだ画像がありません", "error");
+      if (ok) afterCopy(got, opts);
+      else await copyMarkdown(got, opts);
+      pickRandom();
+      return;
+    }
     const image = await fetchRandom();
     if (!image) return toast(en ? "No images yet" : "まだ画像がありません", "error");
     await copyMarkdown(image, opts);
     pickRandom();
   }
+
+  // キーボードのショートカット（第2期 H11）。GitHub と同じく「/」で検索欄へ移る。入力欄の外で、修飾キーなしのときだけ効く。
+  // 1 文字のキーでコピーまでする「r」は入れない（音声入力や押し間違いで、黙ってクリップボードが替わるため。WCAG 2.1.4）。
+  // 一覧は /about の「キーボードで使う」に載せている
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.repeat || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      e.preventDefault();
+      setFinderOpen(true);
+      requestAnimationFrame(() => {
+        inputRef.current?.focus();
+        inputRef.current?.select();
+      });
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   // 最近コピーした画像があれば「2回目以降の人」とみなす。サーバーが Cookie から描くので、開いた後に段組みが変わらない。
   // 見ている途中にコピーしても、ほかのページへ行って戻っても、ここは次のリロードまで変えない
@@ -228,6 +271,10 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   // 変わるのは、Cookie を使う前の履歴を一度だけ写したときだけ
   // お気に入りの列も同じく、サーバーが Cookie から描く。外したものはすぐ消え、入れたものは列が出ているときだけ先頭に足す
   const favorites = useFavoriteRow(initialFavorites, goneFavorites);
+  // カードの ☆ を、サーバーが Cookie で知っている状態で描く（第2期 H17）
+  const favoriteSet = new Set(initialFavorites.map((x) => x.id));
+  // 最近コピーした画像のカードに印を付ける（第2期 H14）
+  const usedIds = useRecentIds(initialRecent.map((x) => x.id));
   // お気に入りの列に出ている画像は、最近の列から外す（同じ 1 枚が 2 列に並んでギャラリーが下がるため、第2期 N15）。
   // 外すのは、この読み込みで最初にお気に入りの列に出したものだけ（列と同じく次のリロードまで変えない。ほかのページで ☆ を
   // 押して戻っても、どちらの列からも消えることがないように）。全部がお気に入りなら、「履歴を消す」を残すため外さない
@@ -240,6 +287,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   const recentListRef = useRef<HTMLUListElement>(null);
   useRovingRow(favListRef, [favorites], "row-keys");
   useRovingRow(recentListRef, [recent], "row-keys");
+  useRovingGrid(gridRef, [list], "grid-keys");
   function focusAfterRemove(id: string) {
     const i = favorites.findIndex((x) => x.id === id);
     const next = favorites[i + 1] ?? favorites[i - 1];
@@ -247,8 +295,12 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
     const target = next ? stars?.[favorites.indexOf(next)] : document.querySelector<HTMLElement>(".tabs a");
     target?.focus();
   }
-  const [returning, setReturning] = useState(() => recent.length > 0 || favorites.length > 0);
-  if (!returning && (recent.length > 0 || favorites.length > 0)) setReturning(true);
+  // 畳むのは、トップでコピーしたことがある（seen）か、お気に入りがあるか、最近コピーが 2 件以上あるとき。
+  // PR から詳細ページに来て 1 回コピーしただけの人には、まだ説明を見せる（第2期 N5）。
+  // 履歴を消しても seen は残るので、毎日使う人に初めての人向けの画面が戻らない（第2期 H21）
+  const returningNow = seen || recent.length >= 2 || favorites.length > 0;
+  const [returning, setReturning] = useState(returningNow);
+  if (!returning && returningNow) setReturning(true);
   function forgetAll() {
     // 戻すときは、画面の列ではなく保存していた中身（この訪問でコピーした分も含む）を戻す
     const shown = recent;
@@ -344,21 +396,16 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
           </div>
           <ul className="recent__list" ref={favListRef}>
             {favorites.map((img) => (
-              <li key={img.id} className="recent__cell">
-                <button
-                  type="button"
-                  className="recent__item"
-                  onClick={async () => {
-                    if (await copyMarkdown(img)) setStamped((s) => ({ id: `fav:${img.id}`, n: (s?.n ?? 0) + 1 }));
-                  }}
-                  data-stamping={stamped?.id === `fav:${img.id}` || undefined}
-                  aria-label={en ? `Copy the Markdown for ${img.caption}` : `${img.caption} の Markdown をコピー`}
-                >
-                  <img src={thumbOf(img.imageUrl)} alt="" width={160} height={100} loading="lazy" />
-                  {stamped?.id === `fav:${img.id}` && <CopyStamp shot={stamped.n} onDone={() => setStamped(null)} />}
-                </button>
+              <RowCell
+                key={img.id}
+                image={img}
+                stampKey={`fav:${img.id}`}
+                stamped={stamped}
+                onCopied={(key) => setStamped((s) => ({ id: key, n: (s?.n ?? 0) + 1 }))}
+                onStampDone={() => setStamped(null)}
+              >
                 <FavoriteButton image={img} variant="row" beforeRemove={() => focusAfterRemove(img.id)} />
-              </li>
+              </RowCell>
             ))}
           </ul>
         </section>
@@ -376,20 +423,15 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
           </div>
           <ul className="recent__list" ref={recentListRef}>
             {recentShown.map((img) => (
-              <li key={img.id}>
-                <button
-                  type="button"
-                  className="recent__item"
-                  onClick={async () => {
-                    if (await copyMarkdown(img)) setStamped((s) => ({ id: img.id, n: (s?.n ?? 0) + 1 }));
-                  }}
-                  data-stamping={stamped?.id === img.id || undefined}
-                  aria-label={en ? `Copy the Markdown for ${img.caption} again` : `${img.caption} の Markdown をもう一度コピー`}
-                >
-                  <img src={thumbOf(img.imageUrl)} alt="" width={160} height={100} loading="lazy" />
-                  {stamped?.id === img.id && <CopyStamp shot={stamped.n} onDone={() => setStamped(null)} />}
-                </button>
-              </li>
+              <RowCell
+                key={img.id}
+                image={img}
+                again
+                stampKey={img.id}
+                stamped={stamped}
+                onCopied={(key) => setStamped((s) => ({ id: key, n: (s?.n ?? 0) + 1 }))}
+                onStampDone={() => setStamped(null)}
+              />
             ))}
           </ul>
         </section>
@@ -462,6 +504,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
               }}
               placeholder={en ? "cat, otter, or a name" : "ねこ、cat、作者名"}
               aria-label={en ? "Search images" : "画像を探す"}
+              aria-keyshortcuts="/"
               maxLength={60}
               className="finder__input"
               enterKeyHint="search"
@@ -563,6 +606,9 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
         <>
           {/* 見出しで一覧へ飛べるように（読み上げだけ。第2期 A13） */}
           <h2 className="sr-only">{en ? "Images" : "画像の一覧"}</h2>
+          <p id="grid-keys" className="sr-only">
+            {en ? "Use the arrow keys to move between images" : "一覧の中は矢印キーで画像を移れます"}
+          </p>
           <div
             ref={gridRef}
             onClick={(e) => {
@@ -583,7 +629,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
             }}
           >
             {list.map((img, i) => (
-              <ImageCard key={img.id} image={img} priority={i < 6} />
+              <ImageCard key={img.id} image={img} priority={i < 6} favorited={favoriteSet.has(img.id)} used={usedIds.has(img.id)} />
             ))}
           </div>
         </>
@@ -622,4 +668,73 @@ function englishHint(filter: Filter): boolean {
   if (!filter.q || filter.caption) return false;
   const terms = filter.q.split(" ");
   return terms.some((t) => /[^\x00-\x7f]/.test(t)) && !terms.some((t) => Object.hasOwn(JA_WORDS, t));
+}
+
+// トップの列（お気に入り・最近コピーした画像）の 1 枚。押すとコピーし、右上の矢印で詳細を開く（第2期 N14）。
+// 読み上げの名前と title に、撮った人・投稿した人を入れる（同じ文字の画像が多く、区別できなかった。第2期 H10）。
+// 最近の列（again）は、詳細ページで最後に選んだ形式（画像の URL など）でコピーし直す（第2期 H20）
+function RowCell({
+  image,
+  again = false,
+  stampKey,
+  stamped,
+  onCopied,
+  onStampDone,
+  children,
+}: {
+  image: RecentImage;
+  again?: boolean;
+  stampKey: string;
+  stamped: { id: string; n: number } | null;
+  onCopied: (key: string) => void;
+  onStampDone: () => void;
+  children?: ReactNode;
+}) {
+  const lang = useLang();
+  const en = lang === "en";
+  const by = whoOf(image, lang);
+  const named = by ? (en ? `${image.caption} (${by})` : `${image.caption}（${by}）`) : image.caption;
+  const on = stamped?.id === stampKey;
+  // 最後にコピーした形式（localStorage にだけあるので、開いた後に読む。サーバーの描画とずらさないため）
+  const [format, setFormat] = useState<CopyFormat | null>(null);
+  useEffect(() => {
+    if (again) setFormat(recentFormatOf(image.id));
+  }, [again, image.id]);
+  const kind = format ? formatLabel(format) : "Markdown";
+  async function copy() {
+    const f = again ? (recentFormatOf(image.id) ?? undefined) : undefined;
+    if (await copyMarkdown(image, { format: f })) onCopied(stampKey);
+  }
+  return (
+    <li className="recent__cell">
+      <button
+        type="button"
+        className="recent__item"
+        onClick={copy}
+        data-stamping={on || undefined}
+        title={by ? `${image.caption} — ${by}` : image.caption}
+        aria-label={
+          again
+            ? en
+              ? `Copy the ${kind} for ${named} again`
+              : `${named} の ${kind} をもう一度コピー`
+            : en
+              ? `Copy the Markdown for ${named}`
+              : `${named} の Markdown をコピー`
+        }
+      >
+        <img src={thumbOf(image.imageUrl)} alt="" width={160} height={100} loading="lazy" />
+        <span className="card__cta recent__cta" aria-hidden="true">
+          {format ? (en ? `Copy ${kind}` : `${kind} をコピー`) : en ? "Copy" : "押すとコピー"}
+        </span>
+        {on && <CopyStamp shot={stamped.n} onDone={onStampDone} />}
+      </button>
+      {children}
+      <Link href={localePath(lang, `/p/${image.id}` as const)} className="recent__detail" aria-label={en ? `Details of ${named}` : `${named} の詳細`}>
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </Link>
+    </li>
+  );
 }

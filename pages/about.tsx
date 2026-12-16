@@ -33,6 +33,13 @@ function AboutEn() {
           Both are saved only in this browser, without signing in. They don’t move to another browser or computer, and they’re separate from the favorites in the Chrome extension.
         </li>
       </ul>
+      <h2>Keyboard</h2>
+      <ul>
+        <li>
+          In the gallery, press <kbd>/</kbd> to jump to the search box.
+        </li>
+        <li>Tab into the image list, then use the arrow keys to move between images. Tab from an image to reach its ☆ and Details.</li>
+      </ul>
       <h2>Without opening the site</h2>
       <ul>
         <li>
@@ -112,6 +119,13 @@ function AboutJa() {
         <li>
           どちらもログインなしで、このブラウザにだけ保存します。別のブラウザや PC には引き継がれません。Chrome 拡張のお気に入りとも別です。
         </li>
+      </ul>
+      <h2>キーボードで使う</h2>
+      <ul>
+        <li>
+          ギャラリーで <kbd>/</kbd> を押すと検索欄に移ります。
+        </li>
+        <li>画像の一覧は、Tab で入ったあと矢印キーで画像を移れます。☆ と「詳細」へは、その画像から Tab で進みます。</li>
       </ul>
       <h2>サイトを開かずに使う</h2>
       <ul>

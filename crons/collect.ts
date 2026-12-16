@@ -9,11 +9,12 @@
 // 2026-12-14: 最初は全文検索で集めていたが、Commons の検索は混むと失敗し、9 時間で 20 枚しか作れなかった。
 // カテゴリの一覧は検索を使わないので安定する。猫と犬だけは合うカテゴリが無いので検索も残す。
 import { env } from "cloudflare:workers";
-import { images } from "@schema";
+import { copyMarks, images } from "@schema";
 import { and, count, db, eq, gte, inArray, lt } from "void/db";
 import { defineScheduled } from "void";
 import type { Caption } from "../src/captions";
 import { notifyIndexNow } from "../src/indexnow";
+import { jstDay } from "../src/jst";
 import { createFromPhoto } from "../src/lgtm";
 import { categoryPhotos, type PhotoResult, searchPhotos } from "../src/photos";
 import { fillMissingThumbs } from "../src/thumbs";
@@ -85,6 +86,12 @@ export default defineScheduled(async (controller) => {
   // この 1 時間に公開された画像（作成の API と、前回のこの cron で作ったもの）を検索エンジンに知らせる。
   // 審査で公開した投稿は、審査の API（routes/api/admin/images/[id].ts）がその場で送る
   await announceNewImages(time).catch((err) => console.error("[cron] indexnow failed", err));
+  // コピーを数えた印（1 日 1 回の判定用）は、前日の分まであれば足りる。それより古い行を消す（第2期 H15）。
+  // 日付は索引の頭なので、読むのは消す行だけ
+  await db
+    .delete(copyMarks)
+    .where(lt(copyMarks.day, jstDay(new Date(time - 2 * 24 * 60 * 60 * 1000))))
+    .catch((err) => console.error("[cron] copy marks cleanup failed", err));
   const hour = new Date(time).getUTCHours();
   const published = await db.select({ n: count() }).from(images).where(eq(images.status, "published")).get();
   const backfill = (published?.n ?? 0) < TARGET;

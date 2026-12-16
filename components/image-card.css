@@ -1,0 +1,68 @@
+/* カードの「最近コピーした」印（第2期 H14）。☆ の左に薄い時計を置く。押せない飾りなので色は控えめにする */
+.card__used {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+}
+
+/* トップのお気に入り・最近の列（第2期 N14）。カードと同じく、ホバーで「押すとコピー」を出し、右上に詳細への道を置く */
+.recent__item {
+  position: relative;
+}
+
+.recent__cta {
+  left: 6px;
+  bottom: 6px;
+  padding: 3px 8px;
+  font-size: 10px;
+}
+
+.recent__item:hover .recent__cta,
+.recent__item:focus-visible .recent__cta {
+  opacity: 1;
+  transform: none;
+}
+
+.recent__item[data-stamping] .recent__cta {
+  opacity: 0;
+}
+
+.recent__detail {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  color: var(--ink);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+/* 押せる範囲は 40px にする（☆ と同じ） */
+.recent__detail::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.recent__cell:hover .recent__detail,
+.recent__detail:focus-visible {
+  opacity: 1;
+}
+
+/* ホバーの無い画面（スマホ）では、いつも出しておく */
+@media (hover: none) {
+  .recent__detail {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recent__detail {
+    transition: none;
+  }
+}

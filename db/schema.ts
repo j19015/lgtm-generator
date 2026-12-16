@@ -1,5 +1,6 @@
 import { sql } from "void/db";
 import { index, integer, sqliteTable, text, uniqueIndex } from "void/schema-d1";
+import { searchTextSql } from "../src/search-text";
 
 // LGTM 画像。本体（WebP）は R2 の images/<id>.webp に置く。
 // source が wikimedia のものは、元画像のクレジットとライセンスを必ず持つ（CC の表示義務のため）。
@@ -41,6 +42,8 @@ export const images = sqliteTable(
     // チェックの中身（確率と理由）を JSON で
     aiResult: text("ai_result"),
     createdAt: text("created_at").notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+    // 検索で比べる文字列（src/search-text.ts）。読むときに計算する生成列で、保存はしない
+    searchText: text("search_text").generatedAlwaysAs(sql.raw(searchTextSql()), { mode: "virtual" }),
   },
   (t) => [
     index("images_status_created").on(t.status, t.createdAt),
@@ -66,4 +69,17 @@ export const reports = sqliteTable(
     // サイト全体の 24 時間の通報数を数える（routes/api/images/[id]/report.ts）。読む行を直近の分だけにする
     index("reports_created").on(t.createdAt),
   ],
+);
+
+// コピーを数えた印（第2期 H15）。同じ人（IP のソルト付きハッシュ）が同じ画像をコピーしても、1 日 1 回だけ数える。
+// 毎日同じお気に入りを貼る人や、くり返し呼んで順位を上げる人で「よく使われている」が偏らないように。
+// day は日本時間の日付（YYYY-MM-DD）。2 日より前の行は毎時の cron（crons/collect.ts）が消す
+export const copyMarks = sqliteTable(
+  "copy_marks",
+  {
+    day: text("day").notNull(),
+    clientHash: text("client_hash").notNull(),
+    imageId: text("image_id").notNull(),
+  },
+  (t) => [uniqueIndex("copy_marks_day_client_image").on(t.day, t.clientHash, t.imageId)],
 );

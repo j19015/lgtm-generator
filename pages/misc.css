@@ -1,0 +1,26 @@
+/* ログイン前の案内。狭い画面では、唯一の操作（GitHub でログイン）を手順の段より上に出す（第2期 S18。
+   320×568 では手順の下にあると、ボタンが 1 画面目の外に出ていた）。手順は読みたい人だけが下で読む */
+@media (max-width: 560px) {
+  .gate .panel__note {
+    order: 1;
+    margin-top: -8px;
+  }
+
+  .gate .steps {
+    order: 2;
+  }
+}
+
+/* 使い方の「キーボードで使う」のキー（第2期 H11） */
+.prose kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 1px 6px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 0.85em;
+  line-height: 1.4;
+  text-align: center;
+}

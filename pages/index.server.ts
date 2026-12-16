@@ -8,7 +8,7 @@ import { orderFor, parseSeed, parseSort } from "../src/order";
 import { originOf, present } from "../src/present";
 import { EARLY_COPY_SCRIPT } from "../src/early-copy";
 import { favoriteIdsFromCookie } from "../src/favorites";
-import { recentIdsFromCookie } from "../src/recent";
+import { recentIdsFromCookie, seenFromCookie } from "../src/recent";
 import type { Lang } from "../src/locale";
 import { SITE_DESCRIPTION, SITE_DESCRIPTION_EN, SITE_NAME, SITE_TITLE, SITE_TITLE_EN, jsonLd, siteUrl } from "../src/site";
 
@@ -62,6 +62,8 @@ export const loader = defineHandler(async (c) => {
     favorites: pick(favoriteIds),
     goneFavorites: favoriteIds.filter((id) => !found.has(id) || gone.has(id)),
     recent: pick(recentIds),
+    // トップでコピーしたことがあるか。説明を畳むかを決める（第2期 N5・H21）
+    seen: seenFromCookie(c.req.header("Cookie")),
     sort,
     seed,
     filter,

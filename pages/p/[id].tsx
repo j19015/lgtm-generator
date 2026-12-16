@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { copyText, countCopy, toast } from "../../components/clipboard";
 import { CopyStamp } from "../../components/CopyStamp";
 import { rememberCopy } from "../../components/recent";
+import { formatText, isCopyFormat } from "../../components/copy-formats";
 import { FavoriteButton } from "../../components/FavoriteButton";
 import { ImageCard } from "../../components/ImageCard";
 import { takeFromGallery } from "../../components/from-gallery";
@@ -50,7 +51,7 @@ function rememberReported(id: string) {
   }
 }
 
-export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, others }: Props) {
+export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, favorited, others, otherFavorites }: Props) {
   const router = useRouter();
   const lang = useLang();
   const en = lang === "en";
@@ -80,12 +81,12 @@ export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, 
       hint: en ? "Recommended. The posted image links back to this page" : "おすすめ。貼った画像からこのページに戻れます",
       value: image.markdown,
     },
-    { key: "md-img", label: en ? "Markdown (image only)" : "Markdown（画像だけ）", hint: "", value: `![${image.caption}](${image.imageUrl})` },
+    { key: "md-img", label: en ? "Markdown (image only)" : "Markdown（画像だけ）", hint: "", value: formatText("md-img", image) },
     {
       key: "html",
       label: "HTML",
       hint: en ? "To set the width" : "幅を指定したいとき",
-      value: `<img src="${image.imageUrl}" alt="${image.caption}" width="400">`,
+      value: formatText("html", image),
     },
     { key: "url", label: en ? "Image URL" : "画像の URL", hint: en ? "For Slack and other apps" : "Slack などに貼るとき", value: image.imageUrl },
   ];
@@ -128,7 +129,8 @@ export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, 
       countCopy(image.id);
       setCopiedHere((n) => n + 1);
       // 確認前の画像は「最近コピーした画像」に入れない（ギャラリーに出ないものなので、枠だけ使ってしまう）
-      if (!unreviewed) rememberCopy(image);
+      // 形式も残し、トップの最近の列で押したときに同じ形式でコピーする（第2期 H20）
+      if (!unreviewed) rememberCopy(image, isCopyFormat(key) ? key : "md");
       toast(en ? `${label} copied` : `${label} をコピーしました`);
       // スマホなど指で使う端末には拡張を入れられないので、マウスのある画面だけ
       if (newcomer && !document.documentElement.dataset.lgtmExtension && matchMedia("(pointer: fine)").matches) setShowNext(true);
@@ -288,7 +290,7 @@ export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, 
           </p>
         ) : (
           <div className="detail__actions">
-            <FavoriteButton image={image} variant="detail" />
+            <FavoriteButton image={image} variant="detail" initialOn={favorited} />
           </div>
         )}
 
@@ -434,7 +436,7 @@ export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, 
         </div>
         <div className="grid">
           {others.map((img) => (
-            <ImageCard key={img.id} image={img} />
+            <ImageCard key={img.id} image={img} favorited={otherFavorites.includes(img.id)} />
           ))}
         </div>
       </section>
