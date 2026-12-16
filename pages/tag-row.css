@@ -129,3 +129,13 @@ button.tag-chip {
   gap: 12px;
   margin-top: 10px;
 }
+
+/* 絞り込みの結果の行の「#猫 からおまかせ」。コピーする操作なので、消す操作の .linkish（ホバーで赤）と見分けてインクの色にする */
+.finder__random {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.linkish.finder__random:hover:not(:disabled) {
+  color: var(--accent);
+}

@@ -398,6 +398,19 @@ export default function ApiDocs() {
               </>
             )}
           </DocsRow>
+          <DocsRow name="tag">
+            {en ? (
+              <>
+                Optional. Picks only from images with this tag, e.g. <code>cat</code> for a random cat. Same tags as <a href="#list">GET /api/images</a>. An unknown tag
+                returns <code>400</code>, and a tag with no images yet returns <code>404</code>
+              </>
+            ) : (
+              <>
+                省略可。そのタグの画像だけから選びます（<code>cat</code> なら猫だけ）。タグは <a href="#list">GET /api/images</a> と同じです。知らないタグは <code>400</code>、まだ画像の無いタグは{" "}
+                <code>404</code> を返します
+              </>
+            )}
+          </DocsRow>
         </DocsTable>
       </DocsEndpoint>
 

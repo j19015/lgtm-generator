@@ -53,7 +53,7 @@
 [![LGTM](https://lgtmkit.com/i/WdP6FNLNVJ.webp)](https://lgtmkit.com/p/WdP6FNLNVJ)
 ```
 
-迷ったら、ページ上部の「おまかせでコピー」で1枚選べます。よく使う画像は ☆ でお気に入りに入れると、次からページ上部に並びます（登録なしで、このブラウザに保存します）。
+迷ったら、ページ上部の「おまかせでコピー」で1枚選べます。先に「猫」などのタグを選ぶと、そのタグの中から選びます。よく使う画像は ☆ でお気に入りに入れると、次からページ上部に並びます（登録なしで、このブラウザに保存します）。
 
 ### 2. Chrome 拡張
 
@@ -109,6 +109,9 @@ jobs:
 ```sh
 # おまかせの1枚をクリップボードへ（macOS。ほかは xclip や clip）
 curl -s https://lgtmkit.com/api/images/random | jq -r .image.markdown | pbcopy
+
+# 猫だけからおまかせ（タグは cat・dog・bird・sky など）
+curl -s 'https://lgtmkit.com/api/images/random?tag=cat' | jq -r .image.markdown
 
 # 言葉と文字で探す
 curl -s 'https://lgtmkit.com/api/images?q=otter&caption=ship-it'

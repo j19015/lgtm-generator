@@ -109,23 +109,39 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
     if (next) requestAnimationFrame(() => inputRef.current?.focus());
   }
 
-  // 「おまかせでコピー」で使う1枚を先に選んでおく
-  const nextRandom = useRef<PublicImage | null>(null);
-  async function fetchRandom(): Promise<PublicImage | null> {
+  // 「おまかせでコピー」で使う1枚を先に選んでおく。タグを選んでいるときは、そのタグの中から（「猫だけおまかせ」）。
+  // 参考: GIPHY の Random API の tag、Cat as a service の /cat/:tag。検索の言葉や文字の絞り込みは使わない（索引で引けるタグだけ）
+  const randomTag = filter.tag;
+  const nextRandom = useRef<{ tag: Tag | null; image: PublicImage } | null>(null);
+  async function fetchRandom(tag: Tag | null): Promise<PublicImage | null> {
     try {
-      const res = await fetch("/api/images/random");
+      const res = await fetch(tag ? `/api/images/random?tag=${tag}` : "/api/images/random");
       if (!res.ok) return null;
       return ((await res.json()) as { image: PublicImage }).image;
     } catch {
       return null;
     }
   }
-  function pickRandom() {
-    fetchRandom().then((image) => {
-      nextRandom.current = image;
+  function pickRandom(tag: Tag | null) {
+    // コピーを待つあいだにタグを替えていたら、替えた先の先読みを消さない
+    if (tag !== latestTag.current) return;
+    nextRandom.current = null;
+    fetchRandom(tag).then((image) => {
+      // 届く前にタグを替えていたら捨てる（替えた先の分は、替えたときに読み始めている）
+      if (image && tag === latestTag.current) nextRandom.current = { tag, image };
     });
   }
-  useEffect(pickRandom, []);
+  // タグを選んでいるときは、ボタンの名前でもそのタグから選ぶと伝える
+  const randomLabel = randomTag
+    ? en
+      ? `Copy a random one from ${tagLabel(randomTag, "en")}`
+      : `#${tagLabel(randomTag, "ja")} からおまかせ`
+    : en
+      ? "Copy a random one"
+      : "おまかせでコピー";
+  const latestTag = useRef(randomTag);
+  latestTag.current = randomTag;
+  useEffect(() => pickRandom(randomTag), [randomTag]);
 
   const gridRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -221,21 +237,24 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   }
 
   async function copyRandom() {
+    const tag = latestTag.current;
     // Safari は、押してから通信を待つとコピーを許さない。先に1枚選んでおき、押した瞬間にコピーする
-    const picked = nextRandom.current;
+    const ready = nextRandom.current;
+    const picked = ready && ready.tag === tag ? ready.image : null;
     nextRandom.current = null;
     // 何が入ったか見えるよう、トーストに画像の見本と「別の1枚」を出す
     const opts = { thumb: true, action: { label: en ? "Another one" : "別の1枚", run: copyRandom } };
+    const none = () => toast(tag ? (en ? "No images with this tag yet" : "このタグの画像はまだありません") : en ? "No images yet" : "まだ画像がありません", "error");
     if (picked) {
       await copyMarkdown(picked, opts);
       // コピーで最近の Cookie が書き変わった後に次を選ぶ（いまの1枚を次でまた引かないように）
-      pickRandom();
+      pickRandom(tag);
       return;
     }
     // 先読みがまだ届いていない（遅い回線で開いてすぐ、「別の1枚」を続けて押した）とき。
     // ClipboardItem に Promise を渡すと、押した瞬間に書き込みを始め、中身は届いてから入る。Safari もこの形なら許す（第2期 S6）
     if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
-      const fetched = fetchRandom();
+      const fetched = fetchRandom(tag);
       // 画像が無い・取れないときは書き込みを断らせる（クリップボードを空の文字で上書きしない）
       const blob = fetched.then((img) => {
         if (!img) throw new Error("no image");
@@ -248,16 +267,16 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
       );
       // 書き込みが先に断られても、画像は届くのを待ってから決める
       const got = await fetched;
-      if (!got) return toast(en ? "No images yet" : "まだ画像がありません", "error");
+      if (!got) return none();
       if (ok) afterCopy(got, opts);
       else await copyMarkdown(got, opts);
-      pickRandom();
+      pickRandom(tag);
       return;
     }
-    const image = await fetchRandom();
-    if (!image) return toast(en ? "No images yet" : "まだ画像がありません", "error");
+    const image = await fetchRandom(tag);
+    if (!image) return none();
     await copyMarkdown(image, opts);
-    pickRandom();
+    pickRandom(tag);
   }
 
   // キーボードのショートカット（第2期 H11）。GitHub と同じく「/」で検索欄へ移る。入力欄の外で、修飾キーなしのときだけ効く。
@@ -350,7 +369,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
           <h1 className="intro__title">{en ? "LGTM images, straight into your PR." : "LGTM 画像を、PR にそのまま。"}</h1>
           <div className="intro__actions">
             <button type="button" className="btn btn--ink" onClick={copyRandom}>
-              {en ? "Copy a random one" : "おまかせでコピー"}
+              {randomLabel}
             </button>
             <Link href={localePath(lang, "/create")} className="btn btn--line">
               {en ? "Make one from a photo" : "写真から作る"}
@@ -388,7 +407,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
             )}
             <div className="intro__actions">
               <button type="button" className="btn btn--ink" onClick={copyRandom}>
-                {en ? "Copy a random one" : "おまかせでコピー"}
+                {randomLabel}
               </button>
               <Link href={localePath(lang, "/create")} className="btn btn--line">
                 {en ? "Make one from a photo" : "写真から作る"}
@@ -611,6 +630,13 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
             {filter.caption && <span className="finder__term finder__term--display">{CAPTION_GROUPS[filter.caption].label}</span>}
             {filter.tag && <span className="finder__term">{en ? `#${tagLabel(filter.tag, "en")}` : `#${tagLabel(filter.tag, "ja")}`}</span>}
             <span>{en ? `${total ?? 0} images` : `${total ?? 0}枚`}</span>
+            {/* タグで絞ったら、その場で「この中からおまかせ」。上のボタンまで戻らなくてよいように */}
+            {/* 選ぶのはタグだけで（言葉や文字の絞り込みは使わない）、件数と食い違うので、タグだけで絞っているときに出す */}
+            {filter.tag && !filter.q && !filter.caption && (total ?? 0) > 0 && (
+              <button type="button" className="linkish finder__random" onClick={copyRandom}>
+                {randomLabel}
+              </button>
+            )}
             <Link href={galleryHref(sort, seed, { q: "", caption: null, tag: null })} preserveScroll className="linkish">
               {en ? "Clear filters" : "絞り込みを外す"}
             </Link>
