@@ -6,6 +6,8 @@ import "../components/lang-hint.css";
 import { ThemeSwitch } from "../components/ThemeSwitch";
 import { localePath, useLang } from "../components/i18n";
 import "../components/skip-link.css";
+import "../components/touch-targets.css";
+import "./misc.css";
 import { Toaster } from "../components/Toast";
 import "./style.css";
 import "./transitions.css";

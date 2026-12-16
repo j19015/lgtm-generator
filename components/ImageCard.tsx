@@ -4,15 +4,29 @@ import type { PublicImage } from "../src/present";
 import { copyMarkdown } from "./clipboard";
 import { CopyStamp } from "./CopyStamp";
 import { FavoriteButton } from "./FavoriteButton";
-import { type Lang, localePath, useLang } from "./i18n";
+import { localePath, useLang } from "./i18n";
+import { whoOf } from "./who";
+import "./image-card.css";
 
 // ギャラリーの1枚。画像を押すと Markdown がコピーされる。詳細は下の行から
-export function ImageCard({ image, priority = false }: { image: PublicImage; priority?: boolean }) {
+// favorited: サーバーが Cookie で知っているお気に入りの状態（第2期 H17）
+// used: 最近コピーした画像か。同じ画像を続けて貼らないよう、小さな印を付ける（第2期 H14）
+export function ImageCard({
+  image,
+  priority = false,
+  favorited = false,
+  used = false,
+}: {
+  image: PublicImage;
+  priority?: boolean;
+  favorited?: boolean;
+  used?: boolean;
+}) {
   // コピーできた回数。変わるたびにスタンプを押し直す
   const [shot, setShot] = useState(0);
   const lang = useLang();
   const en = lang === "en";
-  const by = who(image, lang);
+  const by = whoOf(image, lang) ?? (en ? "unknown author" : "作者不明");
   async function copy(e: MouseEvent) {
     // React が動き始めた直後は、ページの頭のスクリプト（src/early-copy.ts）が先にコピーしていることがある。二重にしない
     if (e.defaultPrevented) return;
@@ -59,7 +73,16 @@ export function ImageCard({ image, priority = false }: { image: PublicImage; pri
           {image.credit?.license && <span className="card__license">{image.credit.license}</span>}
         </span>
         <span className="card__actions">
-          <FavoriteButton image={image} variant="card" label={en ? `Favorite ${image.caption} (${by})` : `${image.caption}（${by}）をお気に入り`} />
+          {used && (
+            <span className="card__used" title={en ? "You copied this recently" : "最近コピーした画像です"}>
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.3" />
+                <path d="M8 4.6V8l2.3 1.5" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className="sr-only">{en ? "Recently copied" : "最近コピー済み"}</span>
+            </span>
+          )}
+          <FavoriteButton image={image} variant="card" initialOn={favorited} label={en ? `Favorite ${image.caption} (${by})` : `${image.caption}（${by}）をお気に入り`} />
           <Link
             href={localePath(lang, `/p/${image.id}` as const)}
             className="card__more"
@@ -71,14 +94,4 @@ export function ImageCard({ image, priority = false }: { image: PublicImage; pri
       </figcaption>
     </figure>
   );
-}
-
-// 読み上げ用の「誰の画像か」。投稿なら投稿した人、写真なら撮った人
-function who(image: PublicImage, lang: Lang) {
-  if (lang === "en") {
-    if (image.uploader) return `uploaded by ${image.uploader.name ?? "unnamed"}`;
-    return image.credit?.creator ? `photo: ${image.credit.creator}` : "unknown author";
-  }
-  if (image.uploader) return `投稿: ${image.uploader.name ?? "名前なし"}`;
-  return image.credit?.creator ? `写真: ${image.credit.creator}` : "作者不明";
 }

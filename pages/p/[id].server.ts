@@ -53,7 +53,16 @@ export const loader = defineHandler(async (c) => {
   const cookie = c.req.header("Cookie");
   const newcomer = recentIdsFromCookie(cookie).length === 0 && favoriteIdsFromCookie(cookie).length === 0;
   // 画面（[id].tsx）でも同じ判定を Cookie で見直す。先読みしたデータが古いことがあるため
-  return { image: present(row, origin), unreviewed, newcomer, others: others.map((r) => present(r, origin)) };
+  // お気に入りの ☆ を、開いた時点の状態で描く（開いた後に塗り直すと ☆ がちらつく。第2期 H17）
+  const favoriteIds = favoriteIdsFromCookie(cookie);
+  return {
+    image: present(row, origin),
+    unreviewed,
+    newcomer,
+    favorited: favoriteIds.includes(id),
+    others: others.map((r) => present(r, origin)),
+    otherFavorites: others.filter((r) => favoriteIds.includes(r.id)).map((r) => r.id),
+  };
 });
 
 // 画像 ID から 1〜2^31-2 の種を作る

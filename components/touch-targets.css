@@ -1,0 +1,38 @@
+/* タッチの画面では、ヘッダーの押せる所を 44px 以上にする（第2期 S13。WCAG 2.5.5、Apple の 44pt）。
+   見た目の丸や余白は変えず、透明な ::before で押せる範囲だけ上下に広げる。
+   スマホのメニューは横にずらせる（overflow-x: auto）ので、広げた分が切れないよう、上下に同じだけの内側の余白を足して打ち消す */
+@media (pointer: coarse) {
+  .nav {
+    padding-block: 5px;
+    margin-block: -5px;
+  }
+
+  .nav a,
+  .nav__login,
+  .account .nav__me,
+  .wordmark {
+    position: relative;
+  }
+
+  /* 34px → 44px */
+  .nav a::before,
+  .account .nav__me::before {
+    content: "";
+    position: absolute;
+    inset: -5px 0;
+  }
+
+  /* 38px → 44px */
+  .nav__login::before {
+    content: "";
+    position: absolute;
+    inset: -3px 0;
+  }
+
+  /* ロゴ 30px → 44px */
+  .wordmark::before {
+    content: "";
+    position: absolute;
+    inset: -7px -4px;
+  }
+}

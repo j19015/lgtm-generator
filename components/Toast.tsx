@@ -51,7 +51,14 @@ export function Toaster() {
       // 2 秒より前のクリックは、この知らせのきっかけではないとみなす（送信を待つあいだのスクロールなど）
       const click = lastClick.current && Date.now() - lastClick.current.at < 2000 ? lastClick.current : null;
       const y = click ? click.y : rect ? rect.bottom : null;
-      const top = y !== null && y > window.innerHeight - BOTTOM_ZONE;
+      // 押した場所が下のほうなら上に出す（D2）。押してから時間がたって届いた知らせ（作るのに失敗した、など）は、
+      // 押した場所が分からないので、知らせの出る所（画面の下の中央）に押せるもの（「もっと見る」など）があれば上に出す（第2期 N23）
+      const under = click
+        ? null
+        : document.elementFromPoint(window.innerWidth / 2, window.innerHeight - BOTTOM_ZONE / 2)
+            ?.closest("button, a, input, select, textarea, [role='button']");
+      const covers = !!under && !under.closest(".toast-region");
+      const top = (y !== null && y > window.innerHeight - BOTTOM_ZONE) || covers;
       cancelAnimationFrame(giveBackFrame.current);
       const keyboard = !click && Date.now() - lastKey.current < 2000;
       const it: Item = { id: Date.now(), message, tone, thumb, action, top, keyboard };

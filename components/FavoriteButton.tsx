@@ -16,15 +16,18 @@ export function FavoriteButton({
   variant,
   beforeRemove,
   label,
+  initialOn = false,
 }: {
   image: FavoriteImage;
   variant: "card" | "detail" | "row";
   beforeRemove?: () => void;
   // 読み上げの名前。同じ文字の画像が多いので、カードでは撮った人も入れる（第2期 N13）
   label?: string;
+  // サーバーが Cookie で知っているお気に入りの状態。開いた直後に ☆ が空から塗りに変わらないよう、最初の描画に使う（第2期 H17）
+  initialOn?: boolean;
 }) {
   // トップの列に並ぶものは、サーバーで描いた時点でお気に入りと分かっている
-  const on = useIsFavorite(image.id, variant === "row");
+  const on = useIsFavorite(image.id, variant === "row" || initialOn);
   // 押したときだけ ☆ を弾ませる（開いたときに塗られた ☆ まで動かさない）
   const [pop, setPop] = useState(0);
   const en = useLang() === "en";

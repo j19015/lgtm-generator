@@ -20,3 +20,8 @@ export function jstDateTime(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso.slice(0, 16).replace("T", " ") : DATE_TIME.format(d);
 }
+
+// 日本時間の日付 "2026-12-14"（1 日ごとに数えるときの区切り。routes/api/images/[id]/copy.ts）
+export function jstDay(d: Date): string {
+  return new Date(d.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
