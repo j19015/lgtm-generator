@@ -1,14 +1,24 @@
-/* ログイン前の案内。狭い画面では、唯一の操作（GitHub でログイン）を手順の段より上に出す（第2期 S18。
-   320×568 では手順の下にあると、ボタンが 1 画面目の外に出ていた）。手順は読みたい人だけが下で読む */
-@media (max-width: 560px) {
-  .gate .panel__note {
-    order: 1;
-    margin-top: -8px;
-  }
+/* 投稿の欄をまとめて止めるための枠（第2期 U6）。見た目は持たせない */
+.upload__fields {
+  display: grid;
+  gap: inherit;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 
-  .gate .steps {
-    order: 2;
-  }
+.upload__fields:disabled {
+  opacity: 0.7;
+}
+
+/* チェックの下の小さな説明（ギャラリーに出すか。第2期 U5） */
+.consent__hint {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
 }
 
 /* 使い方の「キーボードで使う」のキー（第2期 H11） */
@@ -23,4 +33,28 @@
   font-size: 0.85em;
   line-height: 1.4;
   text-align: center;
+}
+
+/* 自分の投稿で、前に開いたときから状態が変わった行の印（第2期 U15） */
+.badge--new {
+  margin-left: 6px;
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+/* 審査: 投稿を止めている札と、見送りの理由（第2期 U18・U20） */
+.admin__blocked {
+  margin-left: 6px;
+}
+
+.admin__reason {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.admin__reason select {
+  max-width: 100%;
+  font: inherit;
 }

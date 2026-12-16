@@ -51,7 +51,7 @@ function rememberReported(id: string) {
   }
 }
 
-export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, favorited, others, otherFavorites }: Props) {
+export default function Detail({ image, unreviewed, unlisted, newcomer: newcomerOnServer, favorited, others, otherFavorites }: Props) {
   const router = useRouter();
   const lang = useLang();
   const en = lang === "en";
@@ -284,9 +284,13 @@ export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, 
         {unreviewed ? (
           // 限定公開（確認待ち）。投稿者が PR に貼った画像から来た人向け。お気に入りはギャラリーに出るものだけ
           <p className="detail__note">
-            {en
-              ? "This image hasn’t been reviewed yet. It isn’t in the gallery; only people with the link can see it."
-              : "確認前の画像です。ギャラリーには出ず、リンクを知っている人だけが見られます。"}
+            {unlisted
+              ? en
+                ? "The uploader chose not to show this image in the gallery. Only people with the link can see it."
+                : "投稿者がギャラリーに出さないことを選んだ画像です。リンクを知っている人だけが見られます。"
+              : en
+                ? "This image hasn’t been reviewed yet. It isn’t in the gallery; only people with the link can see it."
+                : "確認前の画像です。ギャラリーには出ず、リンクを知っている人だけが見られます。"}
           </p>
         ) : (
           <div className="detail__actions">

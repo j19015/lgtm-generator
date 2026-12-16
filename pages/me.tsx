@@ -1,5 +1,5 @@
 import { Link, useRouter, useShared } from "@void/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { signOut } from "../components/auth";
 import { SignInButton } from "../components/SignInButton";
 import { errorText, responseError } from "../components/errors";
@@ -8,6 +8,25 @@ import { StatusBadge } from "../components/StatusBadge";
 import { langHeaders, localePath, useLang, useT } from "../components/i18n";
 import type { Props } from "./me.server";
 import { jstDate, jstDateEn } from "../src/jst";
+import { REJECT_LABELS } from "../src/reject-reasons";
+
+// 前に「自分の投稿」を開いたときの状態（画像 ID → 状態）。変わった行に「更新」の印を付ける（第2期 U15）。
+// 確認の結果を知らせる手段（メールなど）が無いので、開いたときに何が変わったかを分かるようにする
+const SEEN_KEY = "lgtm:me-seen";
+function readSeen(): Record<string, string> | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "null");
+    return v && typeof v === "object" ? (v as Record<string, string>) : null;
+  } catch {
+    return null;
+  }
+}
+
+// 投稿からの日数（日本時間の日付で数える）
+function daysSince(iso: string, now = Date.now()): number {
+  const day = (t: number) => Math.floor((t + 9 * 3600_000) / 86_400_000);
+  return Math.max(0, day(now) - day(new Date(iso).getTime()));
+}
 
 export default function Me(props: Props) {
   if (!props.signedIn) return <SignInFirst />;
@@ -43,6 +62,20 @@ function Mine({ images }: { images: Props["images"] }) {
   const t = useT();
   // 投稿日。英語のページでは「Dec 16, 2026」の形にする
   const dateOf = (iso: string) => (lang === "en" ? jstDateEn(iso) : jstDate(iso));
+  // 前に開いたときから状態が変わった行（開いた後に読む。サーバーの描画とずらさないため）
+  const [changed, setChanged] = useState<ReadonlySet<string>>(new Set());
+  // 経過日数も、開いた後に数える（サーバーとブラウザで日付をまたぐと、描画がずれるため）
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const seen = readSeen();
+    if (seen) setChanged(new Set(images.filter((i) => seen[i.id] && seen[i.id] !== i.status).map((i) => i.id)));
+    try {
+      localStorage.setItem(SEEN_KEY, JSON.stringify(Object.fromEntries(images.map((i) => [i.id, i.status]))));
+    } catch {
+      // 保存できないブラウザでは印を出さないだけ
+    }
+  }, [images]);
 
   // 確かめの部分が消えるとフォーカスが失われるので、描き直した後に移す先を決める
   function focusLater(id: string) {
@@ -92,12 +125,18 @@ function Mine({ images }: { images: Props["images"] }) {
         )}
         <div className="row__body">
           <p className="row__title">
-            <StatusBadge status={img.status} />
+            <StatusBadge status={img.status} shareable={img.shareable} />
+            {changed.has(img.id) && <span className="badge badge--new">{t("更新", "Updated")}</span>}
             {/* 共有中（確認前でも PR に貼れる）の行も、PR を見る人が開く詳細ページへリンクする（第2期 U24） */}
-            {img.status === "published" || img.shareable ? <Link href={localePath(lang, `/p/${img.id}`)}>{img.caption}</Link> : <span>{img.caption}</span>}
+            {img.shareable ? <Link href={localePath(lang, `/p/${img.id}`)}>{img.caption}</Link> : <span>{img.caption}</span>}
           </p>
           <p className="row__meta">
             {t(`${dateOf(img.createdAt)} 投稿`, `Uploaded ${dateOf(img.createdAt)}`)}
+            {img.status === "pending" &&
+              now !== null &&
+              (daysSince(img.createdAt, now) === 0
+                ? t(" · 今日の投稿", " · Uploaded today")
+                : t(` · 投稿から ${daysSince(img.createdAt, now)} 日`, ` · ${daysSince(img.createdAt, now)} days since upload`))}
             {img.status === "published" && t(` · ${img.copyCount}回コピー`, ` · Copied ${img.copyCount} ${img.copyCount === 1 ? "time" : "times"}`)}
           </p>
           {/* 確認前でも、自動チェックで気になる点が無かったものは本人が PR に貼れる（限定公開。src/present.ts の linkShareable） */}
@@ -110,14 +149,32 @@ function Mine({ images }: { images: Props["images"] }) {
                 )}
               </p>
             ) : (
+              // 共有できない理由を書く（同じ「確認待ち」でも、片方だけ貼れる理由が分からなかった。第2期 U12）
               <p className="row__note">
                 {t(
-                  "確認が済むと、PR に貼れるようになり、ギャラリーにも公開されます。",
-                  "After review, you can paste it into PRs and it appears in the gallery.",
+                  "自動チェックで確かめたい点があったため、確認が済むまで本人にだけ表示しています。確認が済むと、PR に貼れるようになります。",
+                  "The automatic check found something we want to look at, so only you can see it until review. After review, you can paste it into PRs.",
                 )}
               </p>
             ))}
-          {img.status === "rejected" && <p className="row__note">{t("規約に合わないため、公開を見送りました。", "We didn’t publish it because it doesn’t meet our terms.")}</p>}
+          {img.status === "pending" && !img.listed && (
+            <p className="row__note">{t("ギャラリーには出さない設定です。確認が済むと、リンクを知っている人だけが使えます。", "You chose not to show it in the gallery. After review, only people with the link can use it.")}</p>
+          )}
+          {img.status === "unlisted" && (
+            <p className="row__note">{t("ギャラリーには出さず、リンクを知っている人だけが使えます。", "It’s not in the gallery; only people with the link can use it.")}</p>
+          )}
+          {/* 断った経緯ごとに文を分ける（自動チェック・運営者の確認・公開後の報告。第2期 U20） */}
+          {img.status === "rejected" && (
+            <p className="row__note">
+              {img.autoBlocked
+                ? t("自動チェックで、規約に合わない可能性が高いと判断したため、受け付けませんでした。", "The automatic check found it likely breaks the terms, so we didn’t accept it.")
+                : img.rejectReason === "reported"
+                  ? t(`${REJECT_LABELS.reported.ja}。`, `${REJECT_LABELS.reported.en}.`)
+                  : img.rejectReason
+                    ? t(`公開を見送りました。理由: ${REJECT_LABELS[img.rejectReason].ja}。`, `We didn’t publish it. Reason: ${REJECT_LABELS[img.rejectReason].en}.`)
+                    : t("規約に合わないため、公開を見送りました。", "We didn’t publish it because it doesn’t meet our terms.")}
+            </p>
+          )}
           {img.status === "hidden" && <p className="row__note">{t("報告を受けたため、確認のあいだ非公開にしています。", "It was reported, so it’s hidden while we review it.")}</p>}
         </div>
         <div className="row__actions">
@@ -126,6 +183,7 @@ function Mine({ images }: { images: Props["images"] }) {
               type="button"
               className="btn btn--small"
               onClick={() => copyMarkdown(img, { remember: img.status === "published" })}
+              // 最近の列はギャラリーのものだけ（限定公開・リンクで共有は残さない）
               // どの行のボタンか読み上げで分かるよう、文字と投稿日を入れる（第2期 U23）
               aria-label={t(`${img.caption}（${dateOf(img.createdAt)}）の Markdown をコピー`, `Copy Markdown for ${img.caption} (${dateOf(img.createdAt)})`)}
             >

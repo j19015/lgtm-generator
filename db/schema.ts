@@ -24,6 +24,7 @@ export const images = sqliteTable(
     // 表示用のライセンス名（CC BY 4.0 など）
     license: text("license"),
     licenseUrl: text("license_url"),
+    // unlisted: 確認は済んだが、投稿者がギャラリーに出さないことを選んだ（リンクを知る人だけ。第2期 U5）
     // pending: 投稿の審査待ち（投稿者と管理者だけが見られる）
     // published: 一覧に出る / hidden: 通報が重なった、または管理者が隠した / rejected: 審査で断った
     status: text("status").notNull().default("published"),
@@ -42,6 +43,10 @@ export const images = sqliteTable(
     // チェックの中身（確率と理由）を JSON で
     aiResult: text("ai_result"),
     createdAt: text("created_at").notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+    // 投稿者がギャラリーに出すことを選んだか（第2期 U5）。0 なら確認が済んでも「unlisted」（リンクを知る人だけ）にする
+    listed: integer("listed").notNull().default(1),
+    // 見送った・消した理由（第2期 U20）。face / others-work / other / reported（公開後に報告を受けて消した）。src/reject-reasons.ts
+    rejectReason: text("reject_reason"),
     // 検索で比べる文字列（src/search-text.ts）。読むときに計算する生成列で、保存はしない
     searchText: text("search_text").generatedAlwaysAs(sql.raw(searchTextSql()), { mode: "virtual" }),
   },
@@ -83,3 +88,9 @@ export const copyMarks = sqliteTable(
   },
   (t) => [uniqueIndex("copy_marks_day_client_image").on(t.day, t.clientHash, t.imageId)],
 );
+
+// 投稿を止めた人（第2期 U18）。規約の「繰り返した人は投稿できなくすることがある」のため。管理者が審査の画面から足す
+export const blockedUploaders = sqliteTable("blocked_uploaders", {
+  userId: text("user_id").primaryKey(),
+  createdAt: text("created_at").notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+});

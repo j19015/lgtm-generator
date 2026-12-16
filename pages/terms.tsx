@@ -53,7 +53,7 @@ function TermsEn() {
 
       <h2>Reports and removal</h2>
       <ul>
-        <li>To report a problem with an image, use “Report a problem” on its detail page. When an image gets 3 reports, it is hidden automatically and the operator reviews it.</li>
+        <li>To report a problem with an image, use “Report a problem” on its detail page. When an image gets 3 reports, it is hidden automatically and the operator reviews it. Images not yet reviewed, and images the automatic check flagged, are hidden after a single report.</li>
         <li>If your work is being used without permission, please contact us through a report as well. We will remove it after checking.</li>
         <li>We may stop people who repeatedly upload images that break these terms from uploading.</li>
       </ul>
@@ -126,7 +126,7 @@ function TermsJa() {
 
       <h2>報告と削除</h2>
       <ul>
-        <li>問題のある画像は、詳細ページの「問題を報告」から知らせてください。報告が3件集まると自動で非公開になり、運営者が確認します。</li>
+        <li>問題のある画像は、詳細ページの「問題を報告」から知らせてください。報告が3件集まると自動で非公開になり、運営者が確認します。確認前の画像と、自動チェックで要注意だった画像は、1件で非公開になります。</li>
         <li>
           自分の作品が無断で使われている場合も、同じく報告からご連絡ください。確認のうえ削除します。
         </li>

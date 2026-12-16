@@ -1,4 +1,4 @@
-import { images, reports } from "@schema";
+import { blockedUploaders, images, reports } from "@schema";
 import { HTTPException } from "hono/http-exception";
 import { defineHandler, defineHead } from "void";
 import type { InferProps } from "void";
@@ -20,7 +20,7 @@ export const loader = defineHandler(async (c) => {
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   // 互いに関係しない読み取りは同時に投げる
   // 一覧は 100 件で切るので、見出しには全体の件数も出す（第2期 U25）
-  const flaggedWhere = or(eq(images.status, "hidden"), and(eq(images.status, "published"), gt(images.reportCount, 0)));
+  const flaggedWhere = or(eq(images.status, "hidden"), and(inArray(images.status, ["published", "unlisted"]), gt(images.reportCount, 0)));
   const [pending, [{ n: autoBlocked }], flagged, [{ n: pendingTotal }], [{ n: flaggedTotal }]] = await Promise.all([
     db
       .select()
@@ -49,14 +49,35 @@ export const loader = defineHandler(async (c) => {
         .where(inArray(reports.imageId, flagged.map((f) => f.id)))
         .orderBy(desc(reports.createdAt))
     : [];
+  // 投稿者ごとの、これまでの扱い（公開・見送りの数）と、投稿を止めているか（第2期 U18）。
+  // 読むのは一覧に出ている投稿者の行だけ（images_uploader の索引）
+  const uploaderIds = [...new Set([...pending, ...flagged].map((r) => r.uploaderId).filter((x): x is string => !!x))];
+  const [history, blocked] = uploaderIds.length
+    ? await Promise.all([
+        db
+          .select({ uploaderId: images.uploaderId, status: images.status, n: count() })
+          .from(images)
+          .where(inArray(images.uploaderId, uploaderIds))
+          .groupBy(images.uploaderId, images.status),
+        db.select({ userId: blockedUploaders.userId }).from(blockedUploaders).where(inArray(blockedUploaders.userId, uploaderIds)),
+      ])
+    : [[], []];
+  const blockedSet = new Set(blocked.map((b) => b.userId));
+  const uploaderOf = (id: string | null) => {
+    if (!id) return null;
+    const rows = history.filter((h) => h.uploaderId === id);
+    const n = (...st: string[]) => rows.filter((h) => st.includes(h.status)).reduce((a, h) => a + h.n, 0);
+    return { published: n("published", "unlisted"), rejected: n("rejected"), blocked: blockedSet.has(id) };
+  };
   return {
     autoBlocked,
     pendingTotal,
     flaggedTotal,
-    pending: pending.map((r) => ({ ...presentOwn(r, origin), uploaderName: r.uploaderName, source: r.source, ai: parseAi(r.aiResult) })),
+    pending: pending.map((r) => ({ ...presentOwn(r, origin), uploaderName: r.uploaderName, uploaderStats: uploaderOf(r.uploaderId), uploaderId: r.uploaderId, source: r.source, ai: parseAi(r.aiResult) })),
     flagged: flagged.map((r) => ({
       ...presentOwn(r, origin),
       uploaderName: r.uploaderName,
+      uploaderStats: uploaderOf(r.uploaderId), uploaderId: r.uploaderId,
       source: r.source,
       ai: parseAi(r.aiResult),
       // 確認前（限定公開）のまま報告で隠れた投稿。戻すときは公開せず確認待ちに戻す
