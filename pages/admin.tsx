@@ -355,7 +355,7 @@ export default function Admin({ pending, flagged, topic, autoBlocked, pendingTot
 
       {/* 自動で集めた写真のうち、題材が LGTM に向かないとして隠したもの（src/photo-topics.ts）。
           人が確かめる必要はないので、件数はナビに数えず、畳んでおく。誤って外したものだけ戻す */}
-      {topicHidden.length > 0 && (
+      {topic.length > 0 && (
         <section aria-labelledby="topic-title">
           <details className="topic">
             <summary>
@@ -364,6 +364,7 @@ export default function Admin({ pending, flagged, topic, autoBlocked, pendingTot
               </h2>
             </summary>
             <p className="status">自動で集めた写真のうち、LGTM に向かない題材としてギャラリーから外したものです。確認は要りません。誤って外したものだけ戻してください。</p>
+            {topicHidden.length === 0 && <p className="status">すべて戻しました。</p>}
             <ul className="rows">
               {topicHidden.map((img) => (
                 <li key={img.id} id={`row-${img.id}`} className="row row--review">

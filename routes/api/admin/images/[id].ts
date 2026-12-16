@@ -85,10 +85,11 @@ export const POST = defineHandler(async (c) => {
     if (row.status === "hidden") await db.delete(reports).where(eq(reports.imageId, id));
     await db
       .update(images)
-      .set({ status: reviewedStatus, reviewedAt: now, ...(row.status === "hidden" ? { reportCount: 0 } : {}) })
+      .set({ status: reviewedStatus, reviewedAt: now, rejectReason: null, ...(row.status === "hidden" ? { reportCount: 0 } : {}) })
       .where(eq(images.id, id));
   } else if (action === "hide") {
-    await db.update(images).set({ status: "hidden", reviewedAt: now }).where(eq(images.id, id));
+    // 人が隠したものは報告の欄に出す（題材で隠した印が残っていれば外す）
+    await db.update(images).set({ status: "hidden", reviewedAt: now, rejectReason: null }).where(eq(images.id, id));
   } else {
     await db.delete(reports).where(eq(reports.imageId, id));
     // 確認前の投稿は、報告を取り消しても確認待ちに戻すだけにする。
