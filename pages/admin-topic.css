@@ -1,0 +1,12 @@
+/* 審査画面の「題材で外したもの」。確認は要らないので畳んでおく */
+.topic > summary {
+  cursor: pointer;
+}
+
+.topic > summary .section-title {
+  display: inline;
+}
+
+.topic > .status {
+  margin-block: 12px 0;
+}

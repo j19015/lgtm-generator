@@ -95,7 +95,8 @@ export const POST = defineHandler(async (c) => {
     // 戻すと同時に公開すると、誰も確認していない画像がギャラリーに出てしまう
     await db
       .update(images)
-      .set(neverReviewed ? { status: "pending", reportCount: 0 } : { status: reviewedStatus, reportCount: 0, reviewedAt: now })
+      // 題材で隠したもの（reject-reasons.ts の TOPIC_REASON）を戻すときは、その印も外す
+      .set(neverReviewed ? { status: "pending", reportCount: 0, rejectReason: null } : { status: reviewedStatus, reportCount: 0, reviewedAt: now, rejectReason: null })
       .where(eq(images.id, id));
   }
   // 公開をやめた画像は、このデータセンターのキャッシュからも消す（ほかは最長1日で消える）
