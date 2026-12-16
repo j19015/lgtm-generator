@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://lgtmkit.com"><b>lgtmkit.com</b></a> ·
-  <a href="https://lgtmkit.com/extension">Chrome extension</a> ·
+  <a href="https://lgtmkit.com/en/extension">Chrome extension</a> ·
   <a href="https://lgtmkit.com/en/docs/mcp">MCP server</a> ·
   <a href="https://lgtmkit.com/en/docs/api">API</a> ·
   <a href="README.ja.md">日本語</a>
