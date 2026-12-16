@@ -43,3 +43,9 @@
 ## 関連
 
 - 利用状況の調べ方: プロジェクトのメモ（usage）
+
+## 追記: 本番のデプロイが止まった
+
+- #86 をマージした後、deploy.yml の `void deploy` が `Destructive migrations detected without pragma` で止まりました。`DROP INDEX` を含むマイグレーションには、先頭に `-- void:allow-destructive` が要ります。
+- ローカルの `npm run db:migrate` も同じ文で失敗していましたが、出力の末尾だけを見ていて見落としていました。消すのは索引だけでデータは消えないので、pragma を足しました（#87）。
+- 直した後は `EXPLAIN QUERY PLAN` が `SEARCH images USING INDEX images_status_copies_created (status=?)` だけになり、一時的な B-tree を使わなくなりました。
