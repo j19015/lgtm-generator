@@ -117,7 +117,7 @@ function Mine({ images }: { images: Props["images"] }) {
                 )}
               </p>
             ))}
-          {img.status === "rejected" && <p className="row__note">{t("規約に合わないため、公開を見送りました。", "We didn’t publish it because it doesn’t fit the terms.")}</p>}
+          {img.status === "rejected" && <p className="row__note">{t("規約に合わないため、公開を見送りました。", "We didn’t publish it because it doesn’t meet our terms.")}</p>}
           {img.status === "hidden" && <p className="row__note">{t("報告を受けたため、確認のあいだ非公開にしています。", "It was reported, so it’s hidden while we review it.")}</p>}
         </div>
         <div className="row__actions">

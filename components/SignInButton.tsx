@@ -43,7 +43,7 @@ export function SignInButton({
     } catch {
       setBusy(false);
       toast(
-        lang === "en" ? "Couldn’t start signing in. Wait a moment and try again" : "ログインを始められませんでした。少し待ってからもう一度お試しください",
+        lang === "en" ? "Couldn’t start sign-in. Wait a moment and try again" : "ログインを始められませんでした。少し待ってからもう一度お試しください",
         "error",
       );
     }

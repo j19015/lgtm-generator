@@ -166,7 +166,7 @@ function UploadForm() {
       <div className="gate">
         {/* 表示したらここへフォーカスを移す（フォームが入れ替わって、読み上げでは何が起きたか分からないため） */}
         <h1 className="page-title" tabIndex={-1} ref={doneRef}>
-          {t("受け付けました", "Received")}
+          {t("受け付けました", "Upload received")}
         </h1>
         <img className="panel__result" src={done.imageUrl} alt={caption} width={800} height={500} />
         {done.shareable ? (
@@ -318,7 +318,7 @@ function UploadForm() {
           {/* 押せない理由を、押せないあいだだけ出す */}
           {(!file || !agree) && !sending && (
             <p id="send-hint" className="send-hint">
-              {!file ? t("画像を選ぶと送れます。", "Choose an image to send.") : t("利用規約への同意にチェックすると送れます。", "Check the box to agree to the terms to send.")}
+              {!file ? t("画像を選ぶと送れます。", "Choose an image to send.") : t("利用規約への同意にチェックすると送れます。", "Agree to the terms to send.")}
             </p>
           )}
           <p className="panel__note">{t("公開までに少し時間がかかります。投稿は1日10枚までです。", "Publishing takes a little while. You can upload up to 10 images a day.")}</p>

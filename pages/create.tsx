@@ -156,7 +156,7 @@ export default function Create() {
         <p className="lede">
           {t(
             "誰でも使ってよい写真（Wikimedia Commons の CC0・CC BY・パブリックドメイン）だけを探せます。英語のキーワードのほうがたくさん見つかります。",
-            "Search only photos that anyone may use (CC0, CC BY, and public domain works on Wikimedia Commons).",
+            "Search photos anyone is free to use (CC0, CC BY, and public domain works on Wikimedia Commons).",
           )}
         </p>
 
@@ -318,7 +318,7 @@ export default function Create() {
 
               {/* 作っているあいだも disabled にしない（フォーカスが body に落ちるため）。二度押しは create() が止める */}
               <button type="button" className="btn btn--ink btn--block" disabled={!selected} aria-disabled={creating || undefined} onClick={create}>
-                {creating ? t("作っています…", "Making…") : t("この写真で作る", "Make with this photo")}
+                {creating ? t("作っています…", "Making…") : t("この写真で作る", "Use this photo")}
               </button>
               <p className="panel__note">{t("800×500 の WebP になり、ギャラリーに公開されます。プレビューは目安です。", "It becomes an 800×500 WebP and is added to the gallery. The preview is approximate.")}</p>
             </>

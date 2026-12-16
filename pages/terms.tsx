@@ -14,10 +14,14 @@ function TermsEn() {
       <h1 className="page-title">Terms of use</h1>
       <p className="terms__updated">Last updated: {updatedLabelEn(TERMS_VERSION)}</p>
       <p>
-        lgtmkit (“the service”) is a service run by an individual for sharing LGTM images to paste in code reviews. Please read these terms before using it.
+        lgtmkit (“the service”) is run by an individual for sharing LGTM images to paste in code reviews. Please read these terms before using it.
       </p>
       <p>
-        This English version is a translation for your convenience. If it differs from the <Link href="/terms">Japanese version</Link>, the Japanese version prevails.
+        This English version is a translation for your convenience. If it differs from the{" "}
+        <a href="/terms" hrefLang="ja" lang="ja">
+          Japanese version
+        </a>
+        , the Japanese version prevails.
       </p>
 
       <h2 id="use">Using images</h2>
@@ -26,7 +30,7 @@ function TermsEn() {
         <li>
           Images made from Wikimedia Commons photos follow the license of the original photo. For CC BY photos, keep the credit on the detail page (the copied Markdown links to the detail page).
         </li>
-        <li>Images uploaded by users may be used as LGTM images in code reviews and similar contexts.</li>
+        <li>Images uploaded by users may be used only as LGTM images in code reviews and similar contexts.</li>
       </ul>
 
       <h2>Uploading</h2>
@@ -51,7 +55,7 @@ function TermsEn() {
       <ul>
         <li>To report a problem with an image, use “Report a problem” on its detail page. When an image gets 3 reports, it is hidden automatically and the operator reviews it.</li>
         <li>If your work is being used without permission, please contact us through a report as well. We will remove it after checking.</li>
-        <li>We may block people who repeatedly upload images against these terms.</li>
+        <li>We may stop people who repeatedly upload images that break these terms from uploading.</li>
       </ul>
 
       <h2>What we record</h2>
@@ -67,7 +71,7 @@ function TermsEn() {
           We use Cloudflare Web Analytics to count page views. It doesn’t use cookies or collect personally identifiable information such as IP addresses.
         </li>
         <li>
-          We use cookies to remember your sign-in, your color theme, and your recently copied images and favorites (image IDs only). We don’t use them for ads or tracking.
+          We use cookies to remember your sign-in, your color theme, and your recently copied images and favorites (image IDs only). We don’t use them for ads or analytics.
         </li>
       </ul>
 

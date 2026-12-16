@@ -11,6 +11,6 @@ export function errorText(err: unknown, fallback: string): string {
 
 // 応答から文を作る。ログインが切れたとき（401）は本文が素の "Unauthorized" なので、こちらで言い換える
 export function responseError(res: Response, data: { error?: string } | null | undefined): Error {
-  if (res.status === 401) return new Error(tr("ログインが切れました。ログインし直してから、もう一度お試しください", "You’ve been signed out. Sign in again and try once more"));
+  if (res.status === 401) return new Error(tr("ログインが切れました。ログインし直してから、もう一度お試しください", "Your session expired. Sign in and try again"));
   return new Error(data?.error);
 }

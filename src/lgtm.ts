@@ -157,7 +157,7 @@ export async function createFromPhoto(opts: {
   }
   if (existing) return { id: existing.id, existed: true };
   if (opts.canCreate && !(await opts.canCreate())) {
-    throw new GenerateError(429, "今日はたくさん作られたため、新しく作るのを止めています。ギャラリーの画像を使うか、明日またどうぞ", "So many images were made today that creating is paused. Use one from the gallery, or try again tomorrow");
+    throw new GenerateError(429, "今日はたくさん作られたため、新しく作るのを止めています。ギャラリーの画像を使うか、明日またどうぞ", "Image creation is paused for today due to high volume. Use one from the gallery, or try again tomorrow");
   }
 
   // ライセンスとクレジットは、画面から送られた値ではなく Commons から取り直す。

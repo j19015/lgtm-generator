@@ -26,7 +26,7 @@ export const DELETE = defineHandler(async (c) => {
   // 通報で隠れた画像は、管理者が確かめるまで消せない（画像と通報が証拠として要る。公開からは外れている）。
   // 確かめた後（最後の通報より後に reviewedAt がある）なら消せる
   if (row.status === "hidden" && row.reportCount > 0 && (await reviewPending(id, row.reviewedAt))) {
-    return c.json({ error: t("通報を確かめているあいだは消せません。確認が済むまでお待ちください", "You can’t delete this while we review a report about it. Please wait until the review is done") }, 409);
+    return c.json({ error: t("通報を確かめているあいだは消せません。確認が済むまでお待ちください", "You can’t delete this while we review a report about it. Please try again after the review") }, 409);
   }
   await deleteImageFiles(row.r2Key);
   await db.delete(reports).where(eq(reports.imageId, id));
