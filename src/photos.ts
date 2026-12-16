@@ -8,6 +8,8 @@
 //
 // 2026-12-14: 最初は Openverse を使ったが、Workers からの通信は登録キーがあっても 429（error 1015）になった。
 
+import { unsuitableTopic } from "./photo-topics";
+
 const API = "https://commons.wikimedia.org/w/api.php";
 // Wikimedia の User-Agent の決まりに沿って、連絡先（リポジトリ）を入れる
 const UA = "lgtm-generator/1.0 (https://github.com/j19015/lgtmkit)";
@@ -24,6 +26,8 @@ export type PhotoResult = {
 };
 
 export type Photo = PhotoResult & {
+  // Commons のカテゴリ名（隠しカテゴリを除く。"Category:" は外した形）。題材の判定（src/photo-topics.ts）に使う
+  categories: string[];
   creatorUrl: string | null;
   licenseUrl: string | null;
   // 文字を載せるために取りに行く画像（幅 1600px の縮小版。元が小さければ元画像）
@@ -40,7 +44,8 @@ type ImageInfo = {
   mime: string;
   extmetadata?: Meta;
 };
-type Page = { pageid: number; title: string; index?: number; imageinfo?: ImageInfo[] };
+// categoriesCut: カテゴリが上限（cllimit）で切れて、全部は届いていないページ（query() が付ける）
+type Page = { pageid: number; title: string; index?: number; imageinfo?: ImageInfo[]; categories?: { title: string }[]; categoriesCut?: boolean };
 
 export function isPhotoId(v: unknown): v is string {
   return typeof v === "string" && /^[1-9][0-9]{0,11}$/.test(v);
@@ -90,6 +95,15 @@ function toPhoto(p: Page): Photo | null {
   if (!license) return null;
   const meta = info.extmetadata ?? {};
   const title = stripHtml(meta.ObjectName?.value) ?? p.title.replace(/^File:/, "").replace(/\.[a-z]+$/i, "");
+  // カテゴリが全部届いていない写真は、題材を確かめきれないので使わない
+  if (p.categoriesCut) return null;
+  const categories = (p.categories ?? []).map((c) => c.title.replace(/^Category:/, ""));
+  // LGTM に向かない題材（奴隷・戦争・死骸など）は、作品名・ファイル名・カテゴリで外す
+  const topic = unsuitableTopic([title, p.title, ...categories]);
+  if (topic) {
+    console.log(`[photos] skipped ${p.pageid} (${topic})`);
+    return null;
+  }
   return {
     id: String(p.pageid),
     title,
@@ -102,6 +116,7 @@ function toPhoto(p: Page): Photo | null {
     licenseUrl: license.url,
     sourceUrl: info.descriptionurl,
     downloadUrl: info.width > 1600 && info.thumburl ? info.thumburl : info.url,
+    categories,
   };
 }
 
@@ -116,10 +131,15 @@ async function query(params: Record<string, string>, opts: { cache?: boolean } =
     data = await request(qs, false);
   }
   if (data.error) throw new Error(`Commons API error: ${data.error.code ?? ""} ${data.error.info ?? ""}`.trim());
-  return data.query?.pages ?? [];
+  const pages = data.query?.pages ?? [];
+  // カテゴリは全ファイル分で 500 件までで、ページ ID の順に入る。切れたときは continue.clcontinue が「<ページ ID>|<カテゴリ>」になり、
+  // そのページは途中まで、それより大きい ID のページは 1 件も届いていない
+  const cut = Number.parseInt(data.continue?.clcontinue?.split("|")[0] ?? "", 10);
+  if (Number.isSafeInteger(cut)) for (const p of pages) if (p.pageid >= cut) p.categoriesCut = true;
+  return pages;
 }
 
-type ApiResponse = { query?: { pages?: Page[] }; error?: { code?: string; info?: string } };
+type ApiResponse = { query?: { pages?: Page[] }; continue?: { clcontinue?: string }; error?: { code?: string; info?: string } };
 
 async function request(qs: URLSearchParams, cache: boolean): Promise<ApiResponse> {
   const res = await fetch(`${API}?${qs}`, {
@@ -130,8 +150,12 @@ async function request(qs: URLSearchParams, cache: boolean): Promise<ApiResponse
   return (await res.json()) as ApiResponse;
 }
 
+// カテゴリも同じ問い合わせで取る（題材の判定に使う。問い合わせの回数は増えない）。
+// cllimit は 1 回の応答の全ファイル分の上限（500）。50 枚でふつうは収まる。収まらなかった分のファイルは使わない（query() の categoriesCut）
 const IMAGEINFO = {
-  prop: "imageinfo",
+  prop: "imageinfo|categories",
+  clshow: "!hidden",
+  cllimit: "max",
   iiprop: "url|size|mime|extmetadata",
   iiextmetadatafilter: "License|LicenseShortName|LicenseUrl|Artist|ObjectName|Restrictions",
 };
@@ -160,7 +184,7 @@ export async function searchPhotos(
     .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
     .map(toPhoto)
     .filter((p): p is Photo => !!p && (p.width ?? 0) >= 640 && (p.height ?? 0) >= 400)
-    .map(({ creatorUrl: _c, licenseUrl: _l, downloadUrl: _d, ...rest }) => rest);
+    .map(({ creatorUrl: _c, licenseUrl: _l, downloadUrl: _d, categories: _g, ...rest }) => rest);
   return { results, hasMore: pages.length >= PAGE_SIZE && page < 10 };
 }
 
@@ -186,7 +210,7 @@ export async function categoryPhotos(category: string, from: string, limit = PAG
   return pages
     .map(toPhoto)
     .filter((p): p is Photo => !!p && (p.width ?? 0) >= 640 && (p.height ?? 0) >= 400)
-    .map(({ creatorUrl: _c, licenseUrl: _l, downloadUrl: _d, ...rest }) => rest);
+    .map(({ creatorUrl: _c, licenseUrl: _l, downloadUrl: _d, categories: _g, ...rest }) => rest);
 }
 
 export async function getPhoto(id: string): Promise<Photo | null> {
