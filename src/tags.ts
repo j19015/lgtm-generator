@@ -190,7 +190,7 @@ const RULES: Record<Exclude<Tag, "cute" | "animal">, Rule> = {
       "hund",
       "dog breed",
     ],
-    not: ["prairie dog", "hot dog", "hot dogs", "raccoon dog", "sea dog", "dog rose", "dog s tooth", "isle of dogs"],
+    not: ["prairie dog", "hot dog", "hot dogs", "raccoon dog", "sea dog", "dog rose", "dog s tooth", "isle of dogs", "sun dog"],
   },
   bird: {
     words: [
