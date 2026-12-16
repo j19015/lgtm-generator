@@ -16,7 +16,7 @@
 
 /* 404 のページ（.lost）では、英語版も無いので案内とフッターの切り替えを出さない */
 body:has(.lost) .lang-hint,
-body:has(.lost) .colophon__links a[hreflang] {
+body:has(.lost) .colophon li:has(> a[hreflang]) {
   display: none;
 }
 

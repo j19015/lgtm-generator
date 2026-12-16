@@ -4,6 +4,7 @@ import { SignInButton } from "../components/SignInButton";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { LANG_HINT_COOKIE, switchTarget } from "../src/locale";
 import "../components/lang-hint.css";
+import "../components/footer.css";
 import { LangMenu } from "../components/LangMenu";
 import { ThemeSwitch } from "../components/ThemeSwitch";
 import { localePath, useLang } from "../components/i18n";
@@ -141,32 +142,87 @@ export default function Layout({ children }: { children: ReactNode }) {
       <main id="main" className="main" tabIndex={-1}>
         {children}
       </main>
+      {/* フッター。リンクを「画像・ツール・lgtmkit」の3列に分け、下にロゴを大きく置く（footer.design の Grid・Large Type の型）。
+          並びは components/footer.css */}
       <footer className="colophon">
-        {en ? (
-          <p>
-            Photos are CC0, CC BY, and public domain works from <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a>, plus user uploads.
-            Credits are on each image’s detail page.
-          </p>
-        ) : (
-          <p>
-            写真は <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a> の CC0・CC BY・パブリックドメインの作品と、利用者の投稿です。{""}
-            クレジットは各画像の詳細ページにあります。
-          </p>
-        )}
-        <p className="colophon__links">
-          <Link href={localePath(lang, "/about")}>{en ? "How to use" : "使い方"}</Link>
-          <Link href={localePath(lang, "/ranking")}>{en ? "Weekly ranking" : "週間ランキング"}</Link>
-          <Link href={localePath(lang, "/extension")}>{en ? "Chrome extension" : "Chrome 拡張"}</Link>
-          <Link href={localePath(lang, "/docs/api")}>API</Link>
-          <Link href={localePath(lang, "/docs/mcp")}>MCP</Link>
-          <Link href={localePath(lang, "/terms")}>{en ? "Terms" : "利用規約"}</Link>
-          <a href="https://github.com/j19015/lgtmkit" rel="noopener">GitHub</a>
-          <LangSwitch target={other} />
-          {sponsorsUrl && (
-            <a href={sponsorsUrl} rel="noopener">
-              {en ? "Sponsor" : "支援する"}
-            </a>
+        <div className="colophon__top">
+          {en ? (
+            <p className="colophon__note">
+              Photos are CC0, CC BY, and public domain works from <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a>, plus
+              user uploads. Credits are on each image’s detail page.
+            </p>
+          ) : (
+            <p className="colophon__note">
+              写真は <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a> の CC0・CC BY・パブリックドメインの作品と、利用者の投稿です。{""}
+              クレジットは各画像の詳細ページにあります。
+            </p>
           )}
+          <nav className="colophon__cols" aria-label={en ? "Footer" : "フッター"}>
+            <div className="colophon__col">
+              <h2 className="colophon__head">{en ? "Images" : "画像"}</h2>
+              <ul>
+                <li>
+                  <Link href={localePath(lang, "/")}>{en ? "Gallery" : "ギャラリー"}</Link>
+                </li>
+                <li>
+                  <Link href={localePath(lang, "/ranking")}>{en ? "Weekly ranking" : "週間ランキング"}</Link>
+                </li>
+                <li>
+                  <Link href={localePath(lang, "/create")}>{en ? "Make from a photo" : "写真から作る"}</Link>
+                </li>
+                <li>
+                  <Link href={localePath(lang, "/upload")}>{en ? "Upload" : "投稿する"}</Link>
+                </li>
+              </ul>
+            </div>
+            <div className="colophon__col">
+              <h2 className="colophon__head">{en ? "Tools" : "ツール"}</h2>
+              <ul>
+                <li>
+                  <Link href={localePath(lang, "/extension")}>{en ? "Chrome extension" : "Chrome 拡張"}</Link>
+                </li>
+                <li>
+                  <Link href={localePath(lang, "/docs/github-action")}>GitHub Action</Link>
+                </li>
+                <li>
+                  <Link href={localePath(lang, "/docs/api")}>API</Link>
+                </li>
+                <li>
+                  <Link href={localePath(lang, "/docs/mcp")}>MCP</Link>
+                </li>
+              </ul>
+            </div>
+            <div className="colophon__col">
+              <h2 className="colophon__head">lgtmkit</h2>
+              <ul>
+                <li>
+                  <Link href={localePath(lang, "/about")}>{en ? "How to use" : "使い方"}</Link>
+                </li>
+                <li>
+                  <Link href={localePath(lang, "/terms")}>{en ? "Terms" : "利用規約"}</Link>
+                </li>
+                <li>
+                  <a href="https://github.com/j19015/lgtmkit" rel="noopener">
+                    GitHub
+                  </a>
+                </li>
+                {sponsorsUrl && (
+                  <li>
+                    <a href={sponsorsUrl} rel="noopener">
+                      {en ? "Sponsor" : "支援する"}
+                    </a>
+                  </li>
+                )}
+                <li>
+                  <LangSwitch target={other} />
+                </li>
+              </ul>
+            </div>
+          </nav>
+        </div>
+        {/* 飾りのロゴ。読み上げには出さない（名前はヘッダーにある） */}
+        <p className="colophon__mark" aria-hidden="true">
+          LGTM
         </p>
       </footer>
       <Toaster />
