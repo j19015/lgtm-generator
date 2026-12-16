@@ -6,20 +6,21 @@
 //
 // 画面からも読むので、DB に触るもの（src/image-tags.ts）と分けておく
 
+// about: タグごとのページ（/tags/cat）の題に使う言い方（「猫の LGTM 画像」「Cat LGTM images」）。検索で打たれる形に寄せる
 export const TAGS = [
-  { key: "cat", ja: "猫", en: "Cats" },
-  { key: "dog", ja: "犬", en: "Dogs" },
-  { key: "cute", ja: "かわいい", en: "Cute" },
-  { key: "bird", ja: "鳥", en: "Birds" },
-  { key: "animal", ja: "動物", en: "Animals" },
-  { key: "sea-life", ja: "海の生き物", en: "Sea life" },
-  { key: "plant", ja: "花・植物", en: "Plants" },
-  { key: "mushroom", ja: "きのこ", en: "Mushrooms" },
-  { key: "landscape", ja: "風景", en: "Landscapes" },
-  { key: "sky", ja: "空・宇宙", en: "Sky & space" },
-  { key: "food", ja: "食べ物", en: "Food" },
-  { key: "vehicle", ja: "乗り物", en: "Vehicles" },
-  { key: "city", ja: "街・建物", en: "Cities" },
+  { key: "cat", ja: "猫", en: "Cats", aboutJa: "猫", aboutEn: "Cat" },
+  { key: "dog", ja: "犬", en: "Dogs", aboutJa: "犬", aboutEn: "Dog" },
+  { key: "cute", ja: "かわいい", en: "Cute", aboutJa: "かわいい動物", aboutEn: "Cute animal" },
+  { key: "bird", ja: "鳥", en: "Birds", aboutJa: "鳥", aboutEn: "Bird" },
+  { key: "animal", ja: "動物", en: "Animals", aboutJa: "動物", aboutEn: "Animal" },
+  { key: "sea-life", ja: "海の生き物", en: "Sea life", aboutJa: "海の生き物", aboutEn: "Sea life" },
+  { key: "plant", ja: "花・植物", en: "Plants", aboutJa: "花・植物", aboutEn: "Flower & plant" },
+  { key: "mushroom", ja: "きのこ", en: "Mushrooms", aboutJa: "きのこ", aboutEn: "Mushroom" },
+  { key: "landscape", ja: "風景", en: "Landscapes", aboutJa: "風景", aboutEn: "Landscape" },
+  { key: "sky", ja: "空・宇宙", en: "Sky & space", aboutJa: "空・宇宙", aboutEn: "Sky & space" },
+  { key: "food", ja: "食べ物", en: "Food", aboutJa: "食べ物", aboutEn: "Food" },
+  { key: "vehicle", ja: "乗り物", en: "Vehicles", aboutJa: "乗り物", aboutEn: "Vehicle" },
+  { key: "city", ja: "街・建物", en: "Cities", aboutJa: "街・建物", aboutEn: "City" },
 ] as const;
 
 export type Tag = (typeof TAGS)[number]["key"];
@@ -34,6 +35,15 @@ export function tagLabel(tag: Tag, lang: "ja" | "en"): string {
   const t = TAGS.find((x) => x.key === tag)!;
   return lang === "en" ? t.en : t.ja;
 }
+
+// タグごとのページの題（「猫の LGTM 画像」「Cat LGTM images」）
+export function tagPageTitle(tag: Tag, lang: "ja" | "en"): string {
+  const t = TAGS.find((x) => x.key === tag)!;
+  return lang === "en" ? `${t.aboutEn} LGTM images` : `${t.aboutJa}の LGTM 画像`;
+}
+
+// タグごとのページを検索に出す最少の枚数。少ないページは中身が薄く、検索エンジンにも評価されにくいので出さない（noindex、sitemap に載せない）
+export const MIN_INDEXED_TAG_IMAGES = 8;
 
 // images.tags の形（" cat cute animal "）から、決まった並び（TAGS の順）の配列にする。知らない語は捨てる
 export function parseTags(s: string | null | undefined): Tag[] {

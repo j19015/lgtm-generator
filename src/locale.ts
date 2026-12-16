@@ -16,8 +16,8 @@ export const EN_PAGES = [
   "/docs/mcp",
   "/docs/github-action",
 ] as const;
-// 英語版のある、パスに値を含むページ（画像の詳細）
-const EN_PATTERNS = [/^\/p\/[A-Za-z0-9_-]+$/];
+// 英語版のある、パスに値を含むページ（画像の詳細、タグごとのページ）
+const EN_PATTERNS = [/^\/p\/[A-Za-z0-9_-]+$/, /^\/tags\/[a-z-]+$/];
 
 function hasEnglish(path: string): boolean {
   return (EN_PAGES as readonly string[]).includes(path) || EN_PATTERNS.some((re) => re.test(path));

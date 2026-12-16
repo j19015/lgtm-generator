@@ -13,24 +13,28 @@ import { whoOf } from "../components/who";
 import { type CopyFormat, formatLabel } from "../components/copy-formats";
 import { CAPTION_GROUPS, type CaptionGroup } from "../src/captions";
 import { type Filter, JA_WORDS, filterParams, isFiltered } from "../src/filter";
-import { GALLERY_DEFAULT_SORT } from "../src/gallery-sort";
-import { TAGS, type Tag, tagLabel } from "../src/tags";
+import { GALLERY_DEFAULT_SORT, isGalleryPath, tagPagePath } from "../src/gallery-sort";
+import { TAGS, type Tag, tagLabel, tagPageTitle } from "../src/tags";
 import type { PublicImage } from "../src/present";
 import type { Props } from "./index.server";
 import "./first-visit.css";
 import "./tag-row.css";
 
-// 並び順と絞り込みを合わせた URL。よく使われている順・絞り込みなしなら "/" だけにする（英語版は "/en"）
-function galleryHrefFor(sort: string, seed: number | null, filter: Filter, lang: Lang): "/" | `/?${string}` {
+type GalleryPath = "/" | `/?${string}` | `/tags/${string}`;
+
+// 並び順と絞り込みを合わせた URL。よく使われている順・絞り込みなしなら "/" だけにする（英語版は "/en"）。
+// タグはパスに置く（/tags/cat?sort=new）。タグごとのページを検索の入り口にするため
+function galleryHrefFor(sort: string, seed: number | null, filter: Filter, lang: Lang): GalleryPath {
   return localePath(lang, galleryPath(sort, seed, filter));
 }
 
-function galleryPath(sort: string, seed: number | null, filter: Filter): "/" | `/?${string}` {
+function galleryPath(sort: string, seed: number | null, filter: Filter): GalleryPath {
   const p = new URLSearchParams();
   if (sort !== GALLERY_DEFAULT_SORT) p.set("sort", sort);
   if (sort === "random" && seed !== null) p.set("seed", String(seed));
-  const f = filterParams(filter);
+  const f = filterParams({ ...filter, tag: null });
   const qs = [p.toString(), f].filter(Boolean).join("&");
+  if (filter.tag) return `${tagPagePath(filter.tag)}${qs ? `?${qs}` : ""}`;
   return qs ? `/?${qs}` : "/";
 }
 
@@ -45,8 +49,6 @@ const SORT_SAID: Record<Lang, Record<string, string>> = {
   ja: { new: "新着順に並べました", popular: "よく使われている順に並べました", random: "シャッフルしました" },
   en: { new: "Sorted by newest", popular: "Sorted by most used", random: "Shuffled" },
 };
-// ギャラリーのパス（日本語と英語）
-const isGalleryPath = (path: string) => path === "/" || path === "/en";
 // ブラウザの「戻る・進む」でトップに来たか。足した分とフォーカスを戻すのは、このときだけ
 // （ロゴやメニューから来たときは、新しい 1 ページ目を見せる。作った・投稿した画像も出るように）
 let cameBack = false;
@@ -56,7 +58,19 @@ if (typeof window !== "undefined") {
   });
 }
 
-export default function Gallery({ sort, seed, filter, total, images, hasMore, recent: initialRecent, favorites: initialFavorites, goneFavorites, seen }: Props) {
+export default function Gallery({
+  sort,
+  seed,
+  filter,
+  total,
+  images,
+  hasMore,
+  recent: initialRecent,
+  favorites: initialFavorites,
+  goneFavorites,
+  seen,
+  tagPage,
+}: Props) {
   const router = useRouter();
   const lang = useLang();
   const en = lang === "en";
@@ -80,7 +94,9 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   const navigation = useNavigation();
   const busy = navigation.state === "loading" && isGalleryPath(navigation.location?.pathname ?? "");
   // スマホでは検索の行を畳んでおき、虫眼鏡で開く。絞り込んでいるときは開いたまま
-  const [finderOpen, setFinderOpen] = useState(filtered);
+  // タグだけで絞っているとき（タグごとのページ）は開かない。タグは下のタグの列で選んでいるため
+  const searching = filter.q !== "" || filter.caption !== null;
+  const [finderOpen, setFinderOpen] = useState(searching);
   const inputRef = useRef<HTMLInputElement>(null);
   const [shownView, setShownView] = useState(view);
   // 読み上げで知らせる文（並び順を替えた・足した枚数）
@@ -101,7 +117,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
     setPage(1);
     setMore(hasMore);
     setQ(filter.q);
-    if (filtered) setFinderOpen(true);
+    if (searching) setFinderOpen(true);
   }
   function toggleFinder() {
     const next = !finderOpen;
@@ -363,7 +379,27 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
 
   return (
     <>
-      {returning ? (
+      {tagPage ? (
+        // タグごとのページ（/tags/cat）。検索から来た人に、何のページかと使い方を先に見せる
+        <section className="intro intro--compact intro--tag">
+          <div>
+            <h1 className="intro__title">{tagPageTitle(tagPage, lang)}</h1>
+            <p className="intro__lead">
+              {/* 言葉や文字でさらに絞ったときの件数は、下の絞り込みの行に出す */}
+              {!searching && (en ? `${total ?? 0} images. ` : `${total ?? 0}枚。`)}
+              {en ? "Click one to copy Markdown you can paste into GitHub." : "画像を押すと、GitHub に貼れる Markdown がコピーされます。"}
+            </p>
+          </div>
+          <div className="intro__actions">
+            <button type="button" className="btn btn--ink" onClick={copyRandom}>
+              {randomLabel}
+            </button>
+            <Link href={localePath(lang, "/create")} className="btn btn--line">
+              {en ? "Make one from a photo" : "写真から作る"}
+            </Link>
+          </div>
+        </section>
+      ) : returning ? (
         // 2回目からは、説明を1行に畳んで画像を先に見せる
         <section className="intro intro--compact">
           <h1 className="intro__title">{en ? "LGTM images, straight into your PR." : "LGTM 画像を、PR にそのまま。"}</h1>
@@ -624,7 +660,8 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
           : ""}
       </p>
       <div>
-        {filtered && (
+        {/* タグごとのページでは、題と件数を上に出しているので、言葉や文字でさらに絞ったときだけ出す */}
+        {filtered && (!tagPage || searching) && (
           <p className="finder__result">
             {filter.q && <span className="finder__term">{en ? `“${filter.q}”` : `「${filter.q}」`}</span>}
             {filter.caption && <span className="finder__term finder__term--display">{CAPTION_GROUPS[filter.caption].label}</span>}
