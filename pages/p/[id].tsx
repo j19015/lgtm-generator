@@ -12,6 +12,7 @@ import type { Props } from "./[id].server";
 import { recentIdsFromCookie } from "../../src/recent";
 import { favoriteIdsFromCookie } from "../../src/favorites";
 import { type Tag, tagLabel } from "../../src/tags";
+import { tagPagePath } from "../../src/gallery-sort";
 import { TagEditor } from "../../components/TagEditor";
 import "./detail.css";
 import "../tag-row.css";
@@ -287,12 +288,12 @@ export default function Detail({ image, unreviewed, unlisted, newcomer: newcomer
             {en ? "Uploaded by" : "投稿:"} {image.uploader.name}
           </p>
         ) : null}
-        {/* タグ。押すとギャラリーでそのタグの画像を並べる（ギャラリーに出ない限定公開の画像には出さない） */}
+        {/* タグ。押すとそのタグのページ（/tags/:tag）へ（ギャラリーに出ない限定公開の画像には出さない） */}
         {!unreviewed && tags.length > 0 && (
           <ul className="detail__tags" aria-label={en ? "Tags" : "タグ"}>
             {tags.map((t) => (
               <li key={t}>
-                <Link href={localePath(lang, `/?tag=${t}`)} className="tag-chip">
+                <Link href={localePath(lang, tagPagePath(t))} className="tag-chip">
                   {tagLabel(t, lang)}
                 </Link>
               </li>

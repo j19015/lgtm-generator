@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "./clipboard";
 import { type FavoriteImage, favoriteIndex, favoriteRowShown, restoreFavorite, toggleFavorite, useIsFavorite } from "./favorites";
 import { FAVORITES_LIMIT } from "../src/favorites";
+import { isGalleryPath } from "../src/gallery-sort";
 import { tr, useLang } from "./i18n";
 import "./favorite-button.css";
 
@@ -40,7 +41,7 @@ export function FavoriteButton({
     } else if (result === "added") {
       setPop((n) => n + 1);
       // トップで列がまだ無いときは、下の画像が動かないよう、トップを開き直したときに出す
-      const later = (location.pathname === "/" || location.pathname === "/en") && !favoriteRowShown();
+      const later = isGalleryPath(location.pathname) && !favoriteRowShown();
       toast(
         later
           ? tr("お気に入りに入れました。ページを開き直すと、上に並びます", "Added to favorites. Reload the page to see them at the top")
