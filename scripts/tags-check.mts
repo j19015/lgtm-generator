@@ -43,6 +43,16 @@ const cases: Case[] = [
   ["Red fox in forest", ["Forests of Germany"], ["cute", "animal"]],
   ["Lion", ["Big cats", "Panthera leo"], ["animal"]],
   ["Erdfunkstelle Fuchsstadt", ["Satellite dishes in Germany"], []],
+  // 本番で見つかった誤り（2026-12-16）
+  ["European rabbit (Oryctolagus cuniculus) kitten", [], ["cute", "animal"]],
+  ["American Bird Grasshopper", [], ["animal"]],
+  ["Squirrel in Jardin botanique Roger-Van den Hende, Quebec city", [], ["cute", "animal"]],
+  ["Golden tabby and white kitten n01", [], ["cat", "cute", "animal"]],
+  ["Black hole - Messier 87", [], ["sky"]],
+  ["Piers Sellers spacewalk", [], ["sky"]],
+  ["Preparing and slicing carrots", [], ["food"]],
+  ["Marine algae in Gullmarsfjorden", [], ["plant"]],
+  ["Salto del Angel", ["Angel Falls"], ["landscape"]],
 ];
 
 let ng = 0;

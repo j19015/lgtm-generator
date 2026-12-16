@@ -51,3 +51,9 @@
 - GIPHY のタグの付け方: https://support.giphy.com/hc/en-us/articles/360026405951-Tagging-Best-Practices
 - Unsplash の自動タグ（Imagga の事例）: https://imagga.com/success-stories/unsplash-case-study
 - 除外スレッドの PR #88（写真のカテゴリを一緒に取るようにした）
+
+## 本番での確認（19:06 JST）
+
+- 19 時の cron で 104 枚にタグが付いた（タグあり 83 枚、該当なし 21 枚）。多い順に 動物 54・かわいい 38・鳥 13・風景 11・空・宇宙 10・猫 8・海の生き物 8・犬 6・食べ物 6。
+- 「動物」で絞る一覧の SQL は `rows_read` 216（タグの付いた 54 枚の約 4 倍）。公開中の全件（約 190 枚）を読む前の形より少なく、タグの画像が増えても比例するだけ。
+- 誤り: 「European rabbit kitten」が猫（ウサギの子も kitten と呼ぶ）、「American Bird Grasshopper」が鳥、「Squirrel in … Quebec city」が街。付かなかったもの: ブラックホール（Messier 87）、宇宙遊泳、ニンジン、海藻、エンジェルフォール（Angel Falls）。どれも例の表に足して直し（PR #91）、Commons の写真のタグを null に戻して cron に付け直させた。
