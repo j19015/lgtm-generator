@@ -218,7 +218,7 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
       <DocsSection id="tools" title={en ? "Tools" : "ツール"}>
         {en ? (
           <p>
-            Both tools pick from the same public images as the <Link href="/">gallery</Link> and return Markdown in the form <code>[![LGTM](image)](detail page)</code>. Words
+            Both tools pick from the same public images as the <Link href="/en">gallery</Link> and return Markdown in the form <code>[![LGTM](image)](detail page)</code>. Words
             are matched the same way as <Link href={localePath(lang, "/docs/api#list")}>q in the API</Link>. Unknown arguments return a tool error (isError) with the
             reason. Leave out optional arguments or pass null.
           </p>

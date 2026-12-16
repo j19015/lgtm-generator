@@ -40,7 +40,7 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
           ))}
           {/* O25: 概要のカードにある拡張も、横の一覧から行けるように */}
           <li className="docs-nav__other">
-            <Link href="/extension">{lang === "en" ? "Chrome extension" : "Chrome 拡張"}</Link>
+            <Link href={localePath(lang, "/extension")}>{lang === "en" ? "Chrome extension" : "Chrome 拡張"}</Link>
           </li>
         </ul>
       </nav>

@@ -3,13 +3,14 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { copyMarkdown, toast } from "../components/clipboard";
 import { CreateSwitch } from "../components/CreateSwitch";
 import { errorText } from "../components/errors";
+import { langHeaders, localePath, useLang, useT } from "../components/i18n";
 import { revealPanel } from "../components/reveal-panel";
 import { CAPTIONS, type Caption, subline } from "../src/captions";
 import { toCommonsQuery } from "../src/filter";
 import type { PhotoResult as SearchResult } from "../src/photos";
 import type { PublicImage } from "../src/present";
 
-// Commons は英語のファイル名と説明が多いので、英語の候補を添える
+// Commons は英語のファイル名と説明が多いので、英語の候補を添える（英語のページでは英語だけを出す）
 const SUGGESTIONS: { label: string; q: string }[] = [
   { label: "ねこ", q: "cat" },
   { label: "いぬ", q: "dog" },
@@ -23,6 +24,9 @@ const SUGGESTIONS: { label: string; q: string }[] = [
 
 export default function Create() {
   const router = useRouter();
+  const lang = useLang();
+  const en = lang === "en";
+  const t = useT();
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -65,9 +69,9 @@ export default function Create() {
     setSearching(true);
     if (nextPage === 1) setPending(nextQuery);
     setFailed(null);
-    setSaid(nextPage === 1 ? `「${nextQuery}」の写真を探しています` : "続きを読み込んでいます");
+    setSaid(nextPage === 1 ? t(`「${nextQuery}」の写真を探しています`, `Searching for photos of “${nextQuery}”`) : t("続きを読み込んでいます", "Loading more"));
     try {
-      const res = await fetch(`/api/photos/search?q=${encodeURIComponent(nextQuery)}&page=${nextPage}`);
+      const res = await fetch(`/api/photos/search?q=${encodeURIComponent(nextQuery)}&page=${nextPage}`, { headers: langHeaders() });
       const data = (await res.json()) as { results?: SearchResult[]; hasMore?: boolean; error?: string };
       if (!res.ok) throw new Error(data.error);
       setQuery(nextQuery);
@@ -79,9 +83,9 @@ export default function Create() {
       setSaid(
         nextPage === 1
           ? found.length
-            ? `「${nextQuery}」の写真が ${found.length} 枚見つかりました`
-            : "見つかりませんでした。別の言葉で試してください"
-          : `${found.length} 枚を追加しました`,
+            ? t(`「${nextQuery}」の写真が ${found.length} 枚見つかりました`, `Found ${found.length} photos of “${nextQuery}”`)
+            : t("見つかりませんでした。別の言葉で試してください", "No photos found. Try another word")
+          : t(`${found.length} 枚を追加しました`, `Added ${found.length} more`),
       );
       if (nextPage === 1) {
         setSelected(null);
@@ -89,7 +93,7 @@ export default function Create() {
       }
     } catch (err) {
       // 欄の中に理由とやり直しを出す（トーストだけだと、消えたあとに空の欄しか残らない）
-      setFailed({ query: nextQuery, page: nextPage, message: errorText(err, "写真を取得できませんでした") });
+      setFailed({ query: nextQuery, page: nextPage, message: errorText(err, t("写真を取得できませんでした", "Couldn’t load photos")) });
       // 失敗の文は下の role="alert" が読むので、こちらは空にする
       setSaid("");
     } finally {
@@ -115,25 +119,25 @@ export default function Create() {
   async function create() {
     if (!selected || creating) return;
     setCreating(true);
-    setSaid("作っています");
+    setSaid(t("作っています", "Making the image"));
     try {
       const res = await fetch("/api/images", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...langHeaders() },
         body: JSON.stringify({ photoId: selected.id, caption }),
       });
       const data = (await res.json()) as { image?: PublicImage; existed?: boolean; error?: string };
       if (!res.ok || !data.image) throw new Error(data.error);
       setCreated(data.image);
-      setSaid("LGTM 画像ができました。Markdown をコピーできます");
+      setSaid(t("LGTM 画像ができました。Markdown をコピーできます", "Your LGTM image is ready. You can copy the Markdown"));
       // できた画像のコピーへフォーカスを移す（押したボタンは消えるので、フォーカスが body に落ちないように）
       requestAnimationFrame(() => copyRef.current?.focus({ preventScroll: true }));
       // 先読みしておいたページ（一覧・自分の投稿など）を捨てる。古い一覧を見せないため
       router.flushAll();
-      if (data.existed) toast("同じ組み合わせの画像がすでにあったので、それを使います");
+      if (data.existed) toast(t("同じ組み合わせの画像がすでにあったので、それを使います", "An image with this photo and caption already existed, so we’re using it"));
     } catch (err) {
       setSaid("");
-      toast(errorText(err, "作れませんでした"), "error");
+      toast(errorText(err, t("作れませんでした", "Couldn’t make the image")), "error");
     } finally {
       setCreating(false);
     }
@@ -147,10 +151,13 @@ export default function Create() {
     <div className="studio">
       <section className="studio__browse" aria-labelledby="browse-title">
         <h1 id="browse-title" className="page-title">
-          ネットの写真から作る
+          {t("ネットの写真から作る", "Make one from a photo online")}
         </h1>
         <p className="lede">
-          誰でも使ってよい写真（Wikimedia Commons の CC0・CC BY・パブリックドメイン）だけを探せます。英語のキーワードのほうがたくさん見つかります。
+          {t(
+            "誰でも使ってよい写真（Wikimedia Commons の CC0・CC BY・パブリックドメイン）だけを探せます。英語のキーワードのほうがたくさん見つかります。",
+            "Search only photos that anyone may use (CC0, CC BY, and public domain works on Wikimedia Commons).",
+          )}
         </p>
 
         <form className="search" onSubmit={onSubmit} role="search">
@@ -160,19 +167,19 @@ export default function Create() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="cat, otter, sunrise …"
-            aria-label="写真を探す"
+            aria-label={t("写真を探す", "Search photos")}
             className="search__input"
           />
           <button type="submit" className="btn btn--ink" disabled={searching || !q.trim()}>
-            探す
+            {t("探す", "Search")}
           </button>
         </form>
         {translated && q === translated.to && (
           <p className="search__note">
-            「{translated.from}」を英語の「{translated.to}」で探しています。
+            {t(`「${translated.from}」を英語の「${translated.to}」で探しています。`, `Searching for “${translated.to}” (English for “${translated.from}”).`)}
           </p>
         )}
-        <div className="chips" aria-label="キーワードの例">
+        <div className="chips" aria-label={t("キーワードの例", "Example keywords")}>
           {SUGGESTIONS.map((s) => (
             <button
               key={s.q}
@@ -184,15 +191,21 @@ export default function Create() {
                 search(s.q);
               }}
             >
-              {s.label}
-              <span className="chip__en">{s.q}</span>
+              {en ? (
+                s.q
+              ) : (
+                <>
+                  {s.label}
+                  <span className="chip__en">{s.q}</span>
+                </>
+              )}
             </button>
           ))}
         </div>
 
         {searching && results.length === 0 && (
           <p className="status" aria-hidden="true">
-            探しています…
+            {t("探しています…", "Searching…")}
           </p>
         )}
         {/* 読み上げの知らせは 1 つにまとめ、入れ物はいつも置いておく（C2・第2期 A5） */}
@@ -203,20 +216,20 @@ export default function Create() {
           <div className="status status--error" role="alert">
             <p>{failed.message}</p>
             <button type="button" className="btn btn--small" onClick={() => search(failed.query, failed.page)}>
-              もう一度探す
+              {t("もう一度探す", "Try again")}
             </button>
           </div>
         )}
         {!searching && !failed && query && results.length === 0 && (
           <p className="status" aria-hidden="true">
-            見つかりませんでした。別の言葉で試してください。
+            {t("見つかりませんでした。別の言葉で試してください。", "No photos found. Try another word.")}
           </p>
         )}
 
         {results.length > 0 && (
-          <ul ref={resultsRef} className="picker" aria-label="検索結果" aria-busy={searching || undefined}
+          <ul ref={resultsRef} className="picker" aria-label={t("検索結果", "Results")} aria-busy={searching || undefined}
             data-busy={searching || undefined}
-            data-busy-label={pending ? `「${pending}」を探しています…` : undefined}
+            data-busy-label={pending ? t(`「${pending}」を探しています…`, `Searching for “${pending}”…`) : undefined}
           >
             {results.map((r) => (
               <li key={r.id}>
@@ -240,26 +253,26 @@ export default function Create() {
           <div className="more">
             {/* disabled にするとフォーカスが body に落ちるので、aria-disabled にして押しても何もしない */}
             <button type="button" className="btn btn--line" onClick={() => !searching && search(query, page + 1)} aria-disabled={searching || undefined}>
-              {searching ? "読み込み中…" : "もっと見る"}
+              {searching ? t("読み込み中…", "Loading…") : t("もっと見る", "Show more")}
             </button>
           </div>
         )}
       </section>
 
-      <aside ref={panelRef} className="studio__panel" aria-label="仕上がり" tabIndex={-1}>
+      <aside ref={panelRef} className="studio__panel" aria-label={t("仕上がり", "Result")} tabIndex={-1}>
         <div className="panel">
           {created ? (
             <>
               <img className="panel__result" src={created.imageUrl} width={created.width} height={created.height} alt={created.caption} />
               <div className="panel__actions">
                 <button ref={copyRef} type="button" className="btn btn--ink btn--block" onClick={() => copyMarkdown(created)}>
-                  Markdown をコピー
+                  {t("Markdown をコピー", "Copy Markdown")}
                 </button>
-                <Link href={`/p/${created.id}`} className="btn btn--line btn--block">
-                  詳細とクレジット
+                <Link href={localePath(lang, `/p/${created.id}`)} className="btn btn--line btn--block">
+                  {t("詳細とクレジット", "Details and credit")}
                 </Link>
               </div>
-              <p className="panel__note">ギャラリーにも追加されました。</p>
+              <p className="panel__note">{t("ギャラリーにも追加されました。", "It was added to the gallery too.")}</p>
             </>
           ) : (
             <>
@@ -275,12 +288,12 @@ export default function Create() {
                     </div>
                   </>
                 ) : (
-                  <span>写真を選んでください</span>
+                  <span>{t("写真を選んでください", "Choose a photo")}</span>
                 )}
               </div>
 
               <fieldset className="captions">
-                <legend>文字</legend>
+                <legend>{t("文字", "Caption")}</legend>
                 <div className="segmented">
                   {CAPTIONS.map((c) => (
                     <label key={c} className="segmented__item">
@@ -293,21 +306,21 @@ export default function Create() {
 
               {selected && (
                 <dl className="credit credit--compact">
-                  <dt>写真</dt>
-                  <dd title={[selected.title || "無題", selected.creator].filter(Boolean).join(" / ")}>
-                    {selected.title || "無題"}
+                  <dt>{t("写真", "Photo")}</dt>
+                  <dd title={[selected.title || t("無題", "Untitled"), selected.creator].filter(Boolean).join(" / ")}>
+                    {selected.title || t("無題", "Untitled")}
                     {selected.creator && <> / {selected.creator}</>}
                   </dd>
-                  <dt>ライセンス</dt>
+                  <dt>{t("ライセンス", "License")}</dt>
                   <dd>{selected.license}</dd>
                 </dl>
               )}
 
               {/* 作っているあいだも disabled にしない（フォーカスが body に落ちるため）。二度押しは create() が止める */}
               <button type="button" className="btn btn--ink btn--block" disabled={!selected} aria-disabled={creating || undefined} onClick={create}>
-                {creating ? "作っています…" : "この写真で作る"}
+                {creating ? t("作っています…", "Making…") : t("この写真で作る", "Make with this photo")}
               </button>
-              <p className="panel__note">800×500 の WebP になり、ギャラリーに公開されます。プレビューは目安です。</p>
+              <p className="panel__note">{t("800×500 の WebP になり、ギャラリーに公開されます。プレビューは目安です。", "It becomes an 800×500 WebP and is added to the gallery. The preview is approximate.")}</p>
             </>
           )}
         </div>

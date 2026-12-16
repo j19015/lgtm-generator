@@ -302,7 +302,7 @@ export default function GithubActionDocs({ sample }: Props) {
             <h3>Can it post when someone comments “LGTM”?</h3>
             <p>
               Only on approvals for now. Reacting to words in comments would post images in unrelated conversations too. To paste one by hand, use the{" "}
-              <Link href="/">gallery</Link> or the <Link href="/extension">Chrome extension</Link>.
+              <Link href="/en">gallery</Link> or the <Link href="/en/extension">Chrome extension</Link>.
             </p>
             <h3>Does it work with AI reviews?</h3>
             <p>
@@ -342,7 +342,7 @@ export default function GithubActionDocs({ sample }: Props) {
             <a href={`${REPO}/issues`} rel="noopener">
               GitHub Issues
             </a>
-            . Use of the images follows the <Link href="/terms">terms of use</Link> (in Japanese).
+            . Use of the images follows the <Link href="/en/terms">terms of use</Link>.
           </DocsNote>
         ) : (
           <DocsNote>

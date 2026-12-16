@@ -4,6 +4,7 @@ import { SignInButton } from "../components/SignInButton";
 import { copyMarkdown, toast } from "../components/clipboard";
 import { CreateSwitch } from "../components/CreateSwitch";
 import { errorText, responseError } from "../components/errors";
+import { langHeaders, localePath, useLang, useT } from "../components/i18n";
 import { revealPanel } from "../components/reveal-panel";
 import { CAPTIONS, type Caption, subline } from "../src/captions";
 import { TERMS_VERSION } from "../src/terms";
@@ -25,24 +26,29 @@ export default function Upload() {
 }
 
 function SignInFirst() {
+  const lang = useLang();
+  const t = useT();
   return (
     <div className="gate">
-      <h1 className="page-title">手元の写真を投稿する</h1>
+      <h1 className="page-title">{t("手元の写真を投稿する", "Upload your own photo")}</h1>
       <p className="lede">
-        自分で撮った写真や描いた絵から LGTM 画像を作り、ギャラリーに投稿できます。投稿には GitHub のログインが必要です。
+        {t(
+          "自分で撮った写真や描いた絵から LGTM 画像を作り、ギャラリーに投稿できます。投稿には GitHub のログインが必要です。",
+          "Turn a photo you took or a picture you drew into an LGTM image and share it in the gallery. You need to sign in with GitHub to upload.",
+        )}
       </p>
       <ol className="steps">
-        <li>GitHub でログイン</li>
-        <li>画像を選んで文字を決める</li>
-        <li>多くの画像はすぐ PR に貼れます（ギャラリーへの公開は確認のあと）</li>
+        <li>{t("GitHub でログイン", "Sign in with GitHub")}</li>
+        <li>{t("画像を選んで文字を決める", "Choose an image and a caption")}</li>
+        <li>{t("多くの画像はすぐ PR に貼れます（ギャラリーへの公開は確認のあと）", "Most images can go into a PR right away (they appear in the gallery after review)")}</li>
       </ol>
       <SignInButton className="btn btn--ink" next="/upload">
-        GitHub でログイン
+        {t("GitHub でログイン", "Sign in with GitHub")}
       </SignInButton>
       <p className="panel__note">
-        名前とアイコンは投稿者として表示されます。
+        {t("名前とアイコンは投稿者として表示されます。", "Your name and avatar are shown as the uploader.")}
         <br />
-        <Link href="/terms">利用規約を読む</Link>
+        <Link href={localePath(lang, "/terms")}>{t("利用規約を読む", "Read the terms of use")}</Link>
       </p>
     </div>
   );
@@ -50,6 +56,8 @@ function SignInFirst() {
 
 function UploadForm() {
   const router = useRouter();
+  const lang = useLang();
+  const t = useT();
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [caption, setCaption] = useState<Caption>("LGTM");
@@ -73,13 +81,13 @@ function UploadForm() {
   async function pick(f: File | undefined) {
     if (!f || sending) return;
     const token = ++pickToken.current;
-    if (!TYPES.includes(f.type)) return toast("JPEG・PNG・WebP の画像を選んでください", "error");
+    if (!TYPES.includes(f.type)) return toast(t("JPEG・PNG・WebP の画像を選んでください", "Choose a JPEG, PNG, or WebP image"), "error");
     // 小さすぎる画像は、送る前にここで断る（サーバーでも確かめるが、送ってから断られるのを避ける）
     const original = URL.createObjectURL(f);
     const size = await imageSize(original);
     URL.revokeObjectURL(original);
     if (size && (size.width < MIN_WIDTH || size.height < MIN_HEIGHT)) {
-      return toast(`${MIN_WIDTH}×${MIN_HEIGHT} 以上の画像を選んでください`, "error");
+      return toast(t(`${MIN_WIDTH}×${MIN_HEIGHT} 以上の画像を選んでください`, `Choose an image at least ${MIN_WIDTH}×${MIN_HEIGHT}`), "error");
     }
     // 仕上がりと同じ 8:5 に中央で切り、長辺 1600px までに縮めてから送る（第2期 U2・U3）。
     // スマホの 48MP の写真でも 8MB に収まり、見本と仕上がりの切り方がそろう（サーバーは同じ形なので切らない）。
@@ -88,7 +96,7 @@ function UploadForm() {
     const ready = (await fitForUpload(f)) ?? f;
     if (token !== pickToken.current) return;
     setPreparing(false);
-    if (ready.size > MAX_BYTES) return toast("画像は 8MB までです", "error");
+    if (ready.size > MAX_BYTES) return toast(t("画像は 8MB までです", "Images must be 8 MB or smaller"), "error");
     const url = URL.createObjectURL(ready);
     setFile(ready);
     setPreview(url);
@@ -136,7 +144,7 @@ function UploadForm() {
       body.set("file", file);
       body.set("caption", caption);
       body.set("agree", TERMS_VERSION);
-      const res = await fetch("/api/uploads", { method: "POST", body });
+      const res = await fetch("/api/uploads", { method: "POST", body, headers: langHeaders() });
       const data = (await res.json().catch(() => ({}))) as { image?: Done; error?: string };
       if (!res.ok || !data.image) throw responseError(res, data);
       setDone(data.image);
@@ -145,7 +153,7 @@ function UploadForm() {
       setFile(null);
       setPreview(null);
     } catch (err) {
-      toast(errorText(err, "投稿できませんでした"), "error");
+      toast(errorText(err, t("投稿できませんでした", "Couldn’t upload")), "error");
     } finally {
       setSending(false);
     }
@@ -158,25 +166,35 @@ function UploadForm() {
       <div className="gate">
         {/* 表示したらここへフォーカスを移す（フォームが入れ替わって、読み上げでは何が起きたか分からないため） */}
         <h1 className="page-title" tabIndex={-1} ref={doneRef}>
-          受け付けました
+          {t("受け付けました", "Received")}
         </h1>
         <img className="panel__result" src={done.imageUrl} alt={caption} width={800} height={500} />
         {done.shareable ? (
-          <p className="lede">確認前でも、コピーして PR に貼れます。ギャラリーに出るのは確認が済んでからです。状況は「自分の投稿」で見られます。</p>
+          <p className="lede">
+            {t(
+              "確認前でも、コピーして PR に貼れます。ギャラリーに出るのは確認が済んでからです。状況は「自分の投稿」で見られます。",
+              "You can copy it into a PR now, before review. It appears in the gallery after review. Check its status in My uploads.",
+            )}
+          </p>
         ) : (
-          <p className="lede">確認が済むと、PR に貼れるようになり、ギャラリーにも公開されます。状況は「自分の投稿」で見られます。</p>
+          <p className="lede">
+            {t(
+              "確認が済むと、PR に貼れるようになり、ギャラリーにも公開されます。状況は「自分の投稿」で見られます。",
+              "After review, you can paste it into PRs and it appears in the gallery. Check its status in My uploads.",
+            )}
+          </p>
         )}
         <div className="gate__actions">
           {done.shareable && (
             <button type="button" className="btn btn--ink" onClick={() => copyMarkdown(done, { remember: false })}>
-              Markdown をコピー
+              {t("Markdown をコピー", "Copy Markdown")}
             </button>
           )}
-          <Link href="/me" className={done.shareable ? "btn btn--line" : "btn btn--ink"}>
-            自分の投稿
+          <Link href={localePath(lang, "/me")} className={done.shareable ? "btn btn--line" : "btn btn--ink"}>
+            {t("自分の投稿", "My uploads")}
           </Link>
           <button type="button" className="btn btn--line" onClick={() => setDone(null)}>
-            続けて投稿する
+            {t("続けて投稿する", "Upload another")}
           </button>
         </div>
       </div>
@@ -187,10 +205,13 @@ function UploadForm() {
     <form className="studio" onSubmit={onSubmit}>
       <section className="studio__browse" aria-labelledby="upload-title">
         <h1 id="upload-title" className="page-title">
-          手元の写真を投稿する
+          {t("手元の写真を投稿する", "Upload your own photo")}
         </h1>
         <p className="lede">
-          自分で撮った写真や、自分に権利のある画像だけを投稿できます。800×500 に切り抜いて文字を載せ、確認のあとで公開します。
+          {t(
+            "自分で撮った写真や、自分に権利のある画像だけを投稿できます。800×500 に切り抜いて文字を載せ、確認のあとで公開します。",
+            "Only upload photos you took or images you hold the rights to. We crop them to 800×500, add the caption, and publish them after review.",
+          )}
         </p>
 
         <label
@@ -210,31 +231,36 @@ function UploadForm() {
             onChange={(e: ChangeEvent<HTMLInputElement>) => pick(e.target.files?.[0])}
           />
           {preview ? (
-            <span className="drop__name">{preparing ? "画像を整えています…" : `${file?.name} — 別の画像にするには、ここを押す`}</span>
+            <span className="drop__name">{preparing ? t("画像を整えています…", "Preparing the image…") : t(`${file?.name} — 別の画像にするには、ここを押す`, `${file?.name} — click here to choose another`)}</span>
           ) : (
             <>
               {/* スマホではドロップできないので、「選ぶ」を先に書く（第2期 S） */}
-              <span className="drop__title">{preparing ? "画像を整えています…" : "押して画像を選ぶ"}</span>
-              <span className="drop__hint">ここへのドロップや貼り付けもできます。JPEG・PNG・WebP、400×250 以上。8:5 に切って、大きな写真は縮めてから送ります</span>
+              <span className="drop__title">{preparing ? t("画像を整えています…", "Preparing the image…") : t("押して画像を選ぶ", "Click to choose an image")}</span>
+              <span className="drop__hint">
+                {t(
+                  "ここへのドロップや貼り付けもできます。JPEG・PNG・WebP、400×250 以上。8:5 に切って、大きな写真は縮めてから送ります",
+                  "You can also drop or paste it here. JPEG, PNG, or WebP, at least 400×250. We crop it to 8:5 and shrink large photos before sending",
+                )}
+              </span>
             </>
           )}
         </label>
 
         <section className="rules" aria-labelledby="rules-title">
           <h2 id="rules-title" className="section-title">
-            投稿できないもの
+            {t("投稿できないもの", "Not allowed")}
           </h2>
           <ul>
-            <li>他の人が撮った写真や、ネットで拾った画像</li>
-            <li>人の顔がはっきり写った写真（本人の同意があっても控えてください）</li>
-            <li>アニメ・ゲームのキャラクター、ロゴ、商品の画像</li>
-            <li>暴力・性的な表現、差別、誰かを傷つける内容</li>
-            <li>住所や車のナンバーなど、場所や人が分かる情報</li>
+            <li>{t("他の人が撮った写真や、ネットで拾った画像", "Photos taken by others, or images found online")}</li>
+            <li>{t("人の顔がはっきり写った写真（本人の同意があっても控えてください）", "Photos where people’s faces are clearly visible (even with their consent)")}</li>
+            <li>{t("アニメ・ゲームのキャラクター、ロゴ、商品の画像", "Anime or game characters, logos, or product images")}</li>
+            <li>{t("暴力・性的な表現、差別、誰かを傷つける内容", "Violent or sexual content, discrimination, or anything hurtful")}</li>
+            <li>{t("住所や車のナンバーなど、場所や人が分かる情報", "Information that identifies a place or person, such as addresses or license plates")}</li>
           </ul>
         </section>
       </section>
 
-      <aside ref={panelRef} className="studio__panel" aria-label="仕上がり" tabIndex={-1}>
+      <aside ref={panelRef} className="studio__panel" aria-label={t("仕上がり", "Result")} tabIndex={-1}>
         <div className="panel">
           <div className={`preview ${preview ? "" : "preview--empty"}`}>
             {preview ? (
@@ -248,12 +274,12 @@ function UploadForm() {
                 </div>
               </>
             ) : (
-              <span>画像を選んでください</span>
+              <span>{t("画像を選んでください", "Choose an image")}</span>
             )}
           </div>
 
           <fieldset className="captions">
-            <legend>文字</legend>
+            <legend>{t("文字", "Caption")}</legend>
             <div className="segmented">
               {CAPTIONS.map((c) => (
                 <label key={c} className="segmented__item">
@@ -267,7 +293,15 @@ function UploadForm() {
           <label className="consent">
             <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
             <span>
-              <Link href="/terms">利用規約</Link>を読み、自分に権利のある画像であることを確かめました
+              {lang === "en" ? (
+                <>
+                  I’ve read the <Link href="/en/terms">terms of use</Link> and confirm I hold the rights to this image
+                </>
+              ) : (
+                <>
+                  <Link href="/terms">利用規約</Link>を読み、自分に権利のある画像であることを確かめました
+                </>
+              )}
             </span>
           </label>
 
@@ -279,15 +313,15 @@ function UploadForm() {
             aria-disabled={sending || undefined}
             aria-describedby="send-hint"
           >
-            {sending ? "送っています…" : "確認に送る"}
+            {sending ? t("送っています…", "Sending…") : t("確認に送る", "Send for review")}
           </button>
           {/* 押せない理由を、押せないあいだだけ出す */}
           {(!file || !agree) && !sending && (
             <p id="send-hint" className="send-hint">
-              {!file ? "画像を選ぶと送れます。" : "利用規約への同意にチェックすると送れます。"}
+              {!file ? t("画像を選ぶと送れます。", "Choose an image to send.") : t("利用規約への同意にチェックすると送れます。", "Check the box to agree to the terms to send.")}
             </p>
           )}
-          <p className="panel__note">公開までに少し時間がかかります。投稿は1日10枚までです。</p>
+          <p className="panel__note">{t("公開までに少し時間がかかります。投稿は1日10枚までです。", "Publishing takes a little while. You can upload up to 10 images a day.")}</p>
         </div>
       </aside>
     </form>
