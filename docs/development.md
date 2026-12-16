@@ -139,9 +139,10 @@ Worker の Secret に入れるものは、`production` Environment の secret �
 - 語彙は `src/tags.ts` の `TAGS` で決まっている。誰でも足せる自由なタグにはしない（荒らしの言葉が一覧に並ぶため）。
 - Commons の写真は、作品名とカテゴリ名（隠しカテゴリを除く）に決まった語が「語として」入っているかで自動に付ける（`tagsFor()`）。猫・犬と小さな動物は「かわいい」、猫・犬・鳥・海の生き物は「動物」にもまとめる。
 - 保存は `images.tags`（`" cat cute animal "` の形。表示と検索欄の言葉に使う）と、絞り込み用の `image_tags`（1 タグ 1 行、索引 `(tag, image_id)`）の 2 か所。書くのは `src/image-tags.ts` の `setImageTags()` だけで、1 回の batch で両方をそろえる。
-- `images.tags` が null の画像（タグを入れる前の画像など）は、毎時の cron（`crons/collect.ts`）が 40 枚ずつ付ける。null の行だけを持つ部分索引 `images_tags_pending` で探すので、付け終わった画像は読まない。投稿の画像は空（タグなし）にする。
+- `images.tags` が null の画像（タグを入れる前の画像など）は、毎時の cron（`crons/collect.ts`）が 100 枚ずつ付ける。null の行だけを持つ部分索引 `images_tags_pending` で探すので、付け終わった画像は読まない。投稿の画像は空（タグなし）にする。
 - 間違いは、管理者が詳細ページの「タグを直す」から直す（`POST /api/admin/images/:id` の `action: "tags"`）。cron は null の行しか触らないので、直したタグは上書きされない。
 - 検索欄の言葉がタグの名前（「猫」「cat」「かわいい」など、`tagForTerm()`）なら、そのタグの付いた画像にも当てる。作品名が英語でない猫の写真も出せる。
+- 決め方の例は `scripts/tags-check.mts`（`node --experimental-strip-types scripts/tags-check.mts`）。誤って付いた例を見つけたら、ここに足してから直す。
 - 語を足す・決め方を変えたら、付け直したい画像の `images.tags` を null に戻せば次の cron で付け直る（管理者が直した分も消えるので、範囲に注意）。
 
 ## コミットとマージ

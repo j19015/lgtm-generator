@@ -18,7 +18,7 @@ import { deleteImageFiles } from "../../../../src/thumbs";
 import { forgetReviewCount, isAdminUser } from "../../../../src/viewer";
 import { isRejectReason } from "../../../../src/reject-reasons";
 import { setImageTags } from "../../../../src/image-tags";
-import { isTag } from "../../../../src/tags";
+import { isTag, TAGS } from "../../../../src/tags";
 
 const ACTIONS = ["approve", "reject", "hide", "restore", "delete", "block", "unblock", "tags"] as const;
 type Action = (typeof ACTIONS)[number];
@@ -50,7 +50,7 @@ export const POST = defineHandler(async (c) => {
   // タグを直す。知らない語が 1 つでもあれば断る（黙って捨てると、直したつもりの語が消える）
   if (action === "tags") {
     const tags = body?.tags;
-    if (!Array.isArray(tags) || tags.length > 13 || !tags.every(isTag)) return c.json({ error: "タグが正しくありません" }, 400);
+    if (!Array.isArray(tags) || tags.length > TAGS.length || !tags.every(isTag)) return c.json({ error: "タグが正しくありません" }, 400);
     if (row.status === "deleted" || row.status === "rejected") return c.json({ error: "見つかりません" }, 404);
     await setImageTags(id, tags);
     return { ok: true };

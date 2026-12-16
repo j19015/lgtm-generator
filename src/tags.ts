@@ -1,7 +1,7 @@
 // 写真のタグ（猫・犬・鳥など）。ギャラリーのタグの列と、詳細ページ・API で使う。
 //
 // 誰でも付けられる自由なタグにはしない（荒らしの言葉が一覧に並ぶため。文字を src/captions.ts の決まった中から選ぶのと同じ考え）。
-// 決まった語彙の中から、Commons の写真はカテゴリと作品名で自動に付け、管理者が審査の画面で直す。
+// 決まった語彙の中から、Commons の写真はカテゴリと作品名で自動に付け、管理者が詳細ページで直す。
 // 参考: Tenor・GIPHY の「カテゴリ」（運営が決めた語の列を検索の上に並べる）、Unsplash（投稿時に自動でタグを付け、検索に使う）。
 //
 // 画面からも読むので、DB に触るもの（src/image-tags.ts）と分けておく
@@ -118,7 +118,7 @@ export function tagForTerm(term: string): Tag | null {
 // 作品名とカテゴリ名（"Category:" を外したもの）を小文字・記号は空白にし、決まった語が「語として」入っているかを見る。
 // 語の後ろに s が付いた形（cats）にも当てる。Commons のカテゴリは英語で、作品名がポーランド語などでもカテゴリで拾える。
 // 外れても困らないよう、語は意味の取り違えが少ないものに絞る（plane は plane tree、seal は印章にもなるので、
-// 前後の語と組にしたものだけ）。間違いは管理者が審査の画面で直す
+// 前後の語と組にしたものだけ）。間違いは管理者が詳細ページで直す
 
 type Rule = { words: readonly string[]; not?: readonly string[] };
 
@@ -164,7 +164,7 @@ const CUTE_ANIMALS = [
 const RULES: Record<Exclude<Tag, "cute" | "animal">, Rule> = {
   cat: {
     words: ["cat", "kitten", "felis catus", "felis silvestris catus", "house cat", "domestic cat", "tabby", "tabby cat"],
-    not: ["big cat", "big cats", "cat a lot", "cat s eye", "cat s eyes"],
+    not: ["big cat", "big cats", "cat a lot", "cat s eye", "cat s eyes", "cat s paw", "cat ba"],
   },
   dog: {
     words: [
@@ -190,7 +190,7 @@ const RULES: Record<Exclude<Tag, "cute" | "animal">, Rule> = {
       "hund",
       "dog breed",
     ],
-    not: ["prairie dog", "hot dog", "hot dogs", "raccoon dog", "sea dog", "dog rose", "dog s tooth"],
+    not: ["prairie dog", "hot dog", "hot dogs", "raccoon dog", "sea dog", "dog rose", "dog s tooth", "isle of dogs"],
   },
   bird: {
     words: [
@@ -235,7 +235,7 @@ const RULES: Record<Exclude<Tag, "cute" | "animal">, Rule> = {
       "accipitridae",
       "passeriformes",
     ],
-    not: ["bae hawk", "hawk mk", "crane vessel", "construction crane", "tower crane"],
+    not: ["bae hawk", "hawk mk", "black hawk", "crane vessel", "construction crane", "tower crane", "cranes machinery", "f 15 eagle", "lunar module"],
   },
   "sea-life": {
     words: [
@@ -269,7 +269,7 @@ const RULES: Record<Exclude<Tag, "cute" | "animal">, Rule> = {
       "pinnipedia",
       "phoca vitulina",
     ],
-    not: ["fish market", "fish dish", "fish dishes", "fried fish"],
+    not: ["fish market", "fish dish", "fish dishes", "fried fish", "grilled fish", "fish and chips", "crab nebula"],
   },
   plant: {
     words: [
@@ -298,7 +298,7 @@ const RULES: Record<Exclude<Tag, "cute" | "animal">, Rule> = {
       "magnoliopsida",
       "angiosperms",
     ],
-    not: ["power plant", "power plants", "nuclear plant", "family tree", "rose window", "compass rose"],
+    not: ["power plant", "power plants", "nuclear plant", "family tree", "rose window", "compass rose", "tree sparrow", "tree swallow", "tree frog", "monte rosa"],
   },
   mushroom: {
     words: [
@@ -354,7 +354,6 @@ const RULES: Record<Exclude<Tag, "cute" | "animal">, Rule> = {
       "laguna",
       "gorge",
       "dune",
-      "widescreen desktop backgrounds",
       "scenery",
     ],
   },
@@ -391,7 +390,7 @@ const RULES: Record<Exclude<Tag, "cute" | "animal">, Rule> = {
       "sunrise",
       "starry sky",
     ],
-    not: ["sun hat", "moon cake", "mooncake", "solar panel", "solar panels", "solar power"],
+    not: ["sun hat", "sun bear", "moon cake", "mooncake", "moon jellyfish", "solar panel", "solar panels", "solar power"],
   },
   food: {
     words: [
@@ -421,6 +420,13 @@ const RULES: Record<Exclude<Tag, "cute" | "animal">, Rule> = {
       "dinner",
       "meal",
       "edible fungi",
+      "roast",
+      "roasted",
+      "grilled",
+      "fried",
+      "peking duck",
+      "fish and chips",
+      "roast lamb",
       "berry",
       "berries",
       "cheese",
@@ -457,7 +463,7 @@ const RULES: Record<Exclude<Tag, "cute" | "animal">, Rule> = {
       "air show",
       "air tattoo",
     ],
-    not: ["jet stream", "water jet", "cable car museum", "car park", "car parks"],
+    not: ["jet stream", "water jet", "jet d eau", "boat billed", "cable car museum", "car park", "car parks"],
   },
   city: {
     words: [
@@ -518,18 +524,34 @@ function hit(text: string, rule: Rule): boolean {
  */
 export function tagsFor(input: { title?: string | null; categories?: readonly string[] }): Tag[] {
   const parts = [input.title ?? "", ...(input.categories ?? []).map((c) => c.replace(/^Category:/i, ""))];
-  // 1 つの文字列にすると、カテゴリの境目をまたいだ語の組（"cat" + "a lot"）で当たりうるので、区切りを入れてつなぐ
-  const text = parts.map(normalize).join(" | ");
+  // 1 つの文字列にすると、カテゴリの境目をまたいだ語の組（"cat" + "a lot"）で当たりうるので、区切りを入れてつなぐ。
+  // 動物の名前を借りた固有名詞（Owl Nebula、Falcon 9 など）は先に消す
+  const text = parts
+    .map(normalize)
+    .map((t) => NAMES.reduce((acc, re) => acc.replace(re, "  "), t))
+    .join(" | ");
   const out = new Set<Tag>();
   for (const [tag, rule] of Object.entries(RULES) as [keyof typeof RULES, Rule][]) {
     if (hit(text, rule)) out.add(tag);
   }
   // 猫・犬と、小さな動物はかわいい。猫・犬・鳥・海の生き物はすべて動物にもまとめる
-  const cuteAnimal = hit(text, { words: CUTE_ANIMALS });
+  const cuteAnimal = hit(text, { words: CUTE_ANIMALS, not: ["fiat panda", "roast lamb", "lamb chop", "lamb chops", "rack of lamb"] });
   if (out.has("cat") || out.has("dog") || cuteAnimal) out.add("cute");
   if (out.has("cat") || out.has("dog") || out.has("bird") || out.has("sea-life") || cuteAnimal || hit(text, ANIMAL)) out.add("animal");
+  // 料理の写真（Peking duck、Roast lamb、Fish and chips）は、生き物のタグを付けない
+  if (out.has("food") && !out.has("cat") && !out.has("dog")) for (const t of ["bird", "sea-life", "cute", "animal"] as const) out.delete(t);
+  // 動物が主役の写真に、背景の「風景」は付けない（Birds of X National Park、Red fox in forest など、カテゴリに場所が多いため）
+  if (out.has("animal")) out.delete("landscape");
   return parseTags([...out].join(" "));
 }
+
+// 動物・鳥の名前を借りた固有名詞。比べる前に消す（normalize した形に当てる）
+const NAMES: RegExp[] = [
+  / (?:cat s paw|[a-z0-9]+) (?=nebula )/g,
+  / falcon (?:9|heavy|1) /g,
+  / (?:eagle (?:lunar module|lander)|lunar module eagle) /g,
+  / uh 60 /g,
+];
 
 const ANIMAL: Rule = {
   words: [
@@ -589,5 +611,5 @@ const ANIMAL: Rule = {
     "felidae",
     "canidae",
   ],
-  not: ["teddy bear", "teddy bears", "bear market", "rocking horse", "horse chestnut", "horse power"],
+  not: ["teddy bear", "teddy bears", "bear market", "rocking horse", "horse chestnut", "horse power", "fiat panda"],
 };

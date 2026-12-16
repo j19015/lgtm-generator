@@ -7,7 +7,9 @@ import { type Caption, subline } from "./captions";
 import { newId } from "./ids";
 import type { Lang } from "./locale";
 import { type Moderation, moderateImage } from "./moderation";
+import { setImageTags } from "./image-tags";
 import { getPhoto } from "./photos";
+import { tagsFor } from "./tags";
 import { deleteImageFiles, putThumb } from "./thumbs";
 
 // Images binding（void.config.ts の cloudflare.images）。cron からも使うので Worker の env から取る
@@ -243,6 +245,10 @@ export async function createFromPhoto(opts: {
     if (again) return { id: again.id, existed: true };
     throw err;
   }
+  // タグは getPhoto で一緒に取ったカテゴリと作品名から決める。失敗しても作った画像はそのまま（毎時の cron が付け直す）
+  await setImageTags(id, tagsFor({ title: photo.title, categories: photo.categories })).catch((err) =>
+    console.error(`[lgtm] tagging failed for ${id}: ${err instanceof Error ? err.message : err}`),
+  );
   return { id, existed: false };
 }
 

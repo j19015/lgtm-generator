@@ -588,6 +588,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
                 aria-current={filter.tag === t.key ? "true" : undefined}
               >
                 {en ? t.en : t.ja}
+                {filter.tag === t.key && <span className="sr-only">{en ? " (selected; select again to clear)" : "（選択中。もう一度押すと外します）"}</span>}
               </Link>
             </li>
           ))}

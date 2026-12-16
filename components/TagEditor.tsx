@@ -1,5 +1,5 @@
 import { useRouter } from "@void/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TAGS, type Tag } from "../src/tags";
 import { toast } from "./clipboard";
 
@@ -10,6 +10,19 @@ export function TagEditor({ imageId, initial, onSaved }: { imageId: string; init
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<Set<Tag>>(() => new Set(initial));
   const [busy, setBusy] = useState(false);
+  // 開いたら最初の語へ、閉じたら「タグを直す」へフォーカスを移す（ボタンが消えて body に落ちないように）
+  const boxRef = useRef<HTMLFieldSetElement>(null);
+  const openRef = useRef<HTMLButtonElement>(null);
+  const moved = useRef(false);
+  useEffect(() => {
+    if (!moved.current) return;
+    if (open) boxRef.current?.querySelector("button")?.focus();
+    else openRef.current?.focus();
+  }, [open]);
+  function setOpenAndFocus(next: boolean) {
+    moved.current = true;
+    setOpen(next);
+  }
   const changed = picked.size !== initial.length || initial.some((t) => !picked.has(t));
 
   function toggle(tag: Tag) {
@@ -35,7 +48,7 @@ export function TagEditor({ imageId, initial, onSaved }: { imageId: string; init
       // 先読みしておいた一覧（タグの絞り込み）を捨てる
       router.flushAll();
       toast("タグを保存しました");
-      setOpen(false);
+      setOpenAndFocus(false);
     } catch {
       toast("保存できませんでした", "error");
     } finally {
@@ -45,13 +58,13 @@ export function TagEditor({ imageId, initial, onSaved }: { imageId: string; init
 
   if (!open) {
     return (
-      <button type="button" className="linkish tag-editor__open" onClick={() => setOpen(true)}>
+      <button type="button" ref={openRef} className="linkish tag-editor__open" onClick={() => setOpenAndFocus(true)}>
         タグを直す（管理者）
       </button>
     );
   }
   return (
-    <fieldset className="tag-editor">
+    <fieldset className="tag-editor" ref={boxRef}>
       <legend className="tag-editor__legend">タグ（管理者）</legend>
       <div className="tag-editor__list">
         {TAGS.map((t) => (
@@ -69,7 +82,7 @@ export function TagEditor({ imageId, initial, onSaved }: { imageId: string; init
           className="linkish"
           onClick={() => {
             setPicked(new Set(initial));
-            setOpen(false);
+            setOpenAndFocus(false);
           }}
         >
           やめる
