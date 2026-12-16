@@ -1,7 +1,7 @@
 # GitHub Action を Marketplace に載せる
 
 - 日付: 2026-12-16
-- PR: #89、#（この PR）
+- PR: #89、#93
 - スレッド: GitHub Action を Marketplace に載せる
 
 ## ひとことで
