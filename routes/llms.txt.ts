@@ -17,7 +17,7 @@ export const GET = defineHandler((c) => {
 
 - [API](${base}/docs/api): 公開 API の説明。すぐ試す例、使うときの決まり、画像の形、エンドポイント、エラー
 - [MCP](${base}/docs/mcp): AI エージェントが PR を承認するときに LGTM 画像を添える MCP サーバーの入れ方、頼み方、ツール
-- [GitHub Action](${base}/docs/github-action): PR が Approve されたら LGTM 画像を1枚コメントする Action（\`uses: j19015/lgtmkit/action@<タグか SHA>\`、権限は pull-requests: write だけ）
+- [GitHub Action](${base}/docs/github-action): PR が Approve されたら LGTM 画像を1枚コメントする Action（\`uses: j19015/lgtmkit-action@v1\`、SHA での固定も可、権限は pull-requests: write だけ）
 - [API・MCP の一覧](${base}/docs): API・Chrome 拡張など、ブラウザの外から使う方法
 - English: [API](${base}/en/docs/api) · [MCP](${base}/en/docs/mcp) · [GitHub Action](${base}/en/docs/github-action) · [Overview](${base}/en/docs)
 

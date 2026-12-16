@@ -1,7 +1,8 @@
 name: GitHub Action
 
 # action/（PR の Approve で LGTM 画像を貼る Action）を確かめ、action/VERSION を上げて main に入れたら
-# action-v<version> のタグとリリースを作る。使う人はタグかコミット SHA で固定する（https://lgtmkit.com/docs/github-action）
+# action-v<version> のタグとリリースを作る。Marketplace 用の写し j19015/lgtmkit-action が、このリリースを見て追いかける
+# （そちらの .github/workflows/sync.yml。説明は docs/development.md の「GitHub Action」）
 on:
   pull_request:
     paths: ["action/**", ".github/workflows/action.yml"]
@@ -53,4 +54,4 @@ jobs:
           # Action のリリースを「最新」にしない（拡張の ZIP が見つからなくなる）
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
             --title "GitHub Action v$version" \
-            --notes "uses: j19015/lgtmkit/action@$tag  (or pin the commit SHA $GITHUB_SHA). Docs: https://lgtmkit.com/en/docs/github-action"
+            --notes "uses: j19015/lgtmkit-action@v${version%%.*} (copied to https://github.com/j19015/lgtmkit-action within 6 hours), or j19015/lgtmkit/action@$tag / the commit SHA $GITHUB_SHA. Docs: https://lgtmkit.com/en/docs/github-action"

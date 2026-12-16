@@ -88,6 +88,16 @@ claude mcp add --transport http --scope user lgtm https://lgtmkit.com/mcp
 
 `extension/` にあります。GitHub のコメント欄のボタン、右クリック、`Alt+Shift+L` から LGTM の Markdown を貼れます。使う人向けの説明はサイトの [/extension](https://lgtmkit.com/extension)、開発と公開の手順は [extension/README.md](../extension/README.md) です。
 
+## GitHub Action
+
+`action/` にあります（PR の Approve で LGTM 画像をコメントする composite Action）。使う人向けの説明はサイトの [/docs/github-action](https://lgtmkit.com/docs/github-action) と [action/README.md](../action/README.md) です。
+
+- `action/VERSION` を上げて main に入れると、`.github/workflows/action.yml` が `action-v<版>` のリリースを作ります（拡張の ZIP のために「最新」にはしません）。
+- GitHub Marketplace は「直下に `action.yml` がある公開リポジトリ」しか載せられないので、写しの [j19015/lgtmkit-action](https://github.com/j19015/lgtmkit-action) を置いています。写しの `.github/workflows/sync.yml` が6時間ごとに `action-v*` の最新リリースを見て、新しければ `action/` と `LICENSE` を写し、`v<版>` のタグとリリースを作り、`v1` のタグを動かします。写しは手で直さず、ここの `action/` を直します。急ぐときは写しの Actions で Sync を手で動かします。
+- `action/` の中では、自分の置き場所（`action/`）を前提にしないでください（写しでは直下に置かれます）。`action.yml` の `name` は Marketplace の表示名です。
+- Marketplace の版の一覧は、写しのリリースの画面で「Publish this Action to the GitHub Marketplace」に印を付けて出し直したときだけ増えます。使う人の多くは `@v1` なので、一覧が古くても動きは新しくなります。
+- 写しの定期実行は、写しに 60 日動きがないと GitHub が止めます。止まっていたら写しの Actions で有効に戻します。
+
 ## 開発
 
 Node.js 24.22 以上が必要です（`.nvmrc` は `24` なので、古い 24 系なら上げてください）。

@@ -99,7 +99,7 @@ jobs:
     concurrency:
       group: lgtmkit-${{ github.event.pull_request.number }}
     steps:
-      - uses: j19015/lgtmkit/action@action-v1.1.0
+      - uses: j19015/lgtmkit-action@v1
 ```
 
 権限は `pull-requests: write` だけで、リポジトリの情報は外へ送りません。既定では Wikimedia Commons の写真だけを使い、失敗しても CI を止めません。同じリポジトリのブランチから PR を出すチーム向けです（フォークからの PR では、GitHub の仕様でコメントできません）。設定と、社内で入れるときの確認事項は [lgtmkit.com/docs/github-action](https://lgtmkit.com/docs/github-action) にあります（英語は [action/README.md](action/README.md)）。
