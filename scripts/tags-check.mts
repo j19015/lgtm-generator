@@ -53,6 +53,7 @@ const cases: Case[] = [
   ["Preparing and slicing carrots", [], ["food"]],
   ["Marine algae in Gullmarsfjorden", [], ["plant"]],
   ["Salto del Angel", ["Angel Falls"], ["landscape"]],
+  ["Small sun dog in cumulus", [], ["sky"]],
 ];
 
 let ng = 0;
