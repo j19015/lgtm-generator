@@ -55,6 +55,8 @@ Open **[lgtmkit.com](https://lgtmkit.com)**, click any image, and paste into you
 
 Can't decide? The おまかせでコピー button at the top copies a random one. Pick a tag such as Cats first, and it picks only from that tag. Star the images you use often and they show up at the top next time (no account needed; saved in your browser).
 
+The [weekly ranking](https://lgtmkit.com/en/ranking) shows the images copied most often each week (Monday to Sunday, Japan time).
+
 ### 2. Chrome extension
 
 Install it from the **[Chrome Web Store](https://chromewebstore.google.com/detail/dpdgjmleoojebcenannplkihhcekijbc)** (guide: [lgtmkit.com/extension](https://lgtmkit.com/extension)). Then on GitHub:

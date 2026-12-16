@@ -20,7 +20,7 @@ lgtmkit の構成、API、開発とデプロイの手順、投稿と審査の仕
 | デプロイ | GitHub Actions（`.github/workflows/deploy.yml`） |
 
 ```
-pages/      画面（ギャラリー・作る・投稿・詳細・拡張・AI・API の説明・使い方・規約・管理）。*.server.ts がデータを読む
+pages/      画面（ギャラリー・作る・投稿・詳細・週間ランキング・拡張・AI・API の説明・使い方・規約・管理）。*.server.ts がデータを読む
 scripts/    手で動かす補助（ソーシャルプレビュー画像の生成）
 routes/     API と画像の配信
 src/        生成処理・Commons との通信など、画面と API で共有するもの
@@ -40,7 +40,7 @@ Chrome 拡張からも使う JSON API です。公開している読み取りの
 | `GET /api/images/random?tag=cat` | ランダムに1枚。`tag` でそのタグの中から（タグの公開中の ID を Worker のメモリに5分持って均等に選ぶ。新しく公開した画像は最大5分遅れて入る。`src/sample.ts`）、`source=commons` で写真だけ |
 | `GET /api/images/:id` | 1枚 |
 | `POST /api/images` | `{ photoId, caption }` から LGTM を作る（1時間20枚まで。Workers AI の自動チェックで性的・暴力・差別に当たれば断る） |
-| `POST /api/images/:id/copy` | コピー回数を数える |
+| `POST /api/images/:id/copy` | コピー回数を数える（同じ人の同じ画像は日本時間の 1 日に 1 回。累計の `images.copy_count` と、週間ランキング `/ranking` 用の週ごとの `copy_weeks` に足す。週は日本時間の月曜〜日曜で `src/week.ts`） |
 | `POST /api/images/:id/report` | 通報（別々の人から3件で非公開。サイト全体の通報が24時間で20件を超えたら、自動では隠さず管理者の確認を待つ） |
 | `GET /api/photos/search?q=cat` | 使える写真を探す |
 | `GET /api/uploads` | 自分の投稿（要ログイン） |

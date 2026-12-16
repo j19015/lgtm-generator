@@ -19,6 +19,7 @@ const STATIC_PAGES = [
   "/docs/api",
   "/docs/mcp",
   "/docs/github-action",
+  "/ranking",
   "/terms",
   // 自分の投稿（/en/me）のような検索に出さないページは載せない
   ...EN_PAGES.filter((p) => !isNoindexPath(p)).map((p) => localePath("en", p)),

@@ -1,0 +1,114 @@
+/* 週間ランキング（pages/ranking/index.tsx）。並びはギャラリーの .grid と同じ列で、各画像の上に順位と回数を置く */
+/* 上の余白は使い方などの読み物のページ（.prose）とそろえる */
+.ranking {
+  padding-top: clamp(32px, 5vw, 56px);
+}
+
+.ranking__head {
+  max-width: 640px;
+  margin-bottom: 24px;
+}
+
+.ranking__weeks {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 28px;
+  padding: 2px 0;
+  border-block: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.ranking__weeks > :last-child {
+  justify-self: end;
+}
+
+.ranking__weeks a {
+  color: var(--ink-soft);
+  text-decoration: none;
+  /* 指で押しやすい高さ（44px） */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.ranking__weeks a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ranking__range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ranking__live {
+  padding: 2px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ranking__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 32px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ranking__rank {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ranking__no {
+  font-family: var(--display);
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.ranking__item[data-top] .ranking__rank {
+  border-bottom-color: var(--ink);
+}
+
+.ranking__item[data-top] .ranking__no {
+  font-size: 30px;
+}
+
+.ranking__count {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ranking__empty {
+  padding: 48px 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.ranking__share {
+  margin: 40px 0 0;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .ranking__weeks {
+    font-size: 13px;
+  }
+}
