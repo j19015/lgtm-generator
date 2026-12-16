@@ -100,8 +100,8 @@ export function galleryHead(c: { req: { url: string; query: (name: string) => st
   const home = lang === "en" ? `${base}/en` : `${base}/`;
   const title = lang === "en" ? SITE_TITLE_EN : SITE_TITLE;
   const description = lang === "en" ? SITE_DESCRIPTION_EN : SITE_DESCRIPTION;
-  // 絞り込んだ一覧は題も説明も同じなので、検索結果に出さない
-  const filtered = isFiltered(parseFilter(c.req.query("q"), c.req.query("caption"), c.req.query("tag")));
+  // 絞り込んだ一覧は題も説明も同じなので、検索結果に出さない（タグはタグごとのページへ移すので見ない）
+  const filtered = isFiltered(parseFilter(c.req.query("q"), c.req.query("caption")));
   return {
     // ホームはサイト名を含めた題にするので、末尾の「— lgtmkit」を付けない
     title,
@@ -156,7 +156,7 @@ export function tagHead(c: { req: { url: string; query: (name: string) => string
   const narrowed = props.filter.q !== "" || props.filter.caption !== null;
   const description =
     lang === "en"
-      ? `${narrowed ? "" : `${n} `}${t.aboutEn.toLowerCase()} LGTM images. Click one to copy Markdown you can paste into a GitHub pull request review. Free, no sign-up.`
+      ? `${narrowed ? "" : `${n} `}${t.aboutEn.toLowerCase()} LGTM ${n === 1 && !narrowed ? "image" : "images"}. Click one to copy Markdown you can paste into a GitHub pull request review. Free, no sign-up.`
       : `${t.aboutJa}の写真に「LGTM」の文字を載せた画像${narrowed ? "です" : `が ${n} 枚`}。押すと GitHub の PR のレビューに貼れる Markdown をコピーできます。無料・登録なし。`;
   const thin = !narrowed && n < MIN_INDEXED_TAG_IMAGES;
   const home = lang === "en" ? `${base}/en` : `${base}/`;

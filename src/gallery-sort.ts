@@ -1,3 +1,5 @@
+import { isTag } from "./tags";
+
 // ギャラリーの画面（/ と /en、/tags/:tag）で、並び順の指定が無いときの並び。画面（.tsx）からも読むので、DB のものを import しない。
 // 新着は自動で集めた写真がそのまま並ぶので、初めて来た人の 1 画面目には向かない。使われてきた画像を先に見せる。
 // API（/api/images）の既定は拡張などが使うので「新着」のまま変えない
@@ -11,5 +13,7 @@ export function tagPagePath<T extends string>(tag: T): `/tags/${T}` {
 
 // ギャラリーの画面のパスか（トップと、タグごとのページ。日本語と英語）
 export function isGalleryPath(path: string): boolean {
-  return path === "/" || path === "/en" || /^(?:\/en)?\/tags\/[a-z-]+$/.test(path);
+  if (path === "/" || path === "/en") return true;
+  const m = path.match(/^(?:\/en)?\/tags\/([a-z-]+)$/);
+  return m !== null && isTag(m[1]);
 }

@@ -386,7 +386,7 @@ export default function Gallery({
             <h1 className="intro__title">{tagPageTitle(tagPage, lang)}</h1>
             <p className="intro__lead">
               {/* 言葉や文字でさらに絞ったときの件数は、下の絞り込みの行に出す */}
-              {!searching && (en ? `${total ?? 0} images. ` : `${total ?? 0}枚。`)}
+              {!searching && (en ? `${total ?? 0} ${total === 1 ? "image" : "images"}. ` : `${total ?? 0}枚。`)}
               {en ? "Click one to copy Markdown you can paste into GitHub." : "画像を押すと、GitHub に貼れる Markdown がコピーされます。"}
             </p>
           </div>

@@ -44,11 +44,15 @@ export const GET = defineHandler(async (c) => {
   // タグごとのページ（/tags/cat）。枚数は読んだ行から数える（D1 をもう一度読まない）。少ないタグはページが noindex なので載せない
   const perTag = new Map<string, { n: number; latest: string }>();
   for (const r of rows) {
+    // 画像の詳細と同じく、公開した日（確認した日）を使う
+    const at = r.reviewedAt ?? r.createdAt;
     for (const t of parseTags(r.tags)) {
       const cur = perTag.get(t);
-      if (cur) cur.n++;
-      // rows は新しい順なので、最初に見た行がそのタグのいちばん新しい画像
-      else perTag.set(t, { n: 1, latest: r.createdAt });
+      if (!cur) perTag.set(t, { n: 1, latest: at });
+      else {
+        cur.n++;
+        if (at > cur.latest) cur.latest = at;
+      }
     }
   }
   const tagPages = TAGS.flatMap((t) => {

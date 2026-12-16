@@ -13,7 +13,7 @@ e.preventDefault();
 navigator.clipboard.writeText(b.getAttribute("data-md")).then(function(){
 var en=document.documentElement.lang==="en",first=document.cookie.split(/;\\s*/).indexOf("lgtm_seen=1")<0;
 try{var h=JSON.parse(localStorage.getItem("lgtm:recent")||"[]");if(Array.isArray(h)&&h.length)first=false}catch(x){}
-if(location.pathname==="/"||location.pathname==="/en")document.cookie="lgtm_seen=1; Path=/; Max-Age=31536000; SameSite=Lax"+(location.protocol==="https:"?"; Secure":"");
+var gp=location.pathname;if(gp==="/"||/^(\\/en)?(\\/tags\\/[a-z-]+)?$/.test(gp))document.cookie="lgtm_seen=1; Path=/; Max-Age=31536000; SameSite=Lax"+(location.protocol==="https:"?"; Secure":"");
 var r=document.createElement("div");r.className="toast-region";r.setAttribute("data-early","");
 var t=document.createElement("div");t.className="toast toast--ok";t.setAttribute("role","status");if(first)t.setAttribute("data-note","");
 r.appendChild(t);document.body.appendChild(r);
