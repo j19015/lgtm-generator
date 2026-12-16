@@ -71,7 +71,7 @@ url="$base/api/images/random"
 [ "${SOURCE:-commons}" = "all" ] || url="$url?source=commons"
 
 json="$(curl -fsS --max-time 10 --retry 1 -H "Accept: application/json" \
-  -A "lgtmkit-action/1 (+https://lgtmkit.com/docs/github-action)" "$url")" ||
+  -A "lgtmkit-action/1 (+https://lgtmkit.com/en/docs/github-action)" "$url")" ||
   skip "Could not reach $base. Skipped this time."
 
 id="$(jq -r '.image.id // ""' <<< "$json" 2> /dev/null)"
@@ -82,9 +82,15 @@ caption="$(tr -cd 'A-Za-z0-9 !?.' <<< "$caption" | cut -c1-40 | sed -E 's/^ +| +
 [ -n "$caption" ] || caption="LGTM"
 
 body="[![$caption]($base/i/$id.webp)]($base/p/$id)"
+# 下の1行は language で英語か日本語に。リンク先の説明もその言語のページにする
 if [ "${FOOTER:-true}" = "true" ]; then
-  body="$body
-<sub>Image from [lgtmkit](https://lgtmkit.com/docs/github-action) · click it for the photo credit</sub>"
+  if [ "${FOOTER_LANG:-en}" = "ja" ]; then
+    body="$body
+<sub>画像: [lgtmkit](https://lgtmkit.com/docs/github-action) · 押すと写真のクレジットを見られます</sub>"
+  else
+    body="$body
+<sub>Image from [lgtmkit](https://lgtmkit.com/en/docs/github-action) · click it for the photo credit</sub>"
+  fi
 fi
 body="$body
 $MARKER"

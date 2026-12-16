@@ -62,6 +62,8 @@ check "approve posts an image" posted 'body=[![LGTM!](https://lgtmkit.com/i/AbC_
 check "commons only by default" posted 'curl https://lgtmkit.com/api/images/random?source=commons'
 check "source all" posted 'curl https://lgtmkit.com/api/images/random' SOURCE=all
 check "no footer" posted '' FOOTER=false
+check "footer links to the English docs" posted 'Image from [lgtmkit](https://lgtmkit.com/en/docs/github-action)'
+check "footer in Japanese" posted '画像: [lgtmkit](https://lgtmkit.com/docs/github-action)' FOOTER_LANG=ja
 check "already posted" skipped '' EXISTING=1
 check "already posted on page 2" skipped '' EXISTING=$'0\n1'
 check "fork (read-only token)" skipped '' POSTFAIL=1

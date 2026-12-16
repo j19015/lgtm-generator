@@ -40,7 +40,7 @@ function useJustInstalled() {
   return yes;
 }
 
-// 英語版（/en/extension）も同じ部品。拡張そのもの（メニューやポップアップ）はまだ日本語だけなので、英語のページではそう書いておく
+// 英語版（/en/extension）も同じ部品。拡張そのもの（メニューやポップアップ）は 0.4.0 からブラウザの言語に合わせて日本語か英語になる
 export default function Extension() {
   return useLang() === "en" ? <ExtensionEn /> : <ExtensionJa />;
 }
@@ -114,7 +114,7 @@ function ExtensionEn() {
         </Use>
       </section>
       <p className="ext__note">
-        You can also pick images from the toolbar icon. Images you star with ☆ become favorites and also show in the right-click menu. They’re saved separately from the site’s favorites. The extension’s menus are in Japanese for now.
+        You can also pick images from the toolbar icon. Images you star with ☆ become favorites and also show in the right-click menu. They’re saved separately from the site’s favorites. The extension’s menus follow your browser’s language (English or Japanese, from version 0.4.0).
       </p>
 
       <section className="prose ext__section" id="install">

@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <title>LGTM の設定</title>
+    <title data-i18n="optionsTitle">LGTM の設定</title>
     <script src="../lib/theme-boot.js"></script>
     <link rel="stylesheet" href="options.css" />
   </head>
@@ -12,33 +12,33 @@
       <label class="row">
         <input type="checkbox" id="githubButton" />
         <span>
-          <strong>コメント欄にボタンを出す</strong>
-          <small>カーソルがあるときだけ、右下に「LGTM」のボタンが出ます。</small>
+          <strong data-i18n="optGithubButton">コメント欄にボタンを出す</strong>
+          <small data-i18n="optGithubButtonNote">カーソルがあるときだけ、右下に「LGTM」のボタンが出ます。</small>
         </span>
       </label>
     </section>
 
     <section>
       <fieldset class="themes">
-        <legend>画面の色</legend>
-        <label><input type="radio" name="theme" value="system" /> 自動</label>
-        <label><input type="radio" name="theme" value="light" /> ライト</label>
-        <label><input type="radio" name="theme" value="dark" /> ダーク</label>
+        <legend data-i18n="optTheme">画面の色</legend>
+        <label><input type="radio" name="theme" value="system" /> <span data-i18n="optThemeSystem">自動</span></label>
+        <label><input type="radio" name="theme" value="light" /> <span data-i18n="optThemeLight">ライト</span></label>
+        <label><input type="radio" name="theme" value="dark" /> <span data-i18n="optThemeDark">ダーク</span></label>
       </fieldset>
-      <p class="note">自動は、GitHub の中では GitHub の画面の色に、それ以外では OS の設定に合わせます。</p>
+      <p class="note" data-i18n="optThemeNote">自動は、GitHub の中では GitHub の画面の色に、それ以外では OS の設定に合わせます。</p>
     </section>
 
     <section>
-      <h2>ショートカット</h2>
+      <h2 data-i18n="optShortcuts">ショートカット</h2>
       <dl class="keys" id="keys"></dl>
-      <button type="button" class="link" id="shortcuts">キーを変える</button>
+      <button type="button" class="link" id="shortcuts" data-i18n="optChangeKeys">キーを変える</button>
     </section>
 
     <section>
-      <h2>お気に入りと最近使ったもの</h2>
-      <p class="note">このブラウザの中だけに保存しています。お気に入りは、同じ Google アカウントでログインした Chrome にも同期されます。</p>
+      <h2 data-i18n="optSaved">お気に入りと最近使ったもの</h2>
+      <p class="note" data-i18n="optSavedNote">このブラウザの中だけに保存しています。お気に入りは、同じ Google アカウントでログインした Chrome にも同期されます。</p>
       <p class="note" id="counts"></p>
-      <button type="button" class="link danger" id="clear">最近使ったものを消す</button>
+      <button type="button" class="link danger" id="clear" data-i18n="optClearRecent">最近使ったものを消す</button>
     </section>
 
     <script type="module" src="options.js"></script>

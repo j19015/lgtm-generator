@@ -9,3 +9,4 @@
 - [lang-switch.md](lang-switch.md): ヘッダーに日本語と英語の切り替えを置く
 - [lang-menu.md](lang-menu.md): 言語の切り替えを、地球儀のアイコンと一覧の形に作り直す
 - [environment-secrets.md](environment-secrets.md): GitHub ログインの secret と HASH_SALT を `production` Environment に移す
+- [extension-action-english.md](extension-action-english.md): Chrome 拡張のメニューと GitHub Action のコメントを英語にも対応する

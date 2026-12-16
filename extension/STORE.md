@@ -6,7 +6,7 @@
 
 - 名前: LGTM — レビューに貼る画像
 - カテゴリ: デベロッパー ツール
-- 言語: 日本語（英語はステップ4で足す）
+- 言語: 日本語（既定）と英語。拡張の中の文言は `_locales/` にあり、0.4.0 から英語にも対応。ダッシュボードの「ストアの掲載情報」で英語を選び、下の「英語の掲載情報」を貼る
 - ホームページ: https://lgtmkit.com/extension
 - サポート: https://github.com/j19015/lgtmkit/issues
 - プライバシー ポリシー: https://lgtmkit.com/extension#privacy
@@ -27,6 +27,25 @@ GitHub のコメント欄のボタン、右クリック、ショートカット�
 画像は Wikimedia Commons の CC0・CC BY・パブリックドメインの写真から作ったものと、確認を通った利用者の投稿です。貼られる Markdown は画像の詳細ページにリンクしていて、元の写真のクレジットを確かめられます。
 
 ログインはいりません。アクセス解析や広告の仕組みは入れていません。
+
+## 英語の掲載情報
+
+ダッシュボードで言語に English を足して貼る。名前と概要は `_locales/en/messages.json` の `extName` と `extDescription` から自動で入る。
+
+### Description
+
+Paste an LGTM image into a pull request review without leaving GitHub.
+
+- Put your cursor in a comment box and an "LGTM" button appears at the bottom right. Click it for a random image, or pick one from ▾.
+- Right-click any text box and choose "LGTM". It works outside GitHub too.
+- Alt+Shift+L pastes a random image.
+- Star an image to keep it in Favorites. Favorites also show up in the right-click menu.
+
+The images are made from CC0, CC BY and public-domain photos on Wikimedia Commons, and from uploads that passed review. The pasted Markdown links to the image's page on lgtmkit.com, where you can see the photo credit.
+
+No sign-in. No analytics or ads.
+
+The menus follow your browser's language (English or Japanese).
 
 ## 単一用途の説明
 

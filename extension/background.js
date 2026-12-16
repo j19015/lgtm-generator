@@ -2,6 +2,7 @@
 import { countCopy, randomImage, urlsOf } from "./lib/api.js";
 import { dropCache, readCache, writeCache } from "./lib/cache.js";
 import { ORIGIN } from "./lib/config.js";
+import { sitePath, t } from "./lib/i18n.js";
 import { getFavorites, getRecent, pushRecent } from "./lib/store.js";
 
 const MENU_ITEMS_PER_GROUP = 6;
@@ -22,15 +23,15 @@ async function buildMenus() {
   const add = (props) => chrome.contextMenus.create(props);
 
   add({ id: "root", title: "LGTM", contexts: EVERYWHERE });
-  add({ id: "random:insert", parentId: "root", title: "おまかせで貼る", contexts: ["editable"] });
-  add({ id: "random:copy", parentId: "root", title: "おまかせでコピー", contexts: ["page", "selection", "link", "image"] });
+  add({ id: "random:insert", parentId: "root", title: t("menuInsertRandom"), contexts: ["editable"] });
+  add({ id: "random:copy", parentId: "root", title: t("menuCopyRandom"), contexts: ["page", "selection", "link", "image"] });
 
   add({ id: "sep1", parentId: "root", type: "separator", contexts: EVERYWHERE });
-  addGroup(add, "fav", "お気に入り", favorites, "画像を選ぶ画面で ☆ を押すと、ここに出ます");
-  addGroup(add, "recent", "最近使った", recent, "まだありません");
+  addGroup(add, "fav", t("menuFavorites"), favorites, t("menuFavoritesEmpty"));
+  addGroup(add, "recent", t("menuRecent"), recent, t("menuRecentEmpty"));
 
   add({ id: "sep2", parentId: "root", type: "separator", contexts: EVERYWHERE });
-  add({ id: "pick", parentId: "root", title: "画像を選ぶ…", contexts: EVERYWHERE });
+  add({ id: "pick", parentId: "root", title: t("menuPick"), contexts: EVERYWHERE });
 }
 
 function addGroup(add, key, title, items, emptyText) {
@@ -48,7 +49,7 @@ chrome.runtime.onInstalled.addListener((details) => {
   rebuildMenus();
   refillRandom();
   // 入れた直後に、使い方（3つの使い道）を見せる
-  if (details.reason === "install") chrome.tabs.create({ url: `${ORIGIN}/extension?installed=1` });
+  if (details.reason === "install") chrome.tabs.create({ url: sitePath(ORIGIN, "/extension?installed=1") });
 });
 chrome.runtime.onStartup.addListener(rebuildMenus);
 chrome.storage.onChanged.addListener((changes) => {
@@ -123,7 +124,7 @@ async function deliver(tabId, item, frameId) {
     const results = await chrome.scripting.executeScript({
       target: frameId === undefined ? { tabId, allFrames: true } : { tabId, frameIds: [frameId] },
       func: insertOrCopy,
-      args: [markdown],
+      args: [markdown, t("copiedMarkdown")],
     });
     const done = results.map((r) => r.result).find(Boolean);
     if (done) await markUsed(item);
@@ -143,15 +144,15 @@ async function markUsed(item) {
 function flashBadge(tabId) {
   chrome.action.setBadgeBackgroundColor({ color: "#b3261e", tabId });
   chrome.action.setBadgeText({ text: "!", tabId });
-  chrome.action.setTitle({ title: "このページでは貼れません。アイコンから画像を選んでコピーしてください", tabId });
+  chrome.action.setTitle({ title: t("cannotPasteHere"), tabId });
   setTimeout(() => {
     chrome.action.setBadgeText({ text: "", tabId });
-    chrome.action.setTitle({ title: "LGTM 画像を選ぶ", tabId });
+    chrome.action.setTitle({ title: t("actionTitle"), tabId });
   }, 4000);
 }
 
 // ページの中で動く関数。外の変数は使えない（chrome.scripting が文字列にして送る）
-async function insertOrCopy(markdown) {
+async function insertOrCopy(markdown, copiedText) {
   if (!document.hasFocus()) return null;
   let el = document.activeElement;
   while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
@@ -191,7 +192,7 @@ async function insertOrCopy(markdown) {
   if (!copied) return null;
 
   const note = document.createElement("div");
-  note.textContent = "LGTM の Markdown をコピーしました";
+  note.textContent = copiedText;
   note.setAttribute("role", "status");
   note.style.cssText = [
     "position:fixed", "left:50%", "bottom:24px", "transform:translateX(-50%)", "z-index:2147483647",
