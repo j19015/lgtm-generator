@@ -13,17 +13,19 @@ import { whoOf } from "../components/who";
 import { type CopyFormat, formatLabel } from "../components/copy-formats";
 import { CAPTION_GROUPS, type CaptionGroup } from "../src/captions";
 import { type Filter, JA_WORDS, filterParams, isFiltered } from "../src/filter";
+import { GALLERY_DEFAULT_SORT } from "../src/gallery-sort";
 import type { PublicImage } from "../src/present";
 import type { Props } from "./index.server";
+import "./first-visit.css";
 
-// 並び順と絞り込みを合わせた URL。新着・絞り込みなしなら "/" だけにする（英語版は "/en"）
+// 並び順と絞り込みを合わせた URL。よく使われている順・絞り込みなしなら "/" だけにする（英語版は "/en"）
 function galleryHrefFor(sort: string, seed: number | null, filter: Filter, lang: Lang): "/" | `/?${string}` {
   return localePath(lang, galleryPath(sort, seed, filter));
 }
 
 function galleryPath(sort: string, seed: number | null, filter: Filter): "/" | `/?${string}` {
   const p = new URLSearchParams();
-  if (sort !== "new") p.set("sort", sort);
+  if (sort !== GALLERY_DEFAULT_SORT) p.set("sort", sort);
   if (sort === "random" && seed !== null) p.set("seed", String(seed));
   const f = filterParams(filter);
   const qs = [p.toString(), f].filter(Boolean).join("&");
@@ -377,6 +379,11 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
                 {en ? "Make one from a photo" : "写真から作る"}
               </Link>
             </div>
+            {/* いま PR を開いていない人には、あとで PR の画面から使う道を 1 行だけ。拡張はパソコンの Chrome 用なので、タッチの画面では出さない */}
+            <p className="intro__later">
+              {en ? "Reviewing on GitHub? " : "GitHub の PR 画面から選ぶなら "}
+              <Link href={localePath(lang, "/extension")}>{en ? "Get the Chrome extension" : "Chrome 拡張"}</Link>
+            </p>
           </div>
         </section>
       )}
@@ -439,11 +446,12 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
 
       <div className="toolbar">
         <div className="tabs" role="group" aria-label={en ? "Sort" : "並び順"}>
-          <Link href={galleryHref("new", null, filter)} preserveScroll className="tab" aria-current={sort === "new" ? "page" : undefined}>
-            {en ? "New" : "新着"}
-          </Link>
+          {/* 既定は「よく使われている」。初めての人が、使われてきた画像から選べるように先に置く */}
           <Link href={galleryHref("popular", null, filter)} preserveScroll className="tab" aria-current={sort === "popular" ? "page" : undefined}>
             {en ? "Popular" : "よく使われている"}
+          </Link>
+          <Link href={galleryHref("new", null, filter)} preserveScroll className="tab" aria-current={sort === "new" ? "page" : undefined}>
+            {en ? "New" : "新着"}
           </Link>
           <button
             type="button"
@@ -482,7 +490,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
         </button>
         <div id="finder" className={finderOpen ? "finder finder--open" : "finder"}>
           <form className="finder__search" role="search" action={localePath(lang, "/")} method="get" onSubmit={submitSearch}>
-            {sort !== "new" && <input type="hidden" name="sort" value={sort} />}
+            {sort !== GALLERY_DEFAULT_SORT && <input type="hidden" name="sort" value={sort} />}
             {sort === "random" && seed !== null && <input type="hidden" name="seed" value={seed} />}
             {filter.caption && <input type="hidden" name="caption" value={filter.caption} />}
             <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" className="finder__icon">

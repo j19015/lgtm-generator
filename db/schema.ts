@@ -52,7 +52,9 @@ export const images = sqliteTable(
   },
   (t) => [
     index("images_status_created").on(t.status, t.createdAt),
-    index("images_status_copies").on(t.status, t.copyCount),
+    // よく使われている順（ギャラリーの既定）。コピー数が同じものは新しい順に並べるので、作った日時まで索引に入れる
+    // （入れないと、同じコピー数の画像をすべて読んで並べ直す。0 回の画像は毎時増える）
+    index("images_status_copies_created").on(t.status, t.copyCount, t.createdAt),
     index("images_created_by").on(t.createdBy, t.createdAt),
     index("images_uploader").on(t.uploaderId, t.createdAt),
     // 同じ元画像・同じ文字の LGTM を二重に作らない

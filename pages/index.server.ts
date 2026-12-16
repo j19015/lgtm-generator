@@ -4,7 +4,7 @@ import type { InferProps } from "void";
 import { count, db, inArray } from "void/db";
 import { isFiltered, parseFilter } from "../src/filter";
 import { whereFor } from "../src/gallery";
-import { orderFor, parseSeed, parseSort } from "../src/order";
+import { orderFor, parseGallerySort, parseSeed } from "../src/order";
 import { originOf, present } from "../src/present";
 import { EARLY_COPY_SCRIPT } from "../src/early-copy";
 import { favoriteIdsFromCookie } from "../src/favorites";
@@ -17,7 +17,7 @@ export type Props = InferProps<typeof loader>;
 const PAGE_SIZE = 24;
 
 export const loader = defineHandler(async (c) => {
-  const sort = parseSort(c.req.query("sort"));
+  const sort = parseGallerySort(c.req.query("sort"));
   // シャッフルのときだけ種を使う。「もっと見る」でも同じ並びを続けるため画面に渡す
   const seed = sort === "random" ? parseSeed(c.req.query("seed")) : null;
   const filter = parseFilter(c.req.query("q"), c.req.query("caption"));

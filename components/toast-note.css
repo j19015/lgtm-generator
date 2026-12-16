@@ -1,0 +1,15 @@
+/* 2 行目に案内を添えた知らせ（初めてのコピー）。丸い札のままだと 2 行が窮屈なので角を小さくする */
+.toast[data-note] {
+  border-radius: 14px;
+  padding-block: 10px;
+}
+
+.toast__text {
+  display: grid;
+  gap: 2px;
+}
+
+.toast__note {
+  color: color-mix(in srgb, var(--paper) 72%, transparent);
+  font-size: 12px;
+}

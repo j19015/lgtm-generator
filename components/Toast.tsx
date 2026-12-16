@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "./i18n";
+import "./toast-note.css";
 
 // thumb: コピーした画像の小さな見本（どれが入ったか分かるように）。action: 「元に戻す」などの 1 つの操作
 // action.undo: 消したものを戻す操作。キーボードで消したときだけ、このボタンへフォーカスを移す
 // （「別の1枚」のような操作に移すと、次の Enter で黙ってクリップボードが替わるので移さない）
 // spoken: 読み上げだけ、見た目より詳しい文にする（おまかせで何が入ったかを伝える。第2期 A11）
-export type ToastExtra = { thumb?: string; spoken?: string; action?: { label: string; run: () => void; undo?: boolean } };
+// note: 2 行目に添える短い案内（初めてコピーした人に、貼る場所を伝える）
+export type ToastExtra = { thumb?: string; spoken?: string; note?: string; action?: { label: string; run: () => void; undo?: boolean } };
 // keyboard: キーボードで押したときの知らせ。操作があれば、そのボタンへフォーカスを移す（最後尾の知らせまで Tab で 90 回かかるため）
 type Item = { id: number; message: string; tone: "ok" | "error"; top: boolean; keyboard: boolean } & ToastExtra;
 
@@ -39,12 +41,13 @@ export function Toaster() {
   function startTimer(it: Item) {
     clearTimeout(timer.current);
     // 失敗の文と、操作の付いた知らせは、読んで次の手を考える時間が要るので長く残す
-    timer.current = setTimeout(dismiss, it.tone === "error" || it.action ? 6000 : 2600);
+    // 案内を添えたものも、読み終えるまで残す
+    timer.current = setTimeout(dismiss, it.tone === "error" || it.action || it.note ? 6000 : 2600);
   }
 
   useEffect(() => {
     const onToast = (e: Event) => {
-      const { message, tone, thumb, action, spoken: spokenText } = (e as CustomEvent).detail;
+      const { message, tone, thumb, action, note, spoken: spokenText } = (e as CustomEvent).detail;
       const active = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
       returnTo.current = active;
       const rect = active?.getBoundingClientRect();
@@ -62,7 +65,7 @@ export function Toaster() {
       const top = (y !== null && y > window.innerHeight - BOTTOM_ZONE) || covers;
       cancelAnimationFrame(giveBackFrame.current);
       const keyboard = !click && Date.now() - lastKey.current < 2000;
-      const it: Item = { id: Date.now(), message, tone, thumb, action, top, keyboard };
+      const it: Item = { id: Date.now(), message, tone, thumb, action, note, top, keyboard };
       setItem(it);
       startTimer(it);
       // 同じ文が続いても読まれるよう、いったん空にしてから入れる（同じフレームにまとめられないよう少し待つ）
@@ -121,6 +124,7 @@ export function Toaster() {
         <div
           key={item.id}
           className={`toast toast--${item.tone}`}
+          data-note={item.note ? "" : undefined}
           onMouseEnter={hold}
           onMouseLeave={release}
           onFocus={hold}
@@ -133,8 +137,9 @@ export function Toaster() {
               {item.tone === "ok" ? <Check /> : "!"}
             </span>
           )}
-          <span aria-hidden="true" id={`toast-${item.id}`}>
+          <span aria-hidden="true" id={`toast-${item.id}`} className={item.note ? "toast__text" : undefined}>
             {item.message}
+            {item.note && <span className="toast__note">{item.note}</span>}
           </span>
           {item.action && (
             <button

@@ -1,7 +1,7 @@
 import type { ToastExtra } from "./Toast";
 import { tr } from "./i18n";
 import { type CopyFormat, formatLabel, formatText } from "./copy-formats";
-import { type RecentImage, markSeen, rememberCopy } from "./recent";
+import { type RecentImage, hasSeen, markSeen, readRecent, rememberCopy } from "./recent";
 
 // クリップボードへのコピーと、画面下の通知。どのページからも使う
 export async function copyText(text: string): Promise<boolean> {
@@ -47,6 +47,9 @@ export async function copyMarkdown(image: RecentImage, opts: CopyOptions = {}): 
 // コピーできた後の片付け（数える・最近に残す・知らせる）。先にクリップボードへ書いたとき（おまかせの Promise の形）にも使う
 export function afterCopy(image: RecentImage, { remember = true, thumb = false, action, format = "md" }: CopyOptions = {}) {
   countCopy(image.id);
+  // 初めてのコピー（履歴が空で、トップでコピーしたこともない）なら、貼る場所を添える。
+  // コピーできても、次に何をすればよいか分からず離れる人がいるため（Giphy や gitmoji の「Copied」だけでは足りない人向け）
+  const first = format === "md" && !hasSeen() && readRecent().length === 0;
   if (remember) rememberCopy(image, format);
   // トップでコピーしたら、次から説明を畳む（第2期 N5）
   if (location.pathname === "/" || location.pathname === "/en") markSeen();
@@ -56,7 +59,13 @@ export function afterCopy(image: RecentImage, { remember = true, thumb = false, 
     ? tr(`${image.caption}${who ? `（${who}）` : ""}の Markdown をコピーしました`, `Copied the Markdown for ${image.caption}${who ? ` (${who})` : ""}`)
     : undefined;
   const label = formatLabel(format);
-  toast(tr(`${label} をコピーしました`, format === "md" ? "Copied the Markdown" : `${label} copied`), "ok", { thumb: thumb ? thumbOf(image.imageUrl) : undefined, action, spoken });
+  const note = first ? tr("GitHub の PR のコメント欄に貼ると、画像で表示されます", "Paste it into a GitHub PR comment to show the image") : undefined;
+  toast(tr(`${label} をコピーしました`, format === "md" ? "Copied the Markdown" : `${label} copied`), "ok", {
+    thumb: thumb ? thumbOf(image.imageUrl) : undefined,
+    action,
+    spoken: note ? `${spoken ?? tr(`${label} をコピーしました`, "Copied the Markdown")}${tr("。", ". ")}${note}` : spoken,
+    note,
+  });
 }
 
 // 撮った人・投稿した人（一覧の画像なら持っている。最近の列の画像は持っていない）
