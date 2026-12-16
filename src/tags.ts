@@ -235,7 +235,7 @@ const RULES: Record<Exclude<Tag, "cute" | "animal">, Rule> = {
       "accipitridae",
       "passeriformes",
     ],
-    not: ["bae hawk", "hawk mk", "black hawk", "crane vessel", "construction crane", "tower crane", "cranes machinery", "f 15 eagle", "lunar module"],
+    not: ["bird grasshopper", "bird grasshoppers", "bae hawk", "hawk mk", "black hawk", "crane vessel", "construction crane", "tower crane", "cranes machinery", "f 15 eagle", "lunar module"],
   },
   "sea-life": {
     words: [
@@ -294,6 +294,8 @@ const RULES: Record<Exclude<Tag, "cute" | "animal">, Rule> = {
       "cacti",
       "fern",
       "moss",
+      "algae",
+      "seaweed",
       "rosa",
       "magnoliopsida",
       "angiosperms",
@@ -351,6 +353,9 @@ const RULES: Record<Exclude<Tag, "cute" | "animal">, Rule> = {
       "fjord",
       "ocean",
       "lagoon",
+      "falls",
+      "hot spring",
+      "geothermal",
       "laguna",
       "gorge",
       "dune",
@@ -389,6 +394,13 @@ const RULES: Record<Exclude<Tag, "cute" | "animal">, Rule> = {
       "sunset",
       "sunrise",
       "starry sky",
+      "night sky",
+      "star trails",
+      "black hole",
+      "messier",
+      "spacewalk",
+      "astronaut",
+      "soyuz",
     ],
     not: ["sun hat", "sun bear", "moon cake", "mooncake", "moon jellyfish", "solar panel", "solar panels", "solar power"],
   },
@@ -404,6 +416,7 @@ const RULES: Record<Exclude<Tag, "cute" | "animal">, Rule> = {
       "bun",
       "fruit",
       "vegetable",
+      "carrot",
       "pizza",
       "sushi",
       "ramen",
@@ -540,8 +553,15 @@ export function tagsFor(input: { title?: string | null; categories?: readonly st
   if (out.has("cat") || out.has("dog") || out.has("bird") || out.has("sea-life") || cuteAnimal || hit(text, ANIMAL)) out.add("animal");
   // 料理の写真（Peking duck、Roast lamb、Fish and chips）は、生き物のタグを付けない
   if (out.has("food") && !out.has("cat") && !out.has("dog")) for (const t of ["bird", "sea-life", "cute", "animal"] as const) out.delete(t);
-  // 動物が主役の写真に、背景の「風景」は付けない（Birds of X National Park、Red fox in forest など、カテゴリに場所が多いため）
-  if (out.has("animal")) out.delete("landscape");
+  // ウサギの子も英語で kitten と呼ぶ（European rabbit kitten）。猫の語が kitten だけなら猫にしない
+  if (out.has("cat") && hit(text, { words: ["rabbit", "oryctolagus", "hare", "lepus"] }) && !hit(text, { words: RULES.cat.words.filter((w) => w !== "kitten") })) {
+    out.delete("cat");
+  }
+  // 動物が主役の写真に、背景の「風景」「街」は付けない（Birds of X National Park、Squirrel in ... Quebec city など、カテゴリや作品名に場所が多いため）
+  if (out.has("animal")) {
+    out.delete("landscape");
+    out.delete("city");
+  }
   return parseTags([...out].join(" "));
 }
 
@@ -607,6 +627,7 @@ const ANIMAL: Rule = {
     "beetle",
     "spider",
     "mantis",
+    "grasshopper",
     "crocodile",
     "felidae",
     "canidae",
