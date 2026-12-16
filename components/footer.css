@@ -1,0 +1,122 @@
+/*
+ * フッター（pages/layout.tsx）。
+ * 上に写真の出どころとリンクの3列、下にロゴの「LGTM」を幅いっぱいに置く。
+ * 参考: footer.design の Grid・Large Type の型（Baseten・Trove など、リンクを分類して並べ、名前を大きく置くもの）
+ */
+
+.colophon {
+  container-type: inline-size;
+  padding-block: 40px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.colophon__top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 32px 64px;
+  align-items: start;
+}
+
+.colophon__note {
+  margin: 0;
+  max-width: 40ch;
+  line-height: 1.8;
+}
+
+.colophon__note a {
+  color: var(--ink-soft);
+}
+
+.colophon__cols {
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  gap: 24px 56px;
+}
+
+.colophon__head {
+  margin: 0 0 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.colophon__col ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.colophon__col a {
+  color: var(--ink-soft);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.colophon__col a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+/* 幅いっぱいのロゴ。字の下を少し切って、ページの終わりの印にする */
+.colophon__mark {
+  margin: 40px 0 0;
+  font-family: var(--display);
+  font-size: 47.5cqi;
+  line-height: 0.74;
+  letter-spacing: -0.005em;
+  text-align: center;
+  color: var(--paper-sunk);
+  user-select: none;
+  pointer-events: none;
+  /* 字の下 1 割ほどを見せない */
+  height: 0.66em;
+  overflow: hidden;
+}
+
+/* 狭い画面では写真の説明を上に、リンクの3列をその下に置く */
+@media (max-width: 760px) {
+  .colophon__top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .colophon__cols {
+    grid-template-columns: repeat(3, minmax(0, auto));
+    justify-content: space-between;
+    gap: 24px 12px;
+  }
+}
+
+/* 3列に収まらない幅（拡大表示など）では2列にする */
+@media (max-width: 340px) {
+  .colophon__cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 指で押す所の大きさ（L10・G21）。行の間を詰めたまま、押せる高さを 44px にする */
+@media (pointer: coarse) {
+  .colophon__col ul {
+    gap: 0;
+  }
+
+  .colophon__col a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* 飾りなので、強制カラー（Windows のハイコントラスト）と印刷では出さない。どちらも文字の色で塗られて大きな塊になる */
+@media (forced-colors: active), print {
+  .colophon__mark {
+    display: none;
+  }
+}
