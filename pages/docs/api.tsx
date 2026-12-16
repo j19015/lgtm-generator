@@ -11,6 +11,7 @@ import {
 } from "../../components/docs";
 import { type Lang, localePath, useLang } from "../../components/i18n";
 import { CAPTION_GROUPS, CAPTIONS } from "../../src/captions";
+import { TAGS } from "../../src/tags";
 
 // 公開 API の説明。順番は Unsplash と GIPHY のドキュメントにならい、
 // すぐ試す → 決まり → 画像の形 → エンドポイント → エラー とした（docs/devlog/2026-12-14/search-and-api-docs.md）。
@@ -56,6 +57,7 @@ const SAMPLE_IMAGE = `{
     "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
   },
   "uploader": null,
+  "tags": ["cute", "animal", "sea-life"],
   "copyCount": 2,
   "createdAt": "2026-12-14T05:30:24.260Z"
 }`;
@@ -224,6 +226,10 @@ export default function ApiDocs() {
             <DocsRow name="uploader">
               <code>{`{ "name": "uploader's display name" }`}</code> for uploaded images, otherwise <code>null</code>
             </DocsRow>
+            <DocsRow name="tags">
+              Tags such as <code>cat</code> and <code>dog</code> (see <code>tag</code> below). Set automatically from the photo’s Commons categories and title, and
+              fixed by hand. Empty for images not tagged yet
+            </DocsRow>
             <DocsRow name="copyCount">Number of times copied (used for the “popular” order)</DocsRow>
             <DocsRow name="createdAt">When it was made (ISO 8601, UTC)</DocsRow>
           </DocsTable>
@@ -244,6 +250,9 @@ export default function ApiDocs() {
             </DocsRow>
             <DocsRow name="uploader">
               投稿された画像なら <code>{`{ "name": "投稿した人の表示名" }`}</code>。それ以外は <code>null</code>
+            </DocsRow>
+            <DocsRow name="tags">
+              <code>cat</code>・<code>dog</code> などのタグ（下の <code>tag</code> を参照）。写真の Commons のカテゴリと名前から自動で付け、運営者が直します。まだ付けていない画像では空です
             </DocsRow>
             <DocsRow name="copyCount">コピーされた回数（「よく使われている」の並びに使う）</DocsRow>
             <DocsRow name="createdAt">作った日時（ISO 8601、UTC）</DocsRow>
@@ -294,6 +303,16 @@ export default function ApiDocs() {
               ))}
               )
             </DocsRow>
+            <DocsRow name="tag">
+              Filters by tag:{" "}
+              {TAGS.map((t, i) => (
+                <span key={t.key}>
+                  {i > 0 && ", "}
+                  <code>{t.key}</code> ({t.en})
+                </span>
+              ))}
+              . Words in <code>q</code> that name a tag (cat, 猫, cute…) also match images with that tag
+            </DocsRow>
           </DocsTable>
         ) : (
           <DocsTable head={["クエリ", "内容"]}>
@@ -320,20 +339,30 @@ export default function ApiDocs() {
               ))}
               ）
             </DocsRow>
+            <DocsRow name="tag">
+              タグで絞り込みます。
+              {TAGS.map((t, i) => (
+                <span key={t.key}>
+                  {i > 0 && "、"}
+                  <code>{t.key}</code>（{t.ja}）
+                </span>
+              ))}
+              。<code>q</code> の言葉がタグの名前（cat・猫・かわいい など）なら、そのタグの付いた画像にも当たります
+            </DocsRow>
           </DocsTable>
         )}
         <CodeBlock label={en ? "Response (images show only some fields)" : "レスポンス（画像は項目を一部だけ載せています）"} code={LIST_RESPONSE} />
         {en ? (
           <p>
             Bad values don’t cause errors; they fall back to defaults (an unknown <code>sort</code> becomes <code>new</code>, <code>page</code> is clamped to 1–500,
-            and an unknown <code>caption</code> is ignored). The page size is fixed at 24, and <code>limit</code> is not accepted. To get the next page, pass{" "}
+            and an unknown <code>caption</code> or <code>tag</code> is ignored). The page size is fixed at 24, and <code>limit</code> is not accepted. To get the next page, pass{" "}
             <code>nextPage</code> as <code>page</code>; <code>null</code> means the last page. Responses are cached on the server for 1 minute, so new images and copy
             counts show up a little late.
           </p>
         ) : (
           <p>
             おかしな値はエラーにせず、既定の値に読み替えます（知らない <code>sort</code> は <code>new</code>、<code>page</code> は 1〜500 に収める、知らない{" "}
-            <code>caption</code> は無視）。件数は 24 件で固定で、<code>limit</code> は受け付けません。ページ送りは <code>nextPage</code> を次の <code>page</code> に渡します。<code>null</code> なら最後のページです。応答はサーバー側で1分キャッシュするので、新しい画像やコピー数は少し遅れて出ます。
+            <code>caption</code>・<code>tag</code> は無視）。件数は 24 件で固定で、<code>limit</code> は受け付けません。ページ送りは <code>nextPage</code> を次の <code>page</code> に渡します。<code>null</code> なら最後のページです。応答はサーバー側で1分キャッシュするので、新しい画像やコピー数は少し遅れて出ます。
           </p>
         )}
         <CodeBlock label={en ? "Example" : "例"} code={LIST_CURL} />

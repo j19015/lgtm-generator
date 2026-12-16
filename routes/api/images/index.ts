@@ -1,4 +1,4 @@
-// GET  /api/images  一覧（?sort=new|popular|random&seed=123&page=1&q=cat&caption=lgtm。seed は random のときだけ使う）
+// GET  /api/images  一覧（?sort=new|popular|random&seed=123&page=1&q=cat&caption=lgtm&tag=cat。seed は random のときだけ使う）
 //      仕様は /docs/api（pages/docs/api.tsx）
 // POST /api/images  Wikimedia Commons の写真から LGTM を作る（{ photoId, caption }）
 import { images } from "@schema";
@@ -34,7 +34,7 @@ export const GET = defineHandler(async (c) => {
   const rows = await db
     .select()
     .from(images)
-    .where(whereFor(parseFilter(c.req.query("q"), c.req.query("caption"))))
+    .where(whereFor(parseFilter(c.req.query("q"), c.req.query("caption"), c.req.query("tag"))))
     .orderBy(...orderFor(sort, seed ?? 1))
     .limit(PAGE_SIZE + 1)
     .offset((page - 1) * PAGE_SIZE);

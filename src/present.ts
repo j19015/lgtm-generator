@@ -1,6 +1,7 @@
 // 画面・API・Chrome 拡張に返す形。DB の列をそのまま出さない（created_by などは内部用）
 import type { images } from "@schema";
 import type { RejectReason } from "./reject-reasons";
+import { parseTags } from "./tags";
 
 type Row = typeof images.$inferSelect;
 
@@ -34,6 +35,8 @@ export function present(r: Row, origin: string) {
         : null,
     // 投稿された画像なら、投稿した人の表示名
     uploader: r.source === "upload" ? { name: r.uploaderName } : null,
+    // タグ（src/tags.ts の決まった語。cat・dog など）。まだ決めていない画像は空
+    tags: parseTags(r.tags),
     copyCount: r.copyCount,
     createdAt: r.createdAt,
   };

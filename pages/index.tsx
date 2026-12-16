@@ -14,9 +14,11 @@ import { type CopyFormat, formatLabel } from "../components/copy-formats";
 import { CAPTION_GROUPS, type CaptionGroup } from "../src/captions";
 import { type Filter, JA_WORDS, filterParams, isFiltered } from "../src/filter";
 import { GALLERY_DEFAULT_SORT } from "../src/gallery-sort";
+import { TAGS, type Tag, tagLabel } from "../src/tags";
 import type { PublicImage } from "../src/present";
 import type { Props } from "./index.server";
 import "./first-visit.css";
+import "./tag-row.css";
 
 // 並び順と絞り込みを合わせた URL。よく使われている順・絞り込みなしなら "/" だけにする（英語版は "/en"）
 function galleryHrefFor(sort: string, seed: number | null, filter: Filter, lang: Lang): "/" | `/?${string}` {
@@ -61,7 +63,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   // この画面の中の URL は、いまの言語のギャラリーに向ける
   const galleryHref = (sort: string, seed: number | null, filter: Filter) => galleryHrefFor(sort, seed, filter, lang);
   // 並び・種・言葉・文字の組（言葉に「:」が入っても区切りが崩れないよう JSON にする）
-  const view = JSON.stringify([sort, seed, filter.q, filter.caption ?? null]);
+  const view = JSON.stringify([sort, seed, filter.q, filter.caption ?? null, filter.tag ?? null]);
   // 戻ってきたときは、足した分まで最初から描く（描き始める前にそろえるので、スクロール位置も合う）
   // 戻ってきたときだけ使う。サーバーの 1 ページ目と頭がそろわないとき（並びが変わった）は使わない
   const kept = typeof window !== "undefined" && cameBack && extended?.view === view && extended.list[0]?.id === images[0]?.id ? extended : null;
@@ -89,8 +91,8 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   if (shownView !== view) {
     // 並び順を替えたことを読み上げる（一覧が入れ替わっても、何も読まれなかった。第2期 A12）
     // 言葉や文字の絞り込みだけを替えたときは読まない（件数は別の所が読む）。シャッフルし直したとき（種だけ変わった）は読む
-    const [prevSort, prevSeed, prevQ, prevCaption] = JSON.parse(shownView) as [string, number | null, string, string | null];
-    const sameFilter = prevQ === filter.q && prevCaption === (filter.caption ?? null);
+    const [prevSort, prevSeed, prevQ, prevCaption, prevTag] = JSON.parse(shownView) as [string, number | null, string, string | null, string | null];
+    const sameFilter = prevQ === filter.q && prevCaption === (filter.caption ?? null) && prevTag === (filter.tag ?? null);
     if (prevSort !== sort || (sort === "random" && prevSeed !== seed && sameFilter)) setAnnounce(SORT_SAID[lang][sort]);
     setShownView(view);
     // 並びや絞り込みを替えたら、足した分は捨てる（戻ったとき、離れた並びの古い分を出さない）
@@ -199,8 +201,21 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   }
   // 文字を切り替えるときは、入力欄に打ってまだ確定していない言葉も引き継ぐ
   function captionHref(caption: CaptionGroup | null) {
-    return galleryHref(sort, seed, { q: q.replace(/\s+/g, " ").trim(), caption });
+    return galleryHref(sort, seed, { q: q.replace(/\s+/g, " ").trim(), caption, tag: filter.tag });
   }
+  // タグも同じく、打ちかけの言葉と文字の絞り込みを引き継ぐ。選んでいるタグをもう一度押すと外す
+  function tagHref(tag: Tag | null) {
+    return galleryHref(sort, seed, { q: q.replace(/\s+/g, " ").trim(), caption: filter.caption, tag });
+  }
+  // スマホでは列を横にずらして見るので、選んでいるタグが画面の外にあれば見える所までずらす（ページは動かさない）
+  const tagListRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const list = tagListRef.current;
+    const chip = list?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!list || !chip) return;
+    const left = chip.getBoundingClientRect().left - list.getBoundingClientRect().left + list.scrollLeft;
+    if (left < list.scrollLeft || left + chip.offsetWidth > list.scrollLeft + list.clientWidth) list.scrollLeft = left - 16;
+  }, [filter.tag]);
   function pickCaption(caption: CaptionGroup | null) {
     router.visit(captionHref(caption), { preserveScroll: true });
   }
@@ -493,6 +508,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
             {sort !== GALLERY_DEFAULT_SORT && <input type="hidden" name="sort" value={sort} />}
             {sort === "random" && seed !== null && <input type="hidden" name="seed" value={seed} />}
             {filter.caption && <input type="hidden" name="caption" value={filter.caption} />}
+            {filter.tag && <input type="hidden" name="tag" value={filter.tag} />}
             <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" className="finder__icon">
               <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
               <path d="M10.4 10.4 14 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -559,13 +575,33 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
         </div>
       </div>
 
+      {/* タグの列。決まった語（src/tags.ts）を並べ、押すとそのタグの画像だけにする。スマホでも畳まず、横にずらして見る。
+          Tenor・GIPHY のカテゴリの列と同じく、何と打てばよいか分からない人の入り口にする */}
+      <nav className="tag-row" aria-label={en ? "Browse by tag" : "タグで探す"}>
+        <ul className="tag-row__list" ref={tagListRef}>
+          {TAGS.map((t) => (
+            <li key={t.key}>
+              <Link
+                href={tagHref(filter.tag === t.key ? null : t.key)}
+                preserveScroll
+                className="tag-chip"
+                aria-current={filter.tag === t.key ? "true" : undefined}
+              >
+                {en ? t.en : t.ja}
+                {filter.tag === t.key && <span className="sr-only">{en ? " (selected; select again to clear)" : "（選択中。もう一度押すと外します）"}</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
       {/* 読み上げで件数が伝わるよう、入れ物はいつも置いておき、絞り込んだときだけ中身を入れる。
           読ませるのは件数の文だけ（リンクの名前まで続けて読まれないように。第2期 A20） */}
       <p className="sr-only" aria-live="polite">
         {filtered
           ? en
-            ? `${total ?? 0} images for ${[filter.q ? `“${filter.q}”` : "", filter.caption ? CAPTION_GROUPS[filter.caption].label : ""].filter(Boolean).join(", ")}`
-            : `${filter.q ? `「${filter.q}」` : ""}${filter.caption ? `${filter.q ? "、" : ""}${CAPTION_GROUPS[filter.caption].label}` : ""}で ${total ?? 0}枚`
+            ? `${total ?? 0} images for ${filterWords(filter, "en").join(", ")}`
+            : `${filterWords(filter, "ja").join("、")}で ${total ?? 0}枚`
           : ""}
       </p>
       <div>
@@ -573,8 +609,9 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
           <p className="finder__result">
             {filter.q && <span className="finder__term">{en ? `“${filter.q}”` : `「${filter.q}」`}</span>}
             {filter.caption && <span className="finder__term finder__term--display">{CAPTION_GROUPS[filter.caption].label}</span>}
+            {filter.tag && <span className="finder__term">{en ? `#${tagLabel(filter.tag, "en")}` : `#${tagLabel(filter.tag, "ja")}`}</span>}
             <span>{en ? `${total ?? 0} images` : `${total ?? 0}枚`}</span>
-            <Link href={galleryHref(sort, seed, { q: "", caption: null })} preserveScroll className="linkish">
+            <Link href={galleryHref(sort, seed, { q: "", caption: null, tag: null })} preserveScroll className="linkish">
               {en ? "Clear filters" : "絞り込みを外す"}
             </Link>
           </p>
@@ -589,8 +626,13 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
             <p>合う画像はまだありません。{englishHint(filter) ? "英語の言葉（cat、dog など）でも探してみてください。" : ""}</p>
           )}
           {filter.q && filter.caption && (
-            <Link href={galleryHref(sort, seed, { q: filter.q, caption: null })} preserveScroll className="btn btn--line">
+            <Link href={galleryHref(sort, seed, { q: filter.q, caption: null, tag: filter.tag })} preserveScroll className="btn btn--line">
               {en ? "Clear the caption filter" : "文字の絞り込みを外す"}
+            </Link>
+          )}
+          {filter.tag && (filter.q || filter.caption) && (
+            <Link href={galleryHref(sort, seed, { ...filter, tag: null })} preserveScroll className="btn btn--line">
+              {en ? "Clear the tag" : "タグを外す"}
             </Link>
           )}
           {filter.q ? (
@@ -670,10 +712,20 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
   );
 }
 
+// 読み上げる絞り込みの中身（「ねこ」、LGTM、#猫）
+function filterWords(filter: Filter, lang: Lang): string[] {
+  const en = lang === "en";
+  return [
+    filter.q ? (en ? `“${filter.q}”` : `「${filter.q}」`) : "",
+    filter.caption ? CAPTION_GROUPS[filter.caption].label : "",
+    filter.tag ? (en ? `tag ${tagLabel(filter.tag, "en")}` : `タグ「${tagLabel(filter.tag, "ja")}」`) : "",
+  ].filter(Boolean);
+}
+
 // 日本語で探して 0 件のとき、英語で探し直すよう勧めるか。文字の絞り込みが原因のときや、
 // すでに英語にも広げて探した言葉（猫など）のときは勧めない
 function englishHint(filter: Filter): boolean {
-  if (!filter.q || filter.caption) return false;
+  if (!filter.q || filter.caption || filter.tag) return false;
   const terms = filter.q.split(" ");
   return terms.some((t) => /[^\x00-\x7f]/.test(t)) && !terms.some((t) => Object.hasOwn(JA_WORDS, t));
 }

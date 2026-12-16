@@ -1,4 +1,4 @@
-import { Link, useRouter } from "@void/react";
+import { Link, useRouter, useShared } from "@void/react";
 import { useEffect, useRef, useState } from "react";
 import { copyText, countCopy, toast } from "../../components/clipboard";
 import { CopyStamp } from "../../components/CopyStamp";
@@ -11,7 +11,10 @@ import { localePath, useLang } from "../../components/i18n";
 import type { Props } from "./[id].server";
 import { recentIdsFromCookie } from "../../src/recent";
 import { favoriteIdsFromCookie } from "../../src/favorites";
+import { type Tag, tagLabel } from "../../src/tags";
+import { TagEditor } from "../../components/TagEditor";
 import "./detail.css";
+import "../tag-row.css";
 
 // 送る値は日本語のまま（審査の画面で読む）。英語のページでは en を見せる
 const REASONS = [
@@ -64,6 +67,10 @@ export default function Detail({ image, unreviewed, unlisted, newcomer: newcomer
   const decideNewcomer = () => newcomerOnServer && !unreviewed && (typeof document === "undefined" || isNewcomerCookie(document.cookie));
   const [newcomer, setNewcomer] = useState(decideNewcomer);
   const [reported, setReported] = useState(false);
+  const { viewer } = useShared();
+  // 管理者がタグを直したら、読み直さずにその場で表示を替える（画像を移ったら、その画像のタグに戻る）
+  const [tagsFor, setTagsFor] = useState<{ id: string; tags: Tag[] } | null>(null);
+  const tags = tagsFor?.id === image.id ? tagsFor.tags : image.tags;
   const [reporting, setReporting] = useState(false);
   // 報告の欄を開いたら、最初の理由へフォーカスを移す（開いたことがキーボードや読み上げでも分かるように）
   const reportRef = useRef<HTMLFieldSetElement>(null);
@@ -280,6 +287,19 @@ export default function Detail({ image, unreviewed, unlisted, newcomer: newcomer
             {en ? "Uploaded by" : "投稿:"} {image.uploader.name}
           </p>
         ) : null}
+        {/* タグ。押すとギャラリーでそのタグの画像を並べる（ギャラリーに出ない限定公開の画像には出さない） */}
+        {!unreviewed && tags.length > 0 && (
+          <ul className="detail__tags" aria-label={en ? "Tags" : "タグ"}>
+            {tags.map((t) => (
+              <li key={t}>
+                <Link href={localePath(lang, `/?tag=${t}`)} className="tag-chip">
+                  {tagLabel(t, lang)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {viewer?.isAdmin && <TagEditor key={image.id} imageId={image.id} initial={tags} onSaved={(t) => setTagsFor({ id: image.id, tags: t })} />}
 
         {unreviewed ? (
           // 限定公開（確認待ち）。投稿者が PR に貼った画像から来た人向け。お気に入りはギャラリーに出るものだけ

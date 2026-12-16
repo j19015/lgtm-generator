@@ -12,3 +12,4 @@
 - [first-visit.md](first-visit.md): 初めて来た人がすぐ使えるよう、トップの既定を「よく使われている」にし、初めてのコピーで貼る場所を伝える
 - [extension-action-english.md](extension-action-english.md): Chrome 拡張のメニューと GitHub Action のコメントを英語にも対応する
 - [unsuitable-photos.md](unsuitable-photos.md): 自動で集める写真から、奴隷・戦争・死骸など LGTM に向かない題材を外し、公開中の 7 枚を隠す
+- [photo-tags.md](photo-tags.md): 写真に猫・犬・かわいい などのタグを付け、ギャラリーでタグごとに絞り込めるようにする

@@ -48,6 +48,9 @@ export const images = sqliteTable(
     // 見送った・消した理由（第2期 U20）。face / others-work / other / reported（公開後に報告を受けて消した）。src/reject-reasons.ts
     rejectReason: text("reject_reason"),
     // 検索で比べる文字列（src/search-text.ts）。読むときに計算する生成列で、保存はしない
+    // タグ（src/tags.ts の決まった語）。" cat cute animal " の形（前後と間に空白）。表示と検索欄の言葉に使い、
+    // タグでの絞り込みは image_tags の索引で引く。null はまだ決めていない（毎時の cron が埋める）、空文字はタグなし
+    tags: text("tags"),
     searchText: text("search_text").generatedAlwaysAs(sql.raw(searchTextSql()), { mode: "virtual" }),
   },
   (t) => [
@@ -57,9 +60,22 @@ export const images = sqliteTable(
     index("images_status_copies_created").on(t.status, t.copyCount, t.createdAt),
     index("images_created_by").on(t.createdBy, t.createdAt),
     index("images_uploader").on(t.uploaderId, t.createdAt),
+    // タグをまだ決めていない画像（毎時の cron が少しずつ埋める）。決まった行は索引から外れるので、探すときに読むのは残りだけ
+    index("images_tags_pending").on(t.createdAt).where(sql`tags IS NULL`),
     // 同じ元画像・同じ文字の LGTM を二重に作らない
     uniqueIndex("images_source_caption").on(t.source, t.sourceId, t.caption),
   ],
+);
+
+// タグでの絞り込み用（images.tags と同じ中身を 1 タグ 1 行に）。ギャラリーの ?tag=cat はこの表の索引から引き、
+// 公開中の画像をすべて読まずに済ませる。書き換えは src/image-tags.ts の setImageTags() だけで行い、images.tags とそろえる
+export const imageTags = sqliteTable(
+  "image_tags",
+  {
+    tag: text("tag").notNull(),
+    imageId: text("image_id").notNull(),
+  },
+  (t) => [uniqueIndex("image_tags_tag_image").on(t.tag, t.imageId), index("image_tags_image").on(t.imageId)],
 );
 
 // 通報。同じ人が同じ画像を何度押しても1件として数える

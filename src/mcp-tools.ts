@@ -12,6 +12,7 @@ import { CAPTION_GROUPS, isCaptionGroup } from "./captions";
 import { altsFor, foldAccents, MAX_TERMS, parseFilter, SEPARATORS } from "./filter";
 import type { SearchDeps } from "./mcp";
 import { present } from "./present";
+import { tagForTerm } from "./tags";
 
 type Row = typeof images.$inferSelect;
 
@@ -51,7 +52,7 @@ export function imageSearch(origin: string): SearchDeps {
         if (captions && !captions.includes(r.caption)) return false;
         if (terms.length === 0) return true;
         const hay = haystack(r);
-        return terms.every((t) => termMatches(hay, t));
+        return terms.every((t) => termMatches(hay, t) || tagMatches(r, t));
       });
       return pickRandom(rows, limit).map((r) => present(r, origin));
     },
@@ -78,6 +79,12 @@ function termMatches(hay: string, typed: string): boolean {
     // 広げた言葉（2つ目から）は語の終わりまで比べる（src/gallery.ts と同じ）
     return /^[\x20-\x7e]+$/.test(a) ? hay.includes(i === 0 ? ` ${a}` : ` ${a} `) : hay.includes(a);
   });
+}
+
+// 言葉がタグの名前（猫・cat など）で、その画像にタグが付いているか（src/gallery.ts の termMatches と同じ）
+function tagMatches(r: Row, typed: string): boolean {
+  const tag = tagForTerm(foldAccents(typed));
+  return !!tag && !!r.tags?.includes(` ${tag} `);
 }
 
 // 重ならないように limit 枚を選ぶ（部分的なフィッシャー–イェーツ）

@@ -1,8 +1,9 @@
 // ギャラリーの絞り込み。画面（pages/index.server.ts）と API（GET /api/images）で同じ条件を使う
-import { images } from "@schema";
-import { and, eq, inArray, or, sql, type SQL } from "void/db";
+import { images, imageTags } from "@schema";
+import { and, db, eq, inArray, or, sql, type SQL } from "void/db";
 import { CAPTION_GROUPS } from "./captions";
 import { altsFor, type Filter, foldAccents, MAX_TERMS } from "./filter";
+import { tagForTerm } from "./tags";
 
 
 function escapeLike(s: string): string {
@@ -22,7 +23,12 @@ function termMatches(typed: string): SQL {
   const alts = altsFor(term);
   // 広げた英語は複数形（語尾に s）にも当てる（cat → cats）
   const words = alts.flatMap((alt, i) => (i > 0 && /^[a-z ]+$/i.test(alt) ? [alt, `${alt}s`] : [alt]));
+  // 言葉がタグの名前（猫・cat・かわいい など）なら、そのタグの付いた画像にも当てる。
+  // 作品名がポーランド語の猫の写真なども、カテゴリから付けたタグで出せる
+  const tag = tagForTerm(term);
+  const byTag = tag ? [sql`${images.tags} LIKE ${`% ${tag} %`}`] : [];
   return or(
+    ...byTag,
     ...words.map((alt, i) => {
       // SQLite の lower() は ASCII しか小文字にしないので、ほかの文字は打たれたまま比べる
       const ascii = /^[\x20-\x7e]+$/.test(alt);
@@ -36,9 +42,14 @@ function termMatches(typed: string): SQL {
 
 // 公開中の画像のうち、絞り込みに合うもの。言葉が複数あれば、すべてに合うものだけ
 export function whereFor(f: Filter): SQL {
-  const conds: SQL[] = [eq(images.status, "published")];
+  // タグで絞るときは、公開中かどうかの条件で索引を使わせない（先頭の + で外す）。使わせると SQLite は
+  // 公開中の画像を並び順の索引で頭から読み、タグの付いた行が 24 枚そろうまで読み続ける（少ないタグでは全件）。
+  // 外すと、image_tags の索引で引いた ID から主キーで読むので、読む行はそのタグの画像の分だけになる
+  const conds: SQL[] = [f.tag ? sql`+${images.status} = ${"published"}` : eq(images.status, "published")];
   if (f.caption) conds.push(inArray(images.caption, [...CAPTION_GROUPS[f.caption].captions]));
   const terms = f.q ? [...new Set(f.q.split(" "))].slice(0, MAX_TERMS) : [];
   for (const t of terms) conds.push(termMatches(t));
+  // タグは image_tags の索引（tag, image_id）から ID を引く。公開中の画像をすべて読まずに、そのタグの行だけを読む
+  if (f.tag) conds.push(inArray(images.id, db.select({ id: imageTags.imageId }).from(imageTags).where(eq(imageTags.tag, f.tag))));
   return and(...conds)!;
 }

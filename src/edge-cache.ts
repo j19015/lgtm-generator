@@ -9,6 +9,7 @@
 // - 隠した画像は forgetImage() でそのデータセンターの分を消す。ほかのデータセンターでも TTL（1日）で消える。
 //   これは GitHub の camo（PR に貼った画像のキャッシュ）と同じ長さ
 import { waitUntil } from "cloudflare:workers";
+import { isTag } from "./tags";
 
 type Rule = {
   // 当てはまるパス
@@ -36,6 +37,8 @@ function normalizeListQuery(name: string, value: string): string {
     return Number.isSafeInteger(n) && n > 0 && n < 2147483647 ? String(n) : "";
   }
   if (name === "q") return value.replace(/\s+/g, " ").trim().slice(0, 60);
+  // 知らないタグは API が無視するので、キーからも外す（?tag=<でたらめ> でキャッシュを外して D1 を読ませない）
+  if (name === "tag") return isTag(value) ? value : "";
   return value;
 }
 
@@ -50,7 +53,7 @@ const RULES: readonly Rule[] = [
   // 一覧。新しい画像やコピー数の変化は 1 分おくれて出る
   {
     match: (p) => p === "/api/images",
-    query: ["sort", "seed", "page", "q", "caption"],
+    query: ["sort", "seed", "page", "q", "caption", "tag"],
     ttl: 60,
     skip: (q) => q.get("sort") === "random" && normalizeListQuery("seed", q.get("seed") ?? "") === "",
     normalize: normalizeListQuery,

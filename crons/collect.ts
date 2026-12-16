@@ -18,6 +18,7 @@ import { jstDay } from "../src/jst";
 import { createFromPhoto } from "../src/lgtm";
 import { categoryPhotos, type PhotoResult, searchPhotos } from "../src/photos";
 import { fillMissingThumbs } from "../src/thumbs";
+import { fillMissingTags } from "../src/image-tags";
 
 export const cron = "0 * * * *";
 
@@ -83,6 +84,14 @@ export default defineScheduled(async (controller) => {
     return 0;
   });
   if (thumbs > 0) console.log(`[cron] made ${thumbs} thumbnails`);
+  // タグをまだ決めていない画像（タグを入れる前の画像や、作ったときに決められなかったもの）に、毎時 100 枚まで付ける。
+  // Commons への問い合わせは 10 枚ずつ最大 10 回（Workers Paid のサブリクエストの上限 1,000 に十分収まる）。
+  // タグを入れたときの約 200 枚は 2〜3 時間で付け終わり、その後は作ったときに付けそこねたものだけになる
+  const tagged = await fillTagsUpTo(100).catch((err) => {
+    console.error("[cron] tags failed", err);
+    return 0;
+  });
+  if (tagged > 0) console.log(`[cron] tagged ${tagged} images`);
   // この 1 時間に公開された画像（作成の API と、前回のこの cron で作ったもの）を検索エンジンに知らせる。
   // 審査で公開した投稿は、審査の API（routes/api/admin/images/[id].ts）がその場で送る
   await announceNewImages(time).catch((err) => console.error("[cron] indexnow failed", err));
@@ -139,6 +148,16 @@ export default defineScheduled(async (controller) => {
   }
   console.log(`[cron] made ${made} images (backfill=${backfill})`);
 });
+
+async function fillTagsUpTo(max: number): Promise<number> {
+  let total = 0;
+  for (let i = 0; i < max / 10; i++) {
+    const n = await fillMissingTags(10);
+    total += n;
+    if (n < 10) break;
+  }
+  return total;
+}
 
 // 前の実行から今回の実行までに作られた公開中の画像。images_status_created の索引で読むので、読む行は新しい分だけ
 async function announceNewImages(time: number) {
