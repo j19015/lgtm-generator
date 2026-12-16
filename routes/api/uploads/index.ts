@@ -87,6 +87,12 @@ export const POST = defineHandler(async (c) => {
   }
   // ギャラリーに出すか（第2期 U5）。送られなければ出す
   const listed = form.get("listed") !== "0";
+  // 本文を受け取るあいだに、同じ人が並べて送ったぶんで上限を超えていないか、作る直前にもう一度数える
+  // （前の確かめは、大きな本文を読ませないための早い断り。並べて送られると全部が通るため）
+  const again = await uploadQuota(user.id);
+  if (again.remaining === 0 || again.pendingFull || again.blocked) {
+    return c.json({ error: t(`投稿は 24 時間に ${UPLOADS_PER_DAY} 枚までです。少し時間をおいてください`, `You can upload up to ${UPLOADS_PER_DAY} images in 24 hours. Please wait a while`) }, 429);
+  }
 
   try {
     const { id } = await createFromUpload({

@@ -97,7 +97,10 @@ function UploadForm({ quota }: { quota: Props["quota"] }) {
   // この画面で送った枚数（残りの枚数を減らして見せる）
   const [sentHere, setSentHere] = useState(0);
   const remaining = quota ? Math.max(0, quota.remaining - sentHere) : null;
-  const full = remaining === 0;
+  // 送れないとき（24 時間の上限・確認待ちの上限）。選んでから断られないよう、先にボタンを止める（第2期 U7）
+  const full = remaining === 0 || !!quota?.pendingFull;
+  const consentRef = useRef<HTMLInputElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
   // shareable: 自動チェックで気になる点が無く、確認前でも PR に貼れる（src/present.ts の linkShareable）
   type Done = { id: string; caption: string; imageUrl: string; markdown: string; shareable: boolean; listed: boolean };
   const [done, setDone] = useState<Done | null>(null);
@@ -173,6 +176,8 @@ function UploadForm({ quota }: { quota: Props["quota"] }) {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (!file || !agree || sending || preparing || full) return;
+    // 欄をまとめて止めるので、Enter で送ったときにフォーカスが消えないよう、送るボタンへ移す
+    submitRef.current?.focus({ preventScroll: true });
     setSending(true);
     setProgress(0);
     try {
@@ -186,6 +191,8 @@ function UploadForm({ quota }: { quota: Props["quota"] }) {
         // 規約が新しくなった。画像はそのまま残し、同意のチェックだけを外して読み直してもらう
         setTermsVersion(data.termsVersion);
         setAgree(false);
+        // 送るボタンが押せなくなるので、フォーカスを同意のチェックへ移す
+        requestAnimationFrame(() => consentRef.current?.focus());
         throw new Error(data.error);
       }
       if (status < 200 || status >= 300 || !data.image) throw responseError(new Response(null, { status }), data);
@@ -366,7 +373,7 @@ function UploadForm({ quota }: { quota: Props["quota"] }) {
           </label>
 
           <label className="consent">
-            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+            <input ref={consentRef} type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
             <span>
               {lang === "en" ? (
                 <>
@@ -382,7 +389,12 @@ function UploadForm({ quota }: { quota: Props["quota"] }) {
           </fieldset>
 
           {/* 送っているあいだも disabled にしない（フォーカスが body に落ちるため）。二度押しは onSubmit が止める */}
+          {/* 読み上げでは段階だけを知らせる（割合を毎回読ませない。第2期 U6） */}
+          <p className="sr-only" role="status">
+            {sending ? (progress === "checking" ? t("送り終えました。チェックしています", "Sent. Checking") : t("送っています", "Sending")) : ""}
+          </p>
           <button
+            ref={submitRef}
             type="submit"
             className="btn btn--ink btn--block"
             disabled={!file || !agree || full}
@@ -398,7 +410,9 @@ function UploadForm({ quota }: { quota: Props["quota"] }) {
           {/* 押せない理由を、押せないあいだだけ出す */}
           {(!file || !agree || full) && !sending && (
             <p id="send-hint" className="send-hint">
-              {full
+              {quota?.pendingFull && remaining !== 0
+                ? t("確認待ちの画像が 20 枚あります。確認が進むと、また送れます。", "You have 20 images waiting for review. You can send more after they’re reviewed.")
+                : full
                 ? quota?.nextAt
                   ? t(`24 時間の上限に届きました。${jstDateTime(quota.nextAt).slice(5)} ごろからまた送れます。`, `You’ve reached the 24-hour limit. You can send again around ${jstDateTime(quota.nextAt).slice(5)} (JST).`)
                   : t("24 時間の上限に届きました。少し時間をおいてください。", "You’ve reached the 24-hour limit. Please wait a while.")

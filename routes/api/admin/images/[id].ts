@@ -31,7 +31,15 @@ export const POST = defineHandler(async (c) => {
   if (!ACTIONS.includes(action)) return c.json({ error: "操作が正しくありません" }, 400);
 
   const row = await db
-    .select({ r2Key: images.r2Key, status: images.status, source: images.source, reviewedAt: images.reviewedAt, listed: images.listed, uploaderId: images.uploaderId })
+    .select({
+      r2Key: images.r2Key,
+      status: images.status,
+      source: images.source,
+      reviewedAt: images.reviewedAt,
+      listed: images.listed,
+      uploaderId: images.uploaderId,
+      reportCount: images.reportCount,
+    })
     .from(images)
     .where(eq(images.id, id))
     .get();
@@ -46,6 +54,8 @@ export const POST = defineHandler(async (c) => {
   // 投稿者が消したものは画像が無いので、公開には戻せない
   if (row.status === "deleted") return c.json({ error: "見つかりません" }, 404);
   // 断った・消した画像は R2 から消してあるので、公開に戻すと画像の無いページになる
+  // 2 回目の見送り・削除で、最初の理由を上書きしない
+  if (row.status === "rejected" && (action === "reject" || action === "delete")) return c.json({ error: "もう見送ってあります" }, 409);
   if (row.status === "rejected" && (action === "approve" || action === "restore")) return c.json({ error: "画像を消してあるので、公開には戻せません" }, 409);
   const now = new Date().toISOString();
   // 確認前（限定公開）の投稿が報告で隠れたもの。restore しても公開には戻さない
@@ -57,7 +67,7 @@ export const POST = defineHandler(async (c) => {
     // 断った画像や消した画像は R2 から消す。行は「rejected」で残し、同じ投稿の繰り返しを追えるようにする
     await deleteImageFiles(row.r2Key);
     // 理由は投稿者の「自分の投稿」に出す。公開後に報告を受けて消したものは reported
-    const reason = action === "delete" ? "reported" : isRejectReason(body?.reason) ? body.reason : "other";
+    const reason = action === "delete" ? (row.reportCount > 0 ? "reported" : "other") : isRejectReason(body?.reason) ? body.reason : "other";
     await db.update(images).set({ status: "rejected", reviewedAt: now, rejectReason: reason }).where(eq(images.id, id));
   } else if (action === "approve") {
     // 報告で隠れた確認前の投稿を、確かめてそのまま公開するときは、報告も数え直す（第2期 U17）

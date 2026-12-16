@@ -1,5 +1,5 @@
 import { Link, useRouter, useShared } from "@void/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { signOut } from "../components/auth";
 import { SignInButton } from "../components/SignInButton";
 import { errorText, responseError } from "../components/errors";
@@ -13,9 +13,9 @@ import { REJECT_LABELS } from "../src/reject-reasons";
 // 前に「自分の投稿」を開いたときの状態（画像 ID → 状態）。変わった行に「更新」の印を付ける（第2期 U15）。
 // 確認の結果を知らせる手段（メールなど）が無いので、開いたときに何が変わったかを分かるようにする
 const SEEN_KEY = "lgtm:me-seen";
-function readSeen(): Record<string, string> | null {
+function readSeen(key: string): Record<string, string> | null {
   try {
-    const v = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "null");
+    const v = JSON.parse(localStorage.getItem(key) ?? "null");
     return v && typeof v === "object" ? (v as Record<string, string>) : null;
   } catch {
     return null;
@@ -66,16 +66,21 @@ function Mine({ images }: { images: Props["images"] }) {
   const [changed, setChanged] = useState<ReadonlySet<string>>(new Set());
   // 経過日数も、開いた後に数える（サーバーとブラウザで日付をまたぐと、描画がずれるため）
   const [now, setNow] = useState<number | null>(null);
+  // 決めるのは開いたときに一度だけ（読み直しで配列が替わっても、印を消さない）。鍵は人ごとに分ける
+  const decided = useRef(false);
   useEffect(() => {
     setNow(Date.now());
-    const seen = readSeen();
+    if (decided.current || !viewer?.id) return;
+    decided.current = true;
+    const key = `${SEEN_KEY}:${viewer.id}`;
+    const seen = readSeen(key);
     if (seen) setChanged(new Set(images.filter((i) => seen[i.id] && seen[i.id] !== i.status).map((i) => i.id)));
     try {
-      localStorage.setItem(SEEN_KEY, JSON.stringify(Object.fromEntries(images.map((i) => [i.id, i.status]))));
+      localStorage.setItem(key, JSON.stringify(Object.fromEntries(images.map((i) => [i.id, i.status]))));
     } catch {
       // 保存できないブラウザでは印を出さないだけ
     }
-  }, [images]);
+  }, [images, viewer?.id]);
 
   // 確かめの部分が消えるとフォーカスが失われるので、描き直した後に移す先を決める
   function focusLater(id: string) {

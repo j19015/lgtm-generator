@@ -108,7 +108,7 @@ export default function Admin({ pending, flagged, autoBlocked, pendingTotal, fla
     el?.focus();
   }, [gone, busy]);
 
-  async function act(id: string, action: Action, uploaderId?: string | null) {
+  async function act(id: string, action: Action, uploaderId?: string | null, listed = true) {
     setConfirming(null);
     // 投稿者を止める・やめるは、行を消さない
     if (action === "block" || action === "unblock") {
@@ -147,7 +147,7 @@ export default function Admin({ pending, flagged, autoBlocked, pendingTotal, fla
       setGone((s) => new Set(s).add(id));
       // 先読みしておいたページ（一覧・自分の投稿など）を捨てる。古い一覧を見せないため
       router.flushAll();
-      toast(DONE[action]);
+      toast(action === "approve" && !listed ? "確認済みにしました（リンクだけで共有）" : DONE[action]);
     } catch {
       // 確かめる欄は閉じたので、押したボタンの元の場所へ戻す
       focusAfter.current = action === "reject" || action === "delete" ? `#${action}-${id}` : `#row-${id} .row__actions button`;
@@ -194,12 +194,13 @@ export default function Admin({ pending, flagged, autoBlocked, pendingTotal, fla
                     {img.shareable && " · リンクで共有中"}
                   </p>
                   <UploaderLine stats={withBlocked(img)} busy={busy === img.id} onToggle={(b) => act(img.id, b ? "block" : "unblock", img.uploaderId)} />
+                  {!img.listed && <p className="row__note">投稿者はギャラリーに出さないことを選んでいます。確認が済むと、リンクを知る人だけが使えます。</p>}
                   <AiNote ai={img.ai} />
                   <p className="row__note">本人の写真か、人の顔・キャラクター・ロゴ・個人情報が写っていないかを見てください。</p>
                 </div>
                 <div className="row__actions">
-                  <button type="button" className="btn btn--ink btn--small" disabled={busy === img.id} onClick={() => act(img.id, "approve")}>
-                    公開する
+                  <button type="button" className="btn btn--ink btn--small" disabled={busy === img.id} onClick={() => act(img.id, "approve", null, img.listed)}>
+                    {img.listed ? "公開する" : "確認済みにする"}
                   </button>
                   {confirming?.id === img.id && confirming.action === "reject" ? (
                     <span className="row__confirm" role="group" aria-label="確かめる" aria-describedby={`confirm-${img.id}`}>
@@ -275,8 +276,8 @@ export default function Admin({ pending, flagged, autoBlocked, pendingTotal, fla
                   {img.status === "hidden" && img.neverReviewed ? (
                     // 確認前のまま報告で隠れた投稿。戻して読み込み直してから公開する 3 手を、1 手にする（第2期 U17）
                     <>
-                      <button type="button" className="btn btn--ink btn--small" disabled={busy === img.id} onClick={() => act(img.id, "approve")}>
-                        確かめて公開する
+                      <button type="button" className="btn btn--ink btn--small" disabled={busy === img.id} onClick={() => act(img.id, "approve", null, img.listed)}>
+                        {img.listed ? "確かめて公開する" : "確かめて確認済みにする"}
                       </button>
                       {confirming?.id === img.id && confirming.action === "reject" ? (
                         <span className="row__confirm" role="group" aria-label="確かめる" aria-describedby={`confirm-${img.id}`}>

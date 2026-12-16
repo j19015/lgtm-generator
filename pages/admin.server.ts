@@ -73,11 +73,11 @@ export const loader = defineHandler(async (c) => {
     autoBlocked,
     pendingTotal,
     flaggedTotal,
-    pending: pending.map((r) => ({ ...presentOwn(r, origin), uploaderName: r.uploaderName, uploaderStats: uploaderOf(r.uploaderId), uploaderId: r.uploaderId, source: r.source, ai: parseAi(r.aiResult) })),
+    pending: pending.map((r) => ({ ...presentOwn(r, origin), uploaderName: r.uploaderName, uploaderStats: uploaderOf(r.uploaderId), uploaderId: r.uploaderId, listed: r.listed !== 0, source: r.source, ai: parseAi(r.aiResult) })),
     flagged: flagged.map((r) => ({
       ...presentOwn(r, origin),
       uploaderName: r.uploaderName,
-      uploaderStats: uploaderOf(r.uploaderId), uploaderId: r.uploaderId,
+      uploaderStats: uploaderOf(r.uploaderId), uploaderId: r.uploaderId, listed: r.listed !== 0,
       source: r.source,
       ai: parseAi(r.aiResult),
       // 確認前（限定公開）のまま報告で隠れた投稿。戻すときは公開せず確認待ちに戻す
