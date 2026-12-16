@@ -85,17 +85,19 @@ export const POST = defineHandler(async (c) => {
     if (row.status === "hidden") await db.delete(reports).where(eq(reports.imageId, id));
     await db
       .update(images)
-      .set({ status: reviewedStatus, reviewedAt: now, ...(row.status === "hidden" ? { reportCount: 0 } : {}) })
+      .set({ status: reviewedStatus, reviewedAt: now, rejectReason: null, ...(row.status === "hidden" ? { reportCount: 0 } : {}) })
       .where(eq(images.id, id));
   } else if (action === "hide") {
-    await db.update(images).set({ status: "hidden", reviewedAt: now }).where(eq(images.id, id));
+    // 人が隠したものは報告の欄に出す（題材で隠した印が残っていれば外す）
+    await db.update(images).set({ status: "hidden", reviewedAt: now, rejectReason: null }).where(eq(images.id, id));
   } else {
     await db.delete(reports).where(eq(reports.imageId, id));
     // 確認前の投稿は、報告を取り消しても確認待ちに戻すだけにする。
     // 戻すと同時に公開すると、誰も確認していない画像がギャラリーに出てしまう
     await db
       .update(images)
-      .set(neverReviewed ? { status: "pending", reportCount: 0 } : { status: reviewedStatus, reportCount: 0, reviewedAt: now })
+      // 題材で隠したもの（reject-reasons.ts の TOPIC_REASON）を戻すときは、その印も外す
+      .set(neverReviewed ? { status: "pending", reportCount: 0, rejectReason: null } : { status: reviewedStatus, reportCount: 0, reviewedAt: now, rejectReason: null })
       .where(eq(images.id, id));
   }
   // 公開をやめた画像は、このデータセンターのキャッシュからも消す（ほかは最長1日で消える）

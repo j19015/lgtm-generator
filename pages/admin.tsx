@@ -4,6 +4,7 @@ import { toast } from "../components/clipboard";
 import { StatusBadge } from "../components/StatusBadge";
 import { type Moderation, reasonLabel } from "../src/moderation-labels";
 import type { Props } from "./admin.server";
+import "./admin-topic.css";
 import { jstDateTime } from "../src/jst";
 import { REJECT_LABELS, REJECT_REASONS, type RejectReason } from "../src/reject-reasons";
 
@@ -84,7 +85,7 @@ function ReasonPicker({ id, value, onChange }: { id: string; value: RejectReason
   );
 }
 
-export default function Admin({ pending, flagged, autoBlocked, pendingTotal, flaggedTotal }: Props) {
+export default function Admin({ pending, flagged, topic, autoBlocked, pendingTotal, flaggedTotal }: Props) {
   // 見送りの理由（行ごと）
   const [reasons, setReasons] = useState<Record<string, RejectReason>>({});
   const reasonOf = (id: string) => reasons[id] ?? "other";
@@ -131,10 +132,11 @@ export default function Admin({ pending, flagged, autoBlocked, pendingTotal, fla
     }
     // 同じ欄の次の行（無ければ前の行）の最初のボタン。どちらも無ければ欄の見出し
     const inPending = pending.some((p) => p.id === id);
-    const rows = (inPending ? pending : flagged).filter((p) => !gone.has(p.id));
+    const inTopic = topic.some((p) => p.id === id);
+    const rows: { id: string }[] = (inPending ? pending : inTopic ? topic : flagged).filter((p) => !gone.has(p.id));
     const at = rows.findIndex((p) => p.id === id);
     const near = rows[at + 1] ?? rows[at - 1];
-    const next = near ? `#row-${near.id} .row__actions button` : inPending ? "#pending-title" : "#flagged-title";
+    const next = near ? `#row-${near.id} .row__actions button` : inPending ? "#pending-title" : inTopic ? "#topic-title" : "#flagged-title";
     setBusy(id);
     try {
       const res = await fetch(`/api/admin/images/${id}`, {
@@ -159,6 +161,7 @@ export default function Admin({ pending, flagged, autoBlocked, pendingTotal, fla
 
   const waiting = pending.filter((p) => !gone.has(p.id));
   const reported = flagged.filter((p) => !gone.has(p.id));
+  const topicHidden = topic.filter((p) => !gone.has(p.id));
 
   return (
     <div className="mine">
@@ -349,6 +352,43 @@ export default function Admin({ pending, flagged, autoBlocked, pendingTotal, fla
           </ul>
         )}
       </section>
+
+      {/* 自動で集めた写真のうち、題材が LGTM に向かないとして隠したもの（src/photo-topics.ts）。
+          人が確かめる必要はないので、件数はナビに数えず、畳んでおく。誤って外したものだけ戻す */}
+      {topic.length > 0 && (
+        <section aria-labelledby="topic-title">
+          <details className="topic">
+            <summary>
+              <h2 id="topic-title" className="section-title" tabIndex={-1}>
+                題材で外したもの <span className="count">{topicHidden.length}</span>
+              </h2>
+            </summary>
+            <p className="status">自動で集めた写真のうち、LGTM に向かない題材としてギャラリーから外したものです。確認は要りません。誤って外したものだけ戻してください。</p>
+            {topicHidden.length === 0 && <p className="status">すべて戻しました。</p>}
+            <ul className="rows">
+              {topicHidden.map((img) => (
+                <li key={img.id} id={`row-${img.id}`} className="row row--review">
+                  <a href={img.imageUrl} target="_blank" rel="noopener" className="row__zoom" aria-label={`「${img.caption}」を原寸で開く（新しいタブ）`}>
+                    <img src={img.imageUrl} width={img.width} height={img.height} alt={img.caption} loading="lazy" />
+                  </a>
+                  <div className="row__body">
+                    <p className="row__title">
+                      <StatusBadge status={img.status} />
+                      <Link href={`/p/${img.id}`}>{img.caption}</Link>
+                    </p>
+                    <p className="row__meta">{img.sourceTitle ?? "Wikimedia Commons"}</p>
+                  </div>
+                  <div className="row__actions">
+                    <button type="button" className="btn btn--small" disabled={busy === img.id} onClick={() => act(img.id, "restore")}>
+                      公開に戻す
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </section>
+      )}
     </div>
   );
 }
