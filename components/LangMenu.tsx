@@ -14,6 +14,8 @@ export function LangMenu({ lang, target }: { lang: Lang; target: ReturnType<type
   const boxRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
+  // 一覧の中を押しているあいだ。Safari はリンクを押してもフォーカスを移さないので、blur で閉じると押す前に一覧が消える
+  const pressing = useRef(false);
 
   // 外を押す・Esc で閉じる。Esc のときはボタンへフォーカスを戻す
   useEffect(() => {
@@ -24,7 +26,8 @@ export function LangMenu({ lang, target }: { lang: Lang; target: ReturnType<type
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       setOpen(false);
-      buttonRef.current?.focus();
+      // フォーカスがこの中にあるときだけボタンへ戻す（ほかの所で Esc を押したときに奪わない）
+      if (boxRef.current?.contains(document.activeElement)) buttonRef.current?.focus();
     };
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
@@ -45,7 +48,12 @@ export function LangMenu({ lang, target }: { lang: Lang; target: ReturnType<type
       className="lang-menu"
       ref={boxRef}
       // フォーカスが一覧の外へ出たら閉じる（Tab で先へ進んだとき）
+      onPointerDown={() => {
+        pressing.current = true;
+        document.addEventListener("pointerup", () => (pressing.current = false), { once: true });
+      }}
       onBlur={(e) => {
+        if (pressing.current) return;
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
       }}
     >
