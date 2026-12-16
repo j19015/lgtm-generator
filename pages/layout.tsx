@@ -171,18 +171,23 @@ export default function Layout({ children }: { children: ReactNode }) {
 // 反対の言語へのリンク。名前はその言語で書く（「English」「日本語」。国旗は使わない）。
 // <html lang> を変えるため、ページごと読み直す
 function LangSwitch({ target, className }: { target: ReturnType<typeof switchTarget>; className?: string }) {
+  const carry = (e: { currentTarget: HTMLAnchorElement }) => {
+    if (target.same) e.currentTarget.href = target.href + location.search + location.hash;
+  };
   return (
     <a
       href={target.href}
       hrefLang={target.lang}
       lang={target.lang}
       className={className}
-      aria-label={className ? (target.lang === "en" ? "English" : "日本語") : undefined}
-      onClick={(e) => {
-        if (target.same) e.currentTarget.href = target.href + location.search + location.hash;
-      }}
+      // 見えている略称（EN / JA）も名前に含める。声で「JA を押す」と言っても届くように（WCAG 2.5.3）
+      aria-label={className ? (target.lang === "en" ? "English (EN)" : "日本語 (JA)") : undefined}
+      // ?クエリ と #節 は押す直前に足す（中クリックや新しいタブで開くときも、押す前にフォーカスかポインターが来る）
+      onFocus={carry}
+      onPointerDown={carry}
+      onClick={carry}
     >
-      {/* 狭い画面では短く（EN / JA）。ロゴ・画面の色・ログインと同じ1行に収めるため。読み上げは正式な名前 */}
+      {/* 狭い画面では短く（EN / JA）。ロゴ・画面の色・ログインと同じ1行に収めるため */}
       <span className={className ? "nav__lang-full" : undefined}>{target.lang === "en" ? "English" : "日本語"}</span>
       {className && (
         <span className="nav__lang-short" aria-hidden="true">

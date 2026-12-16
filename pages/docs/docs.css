@@ -453,7 +453,7 @@
   font-size: 14px;
 }
 
-/* ほかの言語へのリンク。一覧の頭の右に、小さな枠で置く */
+/* 一覧の頭（言語の切り替えはヘッダーに移した） */
 .docs-nav__head {
   display: flex;
   align-items: baseline;
@@ -464,19 +464,6 @@
 
 .docs-nav__head .docs-nav__title {
   margin: 0;
-}
-
-.docs-nav a.docs-nav__lang {
-  margin: 0;
-  padding: 2px 8px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.docs-nav a.docs-nav__lang:hover {
-  border-color: var(--ink-soft);
 }
 
 @media (max-width: 800px) {

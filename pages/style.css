@@ -1388,7 +1388,8 @@ button {
   transition: color 0.15s, background-color 0.15s;
 }
 
-.nav__lang:hover {
+.nav__lang:hover,
+.nav__lang:focus-visible {
   color: var(--ink);
   background: var(--paper-sunk);
 }
