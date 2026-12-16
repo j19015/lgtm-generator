@@ -23,7 +23,7 @@ export const POST = defineHandler(async (c) => {
   const exists = await db
     .select({ id: images.id, status: images.status, aiStatus: images.aiStatus })
     .from(images)
-    .where(and(eq(images.id, id), inArray(images.status, ["published", "pending"])))
+    .where(and(eq(images.id, id), inArray(images.status, ["published", "unlisted", "pending"])))
     .get();
   if (!exists || !linkShareable(exists)) return c.json({ error: "見つかりません" }, 404);
 
@@ -33,7 +33,7 @@ export const POST = defineHandler(async (c) => {
 
   const inserted = await db.insert(reports).values({ imageId: id, reporterHash: who, reason }).onConflictDoNothing().returning();
   let hideAfter = exists.aiStatus === "flagged" || exists.status === "pending" ? HIDE_AFTER_FLAGGED : HIDE_AFTER;
-  if (inserted.length > 0 && exists.status === "published") {
+  if (inserted.length > 0 && exists.status !== "pending") {
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const [{ n }] = await db.select({ n: count() }).from(reports).where(gt(reports.createdAt, since));
     if (n > AUTO_HIDE_BUDGET_PER_DAY) {

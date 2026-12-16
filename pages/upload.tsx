@@ -8,6 +8,8 @@ import { langHeaders, localePath, useLang, useT } from "../components/i18n";
 import { revealPanel } from "../components/reveal-panel";
 import { CAPTIONS, type Caption, subline } from "../src/captions";
 import { TERMS_VERSION } from "../src/terms";
+import { jstDateTime } from "../src/jst";
+import type { Props } from "./upload.server";
 
 const MAX_BYTES = 8 * 1024 * 1024;
 // 小さすぎる画像は断る。src/lgtm.ts の UPLOAD_MIN_W・UPLOAD_MIN_H と同じ値（あちらは cloudflare:workers を読むので画面から import できない）
@@ -15,13 +17,35 @@ const MIN_WIDTH = 400;
 const MIN_HEIGHT = 250;
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-export default function Upload() {
+export default function Upload({ quota }: Props) {
   const { viewer } = useShared();
   return (
     <>
       <CreateSwitch current="upload" />
-      {viewer ? <UploadForm /> : <SignInFirst />}
+      {!viewer ? <SignInFirst /> : quota?.blocked ? <Blocked /> : <UploadForm quota={quota} />}
     </>
+  );
+}
+
+// 管理者が投稿を止めた人（第2期 U18）。送ってから断るのではなく、先に知らせる
+function Blocked() {
+  const lang = useLang();
+  const t = useT();
+  return (
+    <div className="gate">
+      <h1 className="page-title">{t("手元の写真を投稿する", "Upload your own photo")}</h1>
+      <p className="lede">
+        {t(
+          "このアカウントからの投稿は受け付けていません。利用規約に合わない投稿が続いたためです。ギャラリーの画像はこれまでどおり使えます。",
+          "Uploads from this account aren’t accepted because of repeated uploads that broke the terms. You can still use the gallery as before.",
+        )}
+      </p>
+      <div className="gate__actions">
+        <Link href={localePath(lang, "/terms")} className="btn btn--line">
+          {t("利用規約を読む", "Read the terms of use")}
+        </Link>
+      </div>
+    </div>
   );
 }
 
@@ -37,11 +61,6 @@ function SignInFirst() {
           "Turn a photo you took or a picture you drew into an LGTM image and share it in the gallery. You need to sign in with GitHub to upload.",
         )}
       </p>
-      <ol className="steps">
-        <li>{t("GitHub でログイン", "Sign in with GitHub")}</li>
-        <li>{t("画像を選んで文字を決める", "Choose an image and a caption")}</li>
-        <li>{t("多くの画像はすぐ PR に貼れます（ギャラリーへの公開は確認のあと）", "Most images can go into a PR right away (they appear in the gallery after review)")}</li>
-      </ol>
       <SignInButton className="btn btn--ink" next="/upload">
         {t("GitHub でログイン", "Sign in with GitHub")}
       </SignInButton>
@@ -50,11 +69,17 @@ function SignInFirst() {
         <br />
         <Link href={localePath(lang, "/terms")}>{t("利用規約を読む", "Read the terms of use")}</Link>
       </p>
+      {/* 手順は、唯一の操作（ログイン）の下に置く。320×568 でもボタンが 1 画面目に入るように（第2期 S18） */}
+      <ol className="steps">
+        <li>{t("GitHub でログイン", "Sign in with GitHub")}</li>
+        <li>{t("画像を選んで文字を決める", "Choose an image and a caption")}</li>
+        <li>{t("多くの画像はすぐ PR に貼れます（ギャラリーへの公開は確認のあと）", "Most images can go into a PR right away (they appear in the gallery after review)")}</li>
+      </ol>
     </div>
   );
 }
 
-function UploadForm() {
+function UploadForm({ quota }: { quota: Props["quota"] }) {
   const router = useRouter();
   const lang = useLang();
   const t = useT();
@@ -62,9 +87,22 @@ function UploadForm() {
   const [preview, setPreview] = useState<string | null>(null);
   const [caption, setCaption] = useState<Caption>("LGTM");
   const [agree, setAgree] = useState(false);
+  // ギャラリーに出すか（第2期 U5）。外すと、確認が済んでもリンクを知る人だけが使える
+  const [listed, setListed] = useState(true);
+  // 同意する規約の版。送った後に規約が新しくなっていたら、サーバーが返した版に替える（第2期 U8）
+  const [termsVersion, setTermsVersion] = useState(TERMS_VERSION);
   const [sending, setSending] = useState(false);
+  // 送っているあいだの段階（第2期 U6）。送信の割合 → 自動チェックと画像づくり
+  const [progress, setProgress] = useState<number | "checking" | null>(null);
+  // この画面で送った枚数（残りの枚数を減らして見せる）
+  const [sentHere, setSentHere] = useState(0);
+  const remaining = quota ? Math.max(0, quota.remaining - sentHere) : null;
+  // 送れないとき（24 時間の上限・確認待ちの上限）。選んでから断られないよう、先にボタンを止める（第2期 U7）
+  const full = remaining === 0 || !!quota?.pendingFull;
+  const consentRef = useRef<HTMLInputElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
   // shareable: 自動チェックで気になる点が無く、確認前でも PR に貼れる（src/present.ts の linkShareable）
-  type Done = { id: string; caption: string; imageUrl: string; markdown: string; shareable: boolean };
+  type Done = { id: string; caption: string; imageUrl: string; markdown: string; shareable: boolean; listed: boolean };
   const [done, setDone] = useState<Done | null>(null);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -137,17 +175,29 @@ function UploadForm() {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!file || !agree || sending || preparing) return;
+    if (!file || !agree || sending || preparing || full) return;
+    // 欄をまとめて止めるので、Enter で送ったときにフォーカスが消えないよう、送るボタンへ移す
+    submitRef.current?.focus({ preventScroll: true });
     setSending(true);
+    setProgress(0);
     try {
       const body = new FormData();
       body.set("file", file);
       body.set("caption", caption);
-      body.set("agree", TERMS_VERSION);
-      const res = await fetch("/api/uploads", { method: "POST", body, headers: langHeaders() });
-      const data = (await res.json().catch(() => ({}))) as { image?: Done; error?: string };
-      if (!res.ok || !data.image) throw responseError(res, data);
+      body.set("agree", termsVersion);
+      body.set("listed", listed ? "1" : "0");
+      const { status, data } = await sendWithProgress("/api/uploads", body, langHeaders(), (p) => setProgress(p));
+      if (status === 409 && data.code === "terms-changed" && typeof data.termsVersion === "string") {
+        // 規約が新しくなった。画像はそのまま残し、同意のチェックだけを外して読み直してもらう
+        setTermsVersion(data.termsVersion);
+        setAgree(false);
+        // 送るボタンが押せなくなるので、フォーカスを同意のチェックへ移す
+        requestAnimationFrame(() => consentRef.current?.focus());
+        throw new Error(data.error);
+      }
+      if (status < 200 || status >= 300 || !data.image) throw responseError(new Response(null, { status }), data);
       setDone(data.image);
+      setSentHere((n) => n + 1);
       // 先読みしておいたページ（一覧・自分の投稿など）を捨てる。古い一覧を見せないため
       router.flushAll();
       setFile(null);
@@ -156,6 +206,7 @@ function UploadForm() {
       toast(errorText(err, t("投稿できませんでした", "Couldn’t upload")), "error");
     } finally {
       setSending(false);
+      setProgress(null);
     }
   }
 
@@ -169,7 +220,14 @@ function UploadForm() {
           {t("受け付けました", "Upload received")}
         </h1>
         <img className="panel__result" src={done.imageUrl} alt={caption} width={800} height={500} />
-        {done.shareable ? (
+        {!done.listed ? (
+          <p className="lede">
+            {t(
+              "ギャラリーには出さず、リンクを知っている人だけが使える画像になります。確認のあいだも、コピーして PR に貼れることがあります。状況は「自分の投稿」で見られます。",
+              "It won’t appear in the gallery; only people with the link can use it. You may be able to paste it into PRs while it’s being reviewed. Check its status in My uploads.",
+            )}
+          </p>
+        ) : done.shareable ? (
           <p className="lede">
             {t(
               "確認前でも、コピーして PR に貼れます。ギャラリーに出るのは確認が済んでからです。状況は「自分の投稿」で見られます。",
@@ -181,6 +239,15 @@ function UploadForm() {
             {t(
               "確認が済むと、PR に貼れるようになり、ギャラリーにも公開されます。状況は「自分の投稿」で見られます。",
               "After review, you can paste it into PRs and it appears in the gallery. Check its status in My uploads.",
+            )}
+          </p>
+        )}
+        {done.shareable && (
+          // 確認前の画像は、報告が 1 件あると非公開になる（第2期 U19。規約にも書いてある）
+          <p className="panel__note">
+            {t(
+              "確認前の画像は、報告が 1 件あると、確認が済むまで非公開になります。",
+              "Before review, a single report hides the image until we check it.",
             )}
           </p>
         )}
@@ -278,6 +345,8 @@ function UploadForm() {
             )}
           </div>
 
+          {/* 送っているあいだは、文字・同意・ギャラリーに出すかをまとめて止める（送った中身と画面がずれないように。第2期 U6） */}
+          <fieldset className="upload__fields" disabled={sending}>
           <fieldset className="captions">
             <legend>{t("文字", "Caption")}</legend>
             <div className="segmented">
@@ -291,7 +360,20 @@ function UploadForm() {
           </fieldset>
 
           <label className="consent">
-            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+            <input type="checkbox" checked={listed} onChange={(e) => setListed(e.target.checked)} />
+            <span>
+              {t("ギャラリーに出して、みんなが使えるようにする", "Show it in the gallery so everyone can use it")}
+              <span className="consent__hint">
+                {t(
+                  "外すと、確認が済んでもギャラリーには出さず、リンクを知っている人だけが使えます。確認はどちらでも行います。",
+                  "If you uncheck this, it stays out of the gallery even after review, and only people with the link can use it. We review it either way.",
+                )}
+              </span>
+            </span>
+          </label>
+
+          <label className="consent">
+            <input ref={consentRef} type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
             <span>
               {lang === "en" ? (
                 <>
@@ -304,24 +386,49 @@ function UploadForm() {
               )}
             </span>
           </label>
+          </fieldset>
 
           {/* 送っているあいだも disabled にしない（フォーカスが body に落ちるため）。二度押しは onSubmit が止める */}
+          {/* 読み上げでは段階だけを知らせる（割合を毎回読ませない。第2期 U6） */}
+          <p className="sr-only" role="status">
+            {sending ? (progress === "checking" ? t("送り終えました。チェックしています", "Sent. Checking") : t("送っています", "Sending")) : ""}
+          </p>
           <button
+            ref={submitRef}
             type="submit"
             className="btn btn--ink btn--block"
-            disabled={!file || !agree}
+            disabled={!file || !agree || full}
             aria-disabled={sending || undefined}
             aria-describedby="send-hint"
           >
-            {sending ? t("送っています…", "Sending…") : t("確認に送る", "Send for review")}
+            {!sending
+              ? t("確認に送る", "Send for review")
+              : progress === "checking" || progress === null
+                ? t("チェックしています…", "Checking…")
+                : t(`送っています ${progress}%`, `Sending ${progress}%`)}
           </button>
           {/* 押せない理由を、押せないあいだだけ出す */}
-          {(!file || !agree) && !sending && (
+          {(!file || !agree || full) && !sending && (
             <p id="send-hint" className="send-hint">
-              {!file ? t("画像を選ぶと送れます。", "Choose an image to send.") : t("利用規約への同意にチェックすると送れます。", "Agree to the terms to send.")}
+              {quota?.pendingFull && remaining !== 0
+                ? t("確認待ちの画像が 20 枚あります。確認が進むと、また送れます。", "You have 20 images waiting for review. You can send more after they’re reviewed.")
+                : full
+                ? quota?.nextAt
+                  ? t(`24 時間の上限に届きました。${jstDateTime(quota.nextAt).slice(5)} ごろからまた送れます。`, `You’ve reached the 24-hour limit. You can send again around ${jstDateTime(quota.nextAt).slice(5)} (JST).`)
+                  : t("24 時間の上限に届きました。少し時間をおいてください。", "You’ve reached the 24-hour limit. Please wait a while.")
+                : !file
+                  ? t("画像を選ぶと送れます。", "Choose an image to send.")
+                  : t("利用規約への同意にチェックすると送れます。", "Agree to the terms to send.")}
             </p>
           )}
-          <p className="panel__note">{t("公開までに少し時間がかかります。投稿は1日10枚までです。", "Publishing takes a little while. You can upload up to 10 images a day.")}</p>
+          {/* 残りの枚数を先に出す。消した投稿と、自動チェックで断られた投稿も数える（第2期 U7） */}
+          <p className="panel__note">
+            {remaining !== null && !full && t(`この 24 時間にあと ${remaining} 枚送れます。`, `You can send ${remaining} more in the next 24 hours.`)}
+            {t(
+              "投稿は 24 時間に 10 枚までで、消した投稿と断られた投稿も数えます。公開までに少し時間がかかります。",
+              "You can upload 10 images per 24 hours, including deleted and declined ones. Publishing takes a little while.",
+            )}
+          </p>
         </div>
       </aside>
     </form>
@@ -374,4 +481,36 @@ async function fitForUpload(f: File): Promise<File | null> {
   } catch {
     return null;
   }
+}
+
+// 進み具合が分かるよう、XMLHttpRequest で送る（fetch は送信の進み具合を取れない。第2期 U6）。
+// 送り終えたら "checking"（サーバーが自動チェックと画像づくりをしている）にする
+type UploadResponse = { image?: { id: string; caption: string; imageUrl: string; markdown: string; shareable: boolean; listed: boolean }; error?: string; code?: string; termsVersion?: unknown };
+function sendWithProgress(
+  url: string,
+  body: FormData,
+  headers: Record<string, string>,
+  onProgress: (p: number | "checking") => void,
+): Promise<{ status: number; data: UploadResponse }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(Math.min(99, Math.round((e.loaded / e.total) * 100)));
+    };
+    xhr.upload.onload = () => onProgress("checking");
+    xhr.onload = () => {
+      let data: UploadResponse = {};
+      try {
+        data = JSON.parse(xhr.responseText) as UploadResponse;
+      } catch {
+        // 本文が JSON でない（401 の "Unauthorized" など）
+      }
+      resolve({ status: xhr.status, data });
+    };
+    // 通信の段階で失敗したときは、fetch と同じく TypeError にする（errors.ts がページの言語の文に替える）
+    xhr.onerror = () => reject(new TypeError("Failed to send"));
+    xhr.send(body);
+  });
 }

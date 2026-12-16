@@ -124,7 +124,21 @@ function imageListSchema() {
             imageUrl: { type: "string" },
             pageUrl: { type: "string" },
             title: { type: ["string", "null"] },
-            credit: { type: ["string", "null"] },
+            // API（/api/images）の credit と同じ形。投稿の画像は null で、uploader に投稿者が入る
+            credit: {
+              type: ["object", "null"],
+              properties: {
+                title: { type: ["string", "null"] },
+                creator: { type: ["string", "null"] },
+                creatorUrl: { type: ["string", "null"] },
+                sourceUrl: { type: ["string", "null"] },
+                license: { type: ["string", "null"] },
+                licenseUrl: { type: ["string", "null"] },
+              },
+            },
+            // 1 行で出すとき用の「作者, ライセンス」
+            creditText: { type: ["string", "null"] },
+            uploader: { type: ["object", "null"], properties: { name: { type: ["string", "null"] } } },
           },
           required: ["id", "markdown", "imageUrl", "pageUrl"],
         },
@@ -338,7 +352,11 @@ function toolResult(found: PublicImage[], text: string): Outcome {
           imageUrl: img.imageUrl,
           pageUrl: img.pageUrl,
           title: img.credit?.title ?? null,
-          credit: img.credit ? [img.credit.creator, img.credit.license].filter(Boolean).join(", ") || null : null,
+          // credit は API と同じオブジェクトにそろえる（同じ名前で形が違い、両方を使うボットが別々に読んでいた。第2期 V15）。
+          // 前の「作者, ライセンス」の文字列は creditText に移した
+          credit: img.credit,
+          creditText: img.credit ? [img.credit.creator, img.credit.license].filter(Boolean).join(", ") || null : null,
+          uploader: img.uploader,
         })),
       },
       isError: false,

@@ -55,6 +55,8 @@ export async function createFromUpload(opts: {
   uploaderId: string;
   uploaderName: string;
   termsVersion: string;
+  // ギャラリーに出すか（第2期 U5）。出さないものも確認はする
+  listed: boolean;
   origin: string;
 }): Promise<{ id: string }> {
   if (opts.file.size > UPLOAD_MAX_BYTES) throw new GenerateError(413, "画像は 8MB までです", "Images must be 8 MB or smaller");
@@ -121,6 +123,7 @@ export async function createFromUpload(opts: {
       uploaderId: opts.uploaderId,
       uploaderName: opts.uploaderName.slice(0, 100),
       termsVersion: opts.termsVersion,
+      listed: opts.listed ? 1 : 0,
     });
   } catch (err) {
     await deleteImageFiles(key);

@@ -1,5 +1,8 @@
 import { defineHead } from "void";
 
+// 読み込みは日本語のページと同じ（投稿の残り枚数）
+export { loader } from "../upload.server";
+
 const description = "Turn a photo you took or a picture you drew into an LGTM image and share it in the gallery. Sign in with GitHub to upload.";
 
 export const head = defineHead(() => ({
