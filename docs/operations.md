@@ -34,7 +34,7 @@ npx wrangler d1 time-travel restore lgtm-generator --timestamp=2026-12-14T12:00:
 | ほかのサイトからの書き込みを断る | 済 | `src/origin.ts`（`Origin` を確かめる。通報や作成を、ほかのサイトを開いた人のブラウザから送らせない） |
 | 通報で一覧を空にされない | 済 | `routes/api/images/[id]/report.ts`（24 時間の通報が 20 件を超えたら自動では隠さない） |
 | デプロイ用の Cloudflare トークンの期限と絞り込み | 済 | 期限 2027-12-15（切れる前に作り直す）。権限は Workers スクリプト・ルート・D1・R2・可観測性・Tail・アカウント設定など 9 個 |
-| 本番デプロイを GitHub の Environment で守る | 済 | `deploy.yml` の `environment: production`。Environment は main だけに絞り、`CLOUDFLARE_API_TOKEN` はその Environment の secret に置く |
+| 本番デプロイを GitHub の Environment で守る | 済 | `deploy.yml` の `environment: production`。Environment は main だけに絞り、`CLOUDFLARE_API_TOKEN`・`HASH_SALT`・`AUTH_GITHUB_CLIENT_ID`・`AUTH_GITHUB_CLIENT_SECRET` はその Environment の secret に置く（2026-12-16 にリポジトリの secret から移した） |
 | リリースのタグの保護・リリースの書き換え禁止 | 済 | ルールセット「Protect extension release tags」（`extension-v*` の書き換え・削除を禁止）と Release immutability |
 | 脆弱性の連絡先 | 済 | `SECURITY.md` と `/.well-known/security.txt`（RFC 9116。Expires は配るたびに 180 日先） |
 | 依存の更新 | 済 | `.github/dependabot.yml`（毎週月曜、npm と Actions をそれぞれ1つの PR に） |
