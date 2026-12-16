@@ -1,10 +1,10 @@
 // POST /mcp  MCP サーバー（Streamable HTTP、状態なし、読み取り専用）。中身は src/mcp.ts
-// GET  /mcp  ブラウザで開いたら説明のページ（/docs/mcp）へ。MCP のクライアントには 405（SSE の常時接続は持たない）
+// GET  /mcp  ブラウザで開いたら説明のページへ。ブラウザの言語の1番目が日本語なら /docs/mcp、それ以外は英語の /en/docs/mcp。MCP のクライアントには 405（SSE の常時接続は持たない）
 import { defineHandler } from "void";
 import { handleMcp } from "../src/mcp";
 import { imageSearch } from "../src/mcp-tools";
 import { originOf } from "../src/present";
-import { siteUrl } from "../src/site";
+import { isAllowedOrigin } from "../src/origin";
 
 const MAX_BODY_BYTES = 64 * 1024;
 
@@ -27,7 +27,12 @@ export const POST = defineHandler(async (c) => {
 });
 
 export const GET = defineHandler((c) => {
-  if ((c.req.header("Accept") ?? "").includes("text/html")) return c.redirect("/docs/mcp", 302);
+  if ((c.req.header("Accept") ?? "").includes("text/html")) {
+    // 英語の MCP の一覧から URL を開く人が多いので、日本語を一番に望む人だけ日本語のページへ
+    const ja = /^\s*ja\b/i.test(c.req.header("Accept-Language") ?? "");
+    c.header("Vary", "Accept, Accept-Language");
+    return c.redirect(ja ? "/docs/mcp" : "/en/docs/mcp", 302);
+  }
   c.header("Allow", "POST");
   return c.json({ error: "This MCP endpoint accepts POST only." }, 405);
 });
@@ -37,11 +42,3 @@ export const DELETE = defineHandler((c) => {
   return c.json({ error: "This MCP server does not use sessions." }, 405);
 });
 
-function isAllowedOrigin(value: string, self: string): boolean {
-  try {
-    const u = new URL(value);
-    return u.origin === self || u.origin === siteUrl();
-  } catch {
-    return false;
-  }
-}

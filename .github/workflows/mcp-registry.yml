@@ -19,6 +19,8 @@ concurrency:
 
 jobs:
   publish:
+    # 手で動かすときも main の server.json だけを出す
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -55,4 +57,6 @@ jobs:
           set -euo pipefail
           ./mcp-publisher validate
           ./mcp-publisher login github-oidc
-          ./mcp-publisher publish
+          # 同じ version で中身も同じなら飛ばして成功にする（workflow だけを変えたときも走るため）。
+          # 中身を変えて version を上げ忘れたときは、今までどおり失敗する
+          ./mcp-publisher publish --skip-existing

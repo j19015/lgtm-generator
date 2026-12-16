@@ -17,11 +17,13 @@ export const GET = defineHandler((c) => {
 
 - [API](${base}/docs/api): 公開 API の説明。すぐ試す例、使うときの決まり、画像の形、エンドポイント、エラー
 - [MCP](${base}/docs/mcp): AI エージェントが PR を承認するときに LGTM 画像を添える MCP サーバーの入れ方、頼み方、ツール
+- [GitHub Action](${base}/docs/github-action): PR が Approve されたら LGTM 画像を1枚コメントする Action（\`uses: j19015/lgtmkit/action@<タグか SHA>\`、権限は pull-requests: write だけ）
 - [API・MCP の一覧](${base}/docs): API・Chrome 拡張など、ブラウザの外から使う方法
+- English: [API](${base}/en/docs/api) · [MCP](${base}/en/docs/mcp) · [GitHub Action](${base}/en/docs/github-action) · [Overview](${base}/en/docs)
 
 ## API
 
-- [GET /api/images/random](${base}/docs/api#random): おまかせの1枚。\`{ "image": 画像 }\`。${base}/api/images/random
+- [GET /api/images/random](${base}/docs/api#random): おまかせの1枚。\`{ "image": 画像 }\`。${base}/api/images/random 。\`source=commons\` で Wikimedia Commons の写真だけ（投稿を混ぜない）
 - [GET /api/images](${base}/docs/api#list): 一覧（24件ずつ）。\`sort\`（new / popular / random）、\`seed\`、\`page\`、\`q\`（言葉）、\`caption\`（${captions}）
 - [GET /api/images/:id](${base}/docs/api#one): 1枚。\`{ "image": 画像 }\`
 - 一覧の応答: \`{ "images": [画像, ...], "nextPage": 2 または null, "seed": 数 または null }\`。続きは \`page=nextPage\` で読む
@@ -34,6 +36,7 @@ export const GET = defineHandler((c) => {
 - [MCP サーバー](${base}/docs/mcp#install): ${base}/mcp（Streamable HTTP、認証なし、読み取りのみ）。Claude Code なら \`claude mcp add --transport http --scope user lgtm ${base}/mcp\`
 - [get_lgtm_image](${base}/docs/mcp#tools): おまかせの1枚の Markdown。\`query\`（言葉）、\`caption\`（${captions}）で絞り込める
 - [search_lgtm_images](${base}/docs/mcp#tools): 言葉に合う画像を最大10枚。\`query\`（必須）、\`caption\`、\`limit\`（1〜10、既定 5）
+- ツールの \`structuredContent.images\`: \`id\`・\`caption\`・\`markdown\`・\`imageUrl\`・\`pageUrl\`・\`title\`・\`credit\`（API と同じ形、投稿なら null）・\`creditText\`（「作者, ライセンス」）・\`uploader\`
 - [approve_with_lgtm](${base}/docs/mcp#prompt): レビューして問題が無ければ LGTM 画像つきで承認するプロンプト。引数 \`pr\`（省略可）
 
 ## Optional

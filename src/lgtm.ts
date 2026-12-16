@@ -5,6 +5,7 @@ import { and, db, eq } from "void/db";
 import { storage } from "void/storage";
 import { type Caption, subline } from "./captions";
 import { newId } from "./ids";
+import type { Lang } from "./locale";
 import { type Moderation, moderateImage } from "./moderation";
 import { getPhoto } from "./photos";
 import { deleteImageFiles, putThumb } from "./thumbs";
@@ -19,12 +20,18 @@ const SOURCE = "wikimedia";
 // 元画像の上限。幅 1600px の縮小版を取るので、ふつうは 1MB 前後
 const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
 
+// 画面に出す失敗の文。英語のページから呼ばれたときは en を返す（src/locale.ts の LANG_HEADER）
 export class GenerateError extends Error {
   constructor(
     public status: number,
     message: string,
+    public en: string,
   ) {
     super(message);
+  }
+
+  text(lang: Lang): string {
+    return lang === "en" ? this.en : this.message;
   }
 }
 
@@ -48,24 +55,26 @@ export async function createFromUpload(opts: {
   uploaderId: string;
   uploaderName: string;
   termsVersion: string;
+  // ギャラリーに出すか（第2期 U5）。出さないものも確認はする
+  listed: boolean;
   origin: string;
 }): Promise<{ id: string }> {
-  if (opts.file.size > UPLOAD_MAX_BYTES) throw new GenerateError(413, "画像は 8MB までです");
+  if (opts.file.size > UPLOAD_MAX_BYTES) throw new GenerateError(413, "画像は 8MB までです", "Images must be 8 MB or smaller");
   const original = new Uint8Array(await opts.file.arrayBuffer());
-  if (original.byteLength === 0) throw new GenerateError(400, "画像を選んでください");
+  if (original.byteLength === 0) throw new GenerateError(400, "画像を選んでください", "Choose an image");
 
   // 拡張子や Content-Type ではなく、中身を Images に読ませて確かめる
   let info: ImageInfoResponse;
   try {
     info = await images_().info(toStream(original));
   } catch {
-    throw new GenerateError(400, "画像として読み込めませんでした");
+    throw new GenerateError(400, "画像として読み込めませんでした", "Couldn’t read this file as an image");
   }
   if (!UPLOAD_TYPES.includes(info.format) || !("width" in info)) {
-    throw new GenerateError(400, "JPEG・PNG・WebP の画像を選んでください");
+    throw new GenerateError(400, "JPEG・PNG・WebP の画像を選んでください", "Choose a JPEG, PNG, or WebP image");
   }
   if (info.width < UPLOAD_MIN_W || info.height < UPLOAD_MIN_H) {
-    throw new GenerateError(400, `小さすぎます。${UPLOAD_MIN_W}×${UPLOAD_MIN_H} 以上の画像を選んでください`);
+    throw new GenerateError(400, `小さすぎます。${UPLOAD_MIN_W}×${UPLOAD_MIN_H} 以上の画像を選んでください`, `Too small. Choose an image at least ${UPLOAD_MIN_W}×${UPLOAD_MIN_H}`);
   }
 
   const webp = await render(original, opts.caption, opts.origin);
@@ -90,7 +99,7 @@ export async function createFromUpload(opts: {
       aiResult: JSON.stringify(check),
       reviewedAt: new Date().toISOString(),
     });
-    throw new GenerateError(422, "利用規約に合わない可能性が高いため、受け付けられませんでした");
+    throw new GenerateError(422, "利用規約に合わない可能性が高いため、受け付けられませんでした", "This image likely breaks the terms, so we couldn’t accept it");
   }
 
   const id = newId();
@@ -114,6 +123,7 @@ export async function createFromUpload(opts: {
       uploaderId: opts.uploaderId,
       uploaderName: opts.uploaderName.slice(0, 100),
       termsVersion: opts.termsVersion,
+      listed: opts.listed ? 1 : 0,
     });
   } catch (err) {
     await deleteImageFiles(key);
@@ -133,37 +143,72 @@ export async function createFromPhoto(opts: {
   origin: string;
   // 新しく作ってよいか（既にあるものを返すときは呼ばない）。全体の 1 日の上限を確かめるのに使う
   canCreate?: () => Promise<boolean>;
+  // 自動チェック（Workers AI）を通してから公開するか。利用者が選んだ写真で使う。
+  // Commons には CC0 やパブリックドメインの裸体・流血の写真もあり、選ばれるとすぐ一覧に出てしまうため。
+  // cron はカテゴリを選んで集めているので使わない
+  moderate?: boolean;
 }): Promise<Created> {
-  const existing = await db
-    .select({ id: images.id })
+  // 同じ写真から作ったもの（文字ごとに 1 枚）。自動チェックで断った写真は、文字を変えても作らない
+  const made = await db
+    .select({ id: images.id, caption: images.caption, status: images.status })
     .from(images)
-    .where(and(eq(images.source, SOURCE), eq(images.sourceId, opts.photoId), eq(images.caption, opts.caption)))
-    .get();
+    .where(and(eq(images.source, SOURCE), eq(images.sourceId, opts.photoId)));
+  const existing = made.find((r) => r.caption === opts.caption);
+  if (made.some((r) => r.status === "rejected") || (existing && existing.status !== "published")) {
+    // 隠した・断った画像の中身は返さない
+    throw new GenerateError(400, UNSAFE_MESSAGE, UNSAFE_MESSAGE_EN);
+  }
   if (existing) return { id: existing.id, existed: true };
   if (opts.canCreate && !(await opts.canCreate())) {
-    throw new GenerateError(429, "今日はたくさん作られたため、新しく作るのを止めています。ギャラリーの画像を使うか、明日またどうぞ");
+    throw new GenerateError(429, "今日はたくさん作られたため、新しく作るのを止めています。ギャラリーの画像を使うか、明日またどうぞ", "Image creation is paused for today due to high volume. Use one from the gallery, or try again tomorrow");
   }
 
   // ライセンスとクレジットは、画面から送られた値ではなく Commons から取り直す。
   // getPhoto は使えないライセンスの写真には null を返す
   const photo = await getPhoto(opts.photoId);
-  if (!photo) throw new GenerateError(400, "この写真はライセンスの都合で使えません");
+  if (!photo) throw new GenerateError(400, "この写真はライセンスの都合で使えません", "This photo can’t be used because of its license");
 
   const src = await fetch(photo.downloadUrl, {
     headers: { "User-Agent": "lgtm-generator/1.0 (https://github.com/j19015/lgtmkit)" },
   });
   const type = src.headers.get("Content-Type") ?? "";
   if (!src.ok || !src.body || !type.startsWith("image/")) {
-    throw new GenerateError(502, "元の画像を取得できませんでした");
+    throw new GenerateError(502, "元の画像を取得できませんでした", "Couldn’t fetch the original photo");
   }
 
   const len = Number(src.headers.get("Content-Length") ?? 0);
-  if (len > MAX_SOURCE_BYTES) throw new GenerateError(413, "元の画像が大きすぎます");
+  if (len > MAX_SOURCE_BYTES) throw new GenerateError(413, "元の画像が大きすぎます", "The original photo is too large");
   const original = new Uint8Array(await src.arrayBuffer());
-  if (original.byteLength > MAX_SOURCE_BYTES) throw new GenerateError(413, "元の画像が大きすぎます");
+  if (original.byteLength > MAX_SOURCE_BYTES) throw new GenerateError(413, "元の画像が大きすぎます", "The original photo is too large");
 
   const webp = await render(original, opts.caption, opts.origin);
   const id = newId();
+  if (opts.moderate) {
+    const check = await moderateImage(webp, "image/webp");
+    if (unsafeForGallery(check)) {
+      // 断ったことを行で残す。同じ写真でもう一度 Workers AI を使わせないためと、1 時間・1 日の上限に数えるため。
+      // 画像は保存しない
+      await db
+        .insert(images)
+        .values({
+          id,
+          r2Key: "",
+          width: OUT_W,
+          height: OUT_H,
+          bytes: 0,
+          caption: opts.caption,
+          source: SOURCE,
+          sourceId: photo.id,
+          sourceTitle: photo.title,
+          createdBy: opts.createdBy,
+          status: "rejected",
+          aiStatus: check.status,
+          aiResult: JSON.stringify(check),
+        })
+        .onConflictDoNothing();
+      throw new GenerateError(400, UNSAFE_MESSAGE, UNSAFE_MESSAGE_EN);
+    }
+  }
   const key = `images/${id}.webp`;
   await storage.put(key, webp, { httpMetadata: { contentType: "image/webp" } });
   // 一覧用の小さな画像も一緒に作る（Images の変換を 1 回使う）。作れなくても先へ進む（配信が元の画像で代わりにする）
@@ -199,6 +244,17 @@ export async function createFromPhoto(opts: {
     throw err;
   }
   return { id, existed: false };
+}
+
+// 利用者が選んだ Commons の写真で、公開しないもの。性的・暴力・差別のどれかが要注意以上なら断る。
+// 顔やロゴなどは Commons のライセンスと説明で確かめているので見ない。チェックに失敗したときは通す（cron の写真と同じ扱い）
+const GALLERY_UNSAFE = ["sexual", "violence", "hate"];
+const UNSAFE_MESSAGE = "この写真は使えません。別の写真を選んでください";
+const UNSAFE_MESSAGE_EN = "This photo can’t be used. Choose another one";
+function unsafeForGallery(m: Moderation): boolean {
+  if (m.status === "blocked") return true;
+  if (m.status === "error") return false;
+  return m.reasons.some((r) => GALLERY_UNSAFE.includes(r));
 }
 
 /**

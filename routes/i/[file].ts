@@ -26,7 +26,9 @@ export const GET = defineHandler(async (c) => {
     .get();
   // 投稿者が消したもの（r2Key が空）は画像が無い。断ったものは R2 から消してあるので下の get で 404 になる
   if (!row?.r2Key) return c.notFound();
-  const isPublic = row.status === "published";
+  // 確認が済んだリンクだけの画像（unlisted、第2期 U5）も、配り方は公開中と同じにする（隠す・消すときは forgetImage() で消す）。
+  // 検索エンジンには載せない
+  const isPublic = row.status === "published" || row.status === "unlisted";
   // 限定公開（確認待ち）。確認で見送ったり報告で隠したりしたら、貼った先でも早く消えるよう、
   // データセンターと camo に置くのは 60 秒だけにする（見送り・報告・削除では forgetImage() でも消す）。
   // 毎回 D1 と R2 を読ませないため、まったく置かないことはしない。検索エンジンにも載せない
@@ -53,7 +55,7 @@ export const GET = defineHandler(async (c) => {
     "X-Content-Type-Options": "nosniff",
     "Access-Control-Allow-Origin": "*",
   });
-  if (!isPublic) headers.set("X-Robots-Tag", "noindex");
+  if (!isPublic || row.status === "unlisted") headers.set("X-Robots-Tag", "noindex");
   if (unlisted) headers.set(EDGE_TTL_HEADER, String(UNLISTED_TTL));
   return new Response(obj.body, { headers });
 });

@@ -39,17 +39,19 @@ Chrome 拡張からも使う JSON API です。公開している読み取りの
 | `GET /api/images?sort=new\|popular\|random&page=1&q=cat&caption=lgtm` | 一覧（24件ずつ）。`q` は言葉、`caption` は `lgtm`・`ship-it`・`approved` で絞り込む |
 | `GET /api/images/random` | ランダムに1枚 |
 | `GET /api/images/:id` | 1枚 |
-| `POST /api/images` | `{ photoId, caption }` から LGTM を作る（1時間20枚まで） |
+| `POST /api/images` | `{ photoId, caption }` から LGTM を作る（1時間20枚まで。Workers AI の自動チェックで性的・暴力・差別に当たれば断る） |
 | `POST /api/images/:id/copy` | コピー回数を数える |
-| `POST /api/images/:id/report` | 通報（別々の人から3件で非公開） |
+| `POST /api/images/:id/report` | 通報（別々の人から3件で非公開。サイト全体の通報が24時間で20件を超えたら、自動では隠さず管理者の確認を待つ） |
 | `GET /api/photos/search?q=cat` | 使える写真を探す |
 | `GET /api/uploads` | 自分の投稿（要ログイン） |
 | `POST /api/uploads` | 画像を投稿（multipart: `file`, `caption`, `agree`。審査待ちで保存、1日10枚まで） |
-| `DELETE /api/uploads/:id` | 自分の投稿を消す |
+| `DELETE /api/uploads/:id` | 自分の投稿を消す（通報で隠れ、管理者がまだ確かめていないあいだは 409） |
 | `POST /api/admin/images/:id` | 審査（`{ action: approve\|reject\|hide\|restore\|delete }`、管理者だけ） |
 | `GET /i/:id.webp` | 画像（公開中以外は投稿者と管理者だけ） |
 
 各画像には `markdown`（`[![LGTM](画像)](詳細ページ)`）が付いています。
+
+書き込みの API（GET 以外。`/api/auth/*` と `/api/csp-report` は除く）は、`Origin` がこのサイトか Chrome 拡張でなければ `403` を返します（`src/origin.ts`）。`Origin` の無いリクエスト（curl など）は通します。
 
 ### 回数の制限
 
@@ -103,12 +105,14 @@ npm run typecheck
 
 ## デプロイ
 
-main に入ると GitHub Actions が `void deploy` を実行します。リポジトリの secrets に次の2つが必要です。
+main に入ると GitHub Actions が `void deploy` を実行します。ジョブは `production` Environment（main だけが使える）で動きます。次の2つが必要です（`CLOUDFLARE_API_TOKEN` は Environment の secret、`CLOUDFLARE_ACCOUNT_ID` は秘密ではないのでリポジトリの secret に置いたまま）。
 
 - `CLOUDFLARE_API_TOKEN`: Workers Scripts Edit（初回は Workers Admin 相当）、D1 Edit、Workers R2 Storage Edit を持つトークン
 - `CLOUDFLARE_ACCOUNT_ID`
 
-Worker の Secret に入れるもの（deploy.yml が GitHub の secrets から入れる。無いものは飛ばす）:
+Worker の Secret に入れるものは、`production` Environment の secret に置きます。deploy.yml が毎回 Worker に入れます。値が無いときは警告を出して飛ばし、Worker の今の値を使います。
+
+対象:
 
 - `HASH_SALT`
 - `AUTH_GITHUB_CLIENT_ID` / `AUTH_GITHUB_CLIENT_SECRET`: GitHub の OAuth App。Redirect URI は `https://lgtmkit.com/api/auth/callback/github`（旧 workers.dev のものも残してある）。無いあいだはログインできないだけで、他は動く
@@ -155,6 +159,8 @@ main の履歴は公開されるので、[Conventional Commits](https://www.conv
 - README は英語の [README.md](../README.md) と日本語の [README.ja.md](../README.ja.md) の2つです。片方を変えたら、もう片方もそろえます。
 - README の「Add your own」の3枚は本番の `/i/:id.webp` をそのまま表示しています。非公開になったら差し替え、写真のクレジット（作品名・作者・ライセンス）も直します。先頭のスクリーンショット（`docs/images/extension-preview.jpg`）にはコアラ（WdP6FNLNVJ、CC BY 3.0）が写っているので、その画像を差し替えてもクレジットは残します。
 - README の先頭のバナー（`docs/images/banner-light.png`・`banner-dark.png`）と、GitHub のソーシャルプレビュー（1280×640）は、どちらも `python3 scripts/social-preview.py`（Pillow と Inter・JetBrains Mono のフォントが要る。Linux のコンテナが楽）で作ります。ソーシャルプレビューは `docs/images/social-preview.png` をリポジトリの Settings → General → Social preview から上げます（API では設定できません）。マーク（緑の丸に肉球）は `public/favicon.svg` と `scripts/mark.py` に同じ形で書いてあり、拡張のアイコンと色と構成をそろえています。形を変えたら両方を直し、`python3 scripts/mark.py` で `public/apple-touch-icon.png` を作り直してから、バナーも作り直します。サイトの OGP 画像は `public/og.png` で別物で、`python3 scripts/og-image.py` で作ります。Slack はリンクの画像を正方形に切り抜いて小さく出すので、中身は中央の 630×630 の内側にまとめ、小さい文字は入れません。作り直したら `void.config.ts` の `og:image` の `?v=` を上げます（Slack や X は画像を URL ごとに覚えているため）。
+
+- README の「構成」の図（`docs/images/architecture.png`・`architecture-dark.png`）は `docs/architecture.html` から作ります。[stack-diagram](https://github.com/caru-ini/stack-diagram) のテンプレート（kt-tech.blog・pawlulu と同じ）で、アイコンは Simple Icons と Lucide を埋め込んでいます。ブラウザか Playwright で開き、`.canvas` 要素をライトとダーク（`<html data-theme="dark">`）でそれぞれ 2 倍の解像度（2040×1600）で撮って差し替えます。キャンバスの大きさを変えるときは、`.canvas` と `svg.edges` の width/height と `viewBox` の 3 か所をそろえます。
 
 ## ライセンス表示
 

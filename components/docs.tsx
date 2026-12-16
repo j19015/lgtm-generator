@@ -3,19 +3,39 @@
 import type { Link } from "@void/react";
 import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 import { CopyButton } from "./CopyButton";
+import { type Lang, useT } from "./i18n";
 
-// 左のナビに並べるページ。ページを足したら、ここに1行足す（/docs の一覧にも出る）
-export const DOCS_NAV: { href: ComponentProps<typeof Link>["href"]; label: string; summary: string }[] = [
-  { href: "/docs", label: "概要", summary: "lgtmkit を自分の道具から使う方法の一覧です。" },
+// 左のナビに並べるページ。ページを足したら、ここに1行足す（/docs の一覧にも出る）。
+// 英語の文言も並べて書く（英語のページは /en/docs 以下。src/locale.ts の EN_PAGES にも足す）
+export const DOCS_NAV: { href: ComponentProps<typeof Link>["href"]; label: Record<Lang, string>; summary: Record<Lang, string> }[] = [
+  {
+    href: "/docs",
+    label: { ja: "概要", en: "Overview" },
+    summary: { ja: "lgtmkit を自分の道具から使う方法の一覧です。", en: "Ways to use lgtmkit from your own tools." },
+  },
   {
     href: "/docs/api",
-    label: "API",
-    summary: "画像の一覧・検索・おまかせの1枚を JSON で返します。キーもログインもいりません。",
+    label: { ja: "API", en: "API" },
+    summary: {
+      ja: "画像の一覧・検索・おまかせの1枚を JSON で返します。キーもログインもいりません。",
+      en: "List, search, or get a random image as JSON. No API key or sign-in needed.",
+    },
   },
   {
     href: "/docs/mcp",
-    label: "MCP",
-    summary: "Claude Code などの AI が PR を承認するとき、LGTM 画像を添えられます。",
+    label: { ja: "MCP", en: "MCP" },
+    summary: {
+      ja: "Claude Code などの AI が PR を承認するとき、LGTM 画像を添えられます。",
+      en: "Let AI agents such as Claude Code attach an LGTM image when they approve a PR.",
+    },
+  },
+  {
+    href: "/docs/github-action",
+    label: { ja: "GitHub Action", en: "GitHub Action" },
+    summary: {
+      ja: "PR が Approve されたら、LGTM 画像を1枚コメントします。チームの全員の Approve に画像が付きます。",
+      en: "Comments one LGTM image when a PR is approved, for every approval on your team.",
+    },
   },
 ];
 
@@ -53,6 +73,7 @@ export function DocsHeader({
 // ページの中の目次。items の id は DocsSection の id と合わせる
 // O21: 長いページでも目次が付いてくるよう、デスクトップでは画面の上に留める。いま読んでいる節に印を付ける
 export function DocsToc({ items }: { items: { id: string; label: string }[] }) {
+  const t = useT();
   const [current, setCurrent] = useState<string | null>(null);
   const ref = useRef<HTMLElement>(null);
   // 目次の高さ（折り返すと変わる）を、節へ飛んだときの上の余白に使う。見出しが目次の下に隠れないように
@@ -91,7 +112,7 @@ export function DocsToc({ items }: { items: { id: string; label: string }[] }) {
     };
   }, [ids]);
   return (
-    <nav ref={ref} className="docs-toc" aria-label="このページの目次">
+    <nav ref={ref} className="docs-toc" aria-label={t("このページの目次", "On this page")}>
       {items.map((i) => (
         <a key={i.id} href={`#${i.id}`} aria-current={current === i.id ? "location" : undefined}>
           {i.label}
@@ -102,11 +123,12 @@ export function DocsToc({ items }: { items: { id: string; label: string }[] }) {
 }
 
 export function DocsSection({ id, title, children }: { id: string; title: ReactNode; children: ReactNode }) {
+  const t = useT();
   return (
     <section id={id} className="docs-section">
       <div className="docs-heading">
         <h2>{title}</h2>
-        <HeadingAnchor id={id} label={typeof title === "string" ? `「${title}」へのリンク` : "この節へのリンク"} />
+        <HeadingAnchor id={id} label={typeof title === "string" ? t(`「${title}」へのリンク`, `Link to “${title}”`) : t("この節へのリンク", "Link to this section")} />
       </div>
       {children}
     </section>
@@ -138,6 +160,7 @@ export function DocsEndpoint({
   summary: ReactNode;
   children?: ReactNode;
 }) {
+  const t = useT();
   return (
     <section id={id} className="docs-section">
       <div className="docs-heading docs-heading--endpoint">
@@ -145,7 +168,7 @@ export function DocsEndpoint({
           <MethodBadge method={method} />
           <code>{path}</code>
         </h2>
-        <HeadingAnchor id={id} label={`${method} ${path} へのリンク`} />
+        <HeadingAnchor id={id} label={t(`${method} ${path} へのリンク`, `Link to ${method} ${path}`)} />
       </div>
       <p className="docs-summary">{summary}</p>
       {children}
@@ -185,11 +208,12 @@ export function DocsRow({ name, children }: { name: ReactNode; children: ReactNo
 
 // コード例。label は上に出す小さな名前。右上にコピーボタンを出す（応答の例も、試すときに写せるようにどれも出す）
 export function CodeBlock({ label, code }: { label: string; code: string }) {
+  const t = useT();
   return (
     <figure className="docs-code">
       <figcaption>
         <span>{label}</span>
-        <CopyButton text={code} label={`「${label}」のコードをコピー`} />
+        <CopyButton text={code} label={t(`「${label}」のコードをコピー`, `Copy the code: ${label}`)} />
       </figcaption>
       <pre>
         <code>{code}</code>

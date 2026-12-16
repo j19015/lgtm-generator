@@ -57,7 +57,7 @@
 
 ### 2. Chrome 拡張
 
-**[lgtmkit.com/extension](https://lgtmkit.com/extension)** から入れられます（Chrome ウェブストアは審査中です）。GitHub ではこう使います。
+**[Chrome ウェブストア](https://chromewebstore.google.com/detail/dpdgjmleoojebcenannplkihhcekijbc)** から入れられます（説明は [lgtmkit.com/extension](https://lgtmkit.com/extension)）。GitHub ではこう使います。
 
 | 操作 | できること |
 | --- | --- |
@@ -80,7 +80,31 @@ codex mcp add lgtm --url https://lgtmkit.com/mcp
 
 あとは「この PR をレビューして、良ければ LGTM 画像つきで承認して」と頼むだけです。Streamable HTTP に対応したクライアントなら使えます。ほかのクライアントでの入れ方や、`CLAUDE.md`・`AGENTS.md` に書く1行は [lgtmkit.com/docs/mcp](https://lgtmkit.com/docs/mcp) にあります。
 
-### 4. API とコマンドライン
+### 4. チーム全員の Approve に貼る GitHub Action
+
+`.github/workflows/lgtm.yml` を置くと、そのリポジトリの Approve に LGTM 画像が1枚付きます。
+
+```yaml
+name: LGTM image
+on:
+  pull_request_review:
+    types: [submitted]
+permissions:
+  pull-requests: write
+jobs:
+  lgtm:
+    if: github.event.review.state == 'approved'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    concurrency:
+      group: lgtmkit-${{ github.event.pull_request.number }}
+    steps:
+      - uses: j19015/lgtmkit/action@action-v1.0.0
+```
+
+権限は `pull-requests: write` だけで、リポジトリの情報は外へ送りません。既定では Wikimedia Commons の写真だけを使い、失敗しても CI を止めません。同じリポジトリのブランチから PR を出すチーム向けです（フォークからの PR では、GitHub の仕様でコメントできません）。設定と、社内で入れるときの確認事項は [lgtmkit.com/docs/github-action](https://lgtmkit.com/docs/github-action) にあります（英語は [action/README.md](action/README.md)）。
+
+### 5. API とコマンドライン
 
 ```sh
 # おまかせの1枚をクリップボードへ（macOS。ほかは xclip や clip）
@@ -90,7 +114,7 @@ curl -s https://lgtmkit.com/api/images/random | jq -r .image.markdown | pbcopy
 curl -s 'https://lgtmkit.com/api/images?q=otter&caption=ship-it'
 ```
 
-読み取りの JSON API はキーなしで使え、ほかのサイトからも呼べます（CORS）。詳しくは [lgtmkit.com/docs/api](https://lgtmkit.com/docs/api) に、AI エージェント向けの目次は [/llms.txt](https://lgtmkit.com/llms.txt) にあります。
+読み取りの JSON API はキーなしで使え、ほかのサイトからも呼べます（CORS）。詳しくは [lgtmkit.com/docs/api](https://lgtmkit.com/docs/api) に、AI エージェント向けの目次は [/llms.txt](https://lgtmkit.com/llms.txt) にあります。API・MCP・GitHub Action の説明には英語版（[lgtmkit.com/en/docs](https://lgtmkit.com/en/docs)）もあります。
 
 ## 自分の画像を足す
 
@@ -135,6 +159,11 @@ curl -s 'https://lgtmkit.com/api/images?q=otter&caption=ship-it'
 </details>
 
 ## 構成
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
+  <img src="docs/images/architecture.png" alt="構成図: レビュアーと Chrome 拡張は Edge Cache を通って Workers 上の Void に届き、AI エージェントは /mcp で Void に直接届く。Void は Images・D1・R2・Workers AI を使い、写真は Wikimedia Commons から取り、ログインは GitHub OAuth。GitHub Actions がデプロイと拡張の ZIP を作る" width="100%">
+</picture>
 
 すべて Cloudflare の上で動いています。[Void](https://void.cloud)（Vite・Hono・React）を Workers に置き、データは D1、画像のファイルは R2、文字は Images binding で描き、投稿のチェックは Workers AI、写真の収集は Cron Triggers です。デプロイは GitHub Actions です。
 

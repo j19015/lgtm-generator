@@ -13,9 +13,9 @@
 
 <p align="center">
   <a href="https://lgtmkit.com"><b>lgtmkit.com</b></a> ·
-  <a href="https://lgtmkit.com/extension">Chrome extension</a> ·
-  <a href="https://lgtmkit.com/docs/mcp">MCP server</a> ·
-  <a href="https://lgtmkit.com/docs/api">API</a> ·
+  <a href="https://lgtmkit.com/en/extension">Chrome extension</a> ·
+  <a href="https://lgtmkit.com/en/docs/mcp">MCP server</a> ·
+  <a href="https://lgtmkit.com/en/docs/api">API</a> ·
   <a href="README.ja.md">日本語</a>
 </p>
 
@@ -57,7 +57,7 @@ Can't decide? The おまかせでコピー button at the top copies a random one
 
 ### 2. Chrome extension
 
-Install it from **[lgtmkit.com/extension](https://lgtmkit.com/extension)** (the Chrome Web Store listing is under review). Then on GitHub:
+Install it from the **[Chrome Web Store](https://chromewebstore.google.com/detail/dpdgjmleoojebcenannplkihhcekijbc)** (guide: [lgtmkit.com/extension](https://lgtmkit.com/extension)). Then on GitHub:
 
 | Do this | To get |
 | --- | --- |
@@ -78,9 +78,33 @@ claude mcp add --transport http --scope user lgtm https://lgtmkit.com/mcp
 codex mcp add lgtm --url https://lgtmkit.com/mcp
 ```
 
-Then ask: *"Review this PR and approve it with an LGTM image if it looks good."* Any client that supports Streamable HTTP works. See [lgtmkit.com/docs/mcp](https://lgtmkit.com/docs/mcp) for other clients and a one-line instruction for `CLAUDE.md` or `AGENTS.md`.
+Then ask: *"Review this PR and approve it with an LGTM image if it looks good."* Any client that supports Streamable HTTP works. See [lgtmkit.com/en/docs/mcp](https://lgtmkit.com/en/docs/mcp) for other clients and a one-line instruction for `CLAUDE.md` or `AGENTS.md`.
 
-### 4. API and the command line
+### 4. GitHub Action for the whole team
+
+Add `.github/workflows/lgtm.yml` and every approval on the repository gets an LGTM image:
+
+```yaml
+name: LGTM image
+on:
+  pull_request_review:
+    types: [submitted]
+permissions:
+  pull-requests: write
+jobs:
+  lgtm:
+    if: github.event.review.state == 'approved'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    concurrency:
+      group: lgtmkit-${{ github.event.pull_request.number }}
+    steps:
+      - uses: j19015/lgtmkit/action@action-v1.0.0
+```
+
+It only needs `pull-requests: write`, sends nothing about your repository, uses only Wikimedia Commons photos by default, and never fails your CI. It is built for team repositories: on pull requests from forks GitHub gives a read-only token, so nothing is posted. Options and the security notes: [lgtmkit.com/en/docs/github-action](https://lgtmkit.com/en/docs/github-action) or [action/README.md](action/README.md).
+
+### 5. API and the command line
 
 ```sh
 # a random image, copied to the clipboard (macOS; use xclip or clip elsewhere)
@@ -90,7 +114,7 @@ curl -s https://lgtmkit.com/api/images/random | jq -r .image.markdown | pbcopy
 curl -s 'https://lgtmkit.com/api/images?q=otter&caption=ship-it'
 ```
 
-The read-only JSON API needs no key and allows cross-origin requests. Full reference: [lgtmkit.com/docs/api](https://lgtmkit.com/docs/api). For AI agents there is also [/llms.txt](https://lgtmkit.com/llms.txt).
+The read-only JSON API needs no key and allows cross-origin requests. Full reference: [lgtmkit.com/en/docs/api](https://lgtmkit.com/en/docs/api). For AI agents there is also [/llms.txt](https://lgtmkit.com/llms.txt). The API, MCP, and GitHub Action docs are also available in Japanese at [lgtmkit.com/docs](https://lgtmkit.com/docs).
 
 ## Add your own
 
@@ -141,6 +165,11 @@ It started as a tool for Japanese developers. The images, the Markdown, the exte
 </details>
 
 ## How it's built
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
+  <img src="docs/images/architecture.png" alt="Architecture: reviewers and the Chrome extension reach Void on Cloudflare Workers through the edge cache, and AI agents call /mcp on Void directly; Void uses Images, D1, R2 and Workers AI, fetches photos from Wikimedia Commons and signs in with GitHub OAuth; GitHub Actions deploys and builds the extension ZIP" width="100%">
+</picture>
 
 Everything runs on Cloudflare: [Void](https://void.cloud) (Vite, Hono, React) on Workers, D1 for data, R2 for image files, the Images binding to draw captions, Workers AI to check uploads, and Cron Triggers to collect new photos. Deployed with GitHub Actions.
 

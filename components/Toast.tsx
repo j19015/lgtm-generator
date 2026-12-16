@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLang } from "./i18n";
 
 // thumb: コピーした画像の小さな見本（どれが入ったか分かるように）。action: 「元に戻す」などの 1 つの操作
 // action.undo: 消したものを戻す操作。キーボードで消したときだけ、このボタンへフォーカスを移す
@@ -12,6 +13,7 @@ type Item = { id: number; message: string; tone: "ok" | "error"; top: boolean; k
 const BOTTOM_ZONE = 96;
 
 export function Toaster() {
+  const lang = useLang();
   const [item, setItem] = useState<Item | null>(null);
   // 読み上げる文。同じ文が続いても読まれるよう、いったん空にしてから次のフレームで入れる
   const [spoken, setSpoken] = useState<{ text: string; tone: "ok" | "error" }>({ text: "", tone: "ok" });
@@ -49,7 +51,15 @@ export function Toaster() {
       // 2 秒より前のクリックは、この知らせのきっかけではないとみなす（送信を待つあいだのスクロールなど）
       const click = lastClick.current && Date.now() - lastClick.current.at < 2000 ? lastClick.current : null;
       const y = click ? click.y : rect ? rect.bottom : null;
-      const top = y !== null && y > window.innerHeight - BOTTOM_ZONE;
+      // 押した場所が下のほうなら上に出す（D2）。押してから時間がたって届いた知らせ（作るのに失敗した、など）は、
+      // 押した場所が分からないので、知らせの出る所（画面の下の中央）に押せるもの（「もっと見る」など）があれば上に出す（第2期 N23）
+      const under = click
+        ? null
+        : document.elementFromPoint(window.innerWidth / 2, window.innerHeight - BOTTOM_ZONE / 2)
+            ?.closest("button, a, input, select, textarea, [role='button']");
+      // ギャラリーのカードや列の画像は画面いっぱいに並ぶので数えない（それで上に出すと、キーボードでのコピーがいつも上になる）
+      const covers = !!under && !under.closest(".toast-region, .card, .recent__cell");
+      const top = (y !== null && y > window.innerHeight - BOTTOM_ZONE) || covers;
       cancelAnimationFrame(giveBackFrame.current);
       const keyboard = !click && Date.now() - lastKey.current < 2000;
       const it: Item = { id: Date.now(), message, tone, thumb, action, top, keyboard };
@@ -152,7 +162,7 @@ export function Toaster() {
             </button>
           )}
           {item.tone === "error" && (
-            <button type="button" className="toast__close" onClick={dismiss} aria-label="閉じる">
+            <button type="button" className="toast__close" onClick={dismiss} aria-label={lang === "en" ? "Close" : "閉じる"}>
               <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
                 <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
               </svg>

@@ -15,3 +15,9 @@
 - [第2期の 2 回目: 戻る・キーボード・作る・投稿](ui-persona-batch2.md): 戻ると「もっと見る」が消える、列の Tab、JS の前の押下、投稿の画像を縮める など 16 件
 - [第2期の 3 回目: 説明・読み上げ・投稿の管理・MCP](ui-persona-batch3.md): お気に入りの説明、検索の日本語、ログインボタン、MCP の引数 など 26 件
 - [第2期の 4 回目: API のエラーの形・お気に入りと最近の列・残りの P3](ui-persona-batch4.md): API の 404・405 を JSON に、llms.txt、おまかせの重複、お気に入りと最近の列 など 38 件（計 102/129）
+- [あらゆる角度からセキュリティを点検する](security-audit-2.md): ほかのサイトから通報・作成を送らせる穴をふさぎ、通報での一括非公開・Commons の不適切な写真・CI の実行条件などを直した
+- [Chrome ウェブストアで公開する](store-launch.md): 提出から約 18 時間で審査を通過。サイトの入れ方をストアに切り替えた
+- [画像の構造化データにライセンスの3項目を出す](image-license-metadata.md): Search Console の画像メタデータの通知に対応。投稿画像は利用規約を指す
+- [ブログ連載と Qiita の下書きを、本番の画面と構成図で作り直す](blog-v2.md): stack-diagram で構成図を描き README にも載せた。ダミー画像を本番の画面に差し替え
+- [ペルソナで「使ってもらう工夫」を検証し、GitHub Action と初めての人向けの案内を作る](activation-personas.md): 6 人で 2 周。Approve で画像を貼る Action、`source=commons`、詳細ページの帯
+- [英語圏の MCP 一覧に載せる準備と、Zenn の記事の下書き](mcp-directories.md): リモートの一覧の条件に合わせ、/docs/mcp から Glama の掲載ページへリンク

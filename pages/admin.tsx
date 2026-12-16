@@ -5,10 +5,13 @@ import { StatusBadge } from "../components/StatusBadge";
 import { type Moderation, reasonLabel } from "../src/moderation-labels";
 import type { Props } from "./admin.server";
 import { jstDateTime } from "../src/jst";
+import { REJECT_LABELS, REJECT_REASONS, type RejectReason } from "../src/reject-reasons";
 
-type Action = "approve" | "reject" | "hide" | "restore" | "delete";
+type Action = "approve" | "reject" | "hide" | "restore" | "delete" | "block" | "unblock";
 
 const DONE: Record<Action, string> = {
+  block: "この人の投稿を止めました",
+  unblock: "この人の投稿を受け付けるようにしました",
   approve: "公開しました",
   reject: "見送りました",
   hide: "非公開にしました",
@@ -43,7 +46,52 @@ const CONFIRM: Record<"reject" | "delete", { text: string; yes: string }> = {
   delete: { text: "画像を削除します。戻せません。", yes: "削除する" },
 };
 
+// 投稿者のこれまでの扱いと、投稿を止める操作（第2期 U18）。規約の「繰り返した人は投稿できなくすることがある」のため
+function UploaderLine({
+  stats,
+  busy,
+  onToggle,
+}: {
+  stats: { published: number; rejected: number; blocked: boolean } | null;
+  busy: boolean;
+  onToggle: (block: boolean) => void;
+}) {
+  if (!stats) return null;
+  return (
+    <p className="row__meta">
+      この人の投稿: 公開 {stats.published}・見送り {stats.rejected}
+      {stats.blocked && <span className="badge badge--rejected admin__blocked">投稿を止めています</span>}{" "}
+      <button type="button" className="linkish" disabled={busy} onClick={() => onToggle(!stats.blocked)}>
+        {stats.blocked ? "投稿を受け付ける" : "この人の投稿を止める"}
+      </button>
+    </p>
+  );
+}
+
+// 見送るときの理由（第2期 U20）。投稿者の「自分の投稿」に出す
+function ReasonPicker({ id, value, onChange }: { id: string; value: RejectReason; onChange: (r: RejectReason) => void }) {
+  return (
+    <label className="admin__reason">
+      <span>理由</span>
+      <select id={`reason-${id}`} value={value} onChange={(e) => onChange(e.target.value as RejectReason)}>
+        {REJECT_REASONS.map((r) => (
+          <option key={r} value={r}>
+            {REJECT_LABELS[r].ja}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 export default function Admin({ pending, flagged, autoBlocked, pendingTotal, flaggedTotal }: Props) {
+  // 見送りの理由（行ごと）
+  const [reasons, setReasons] = useState<Record<string, RejectReason>>({});
+  const reasonOf = (id: string) => reasons[id] ?? "other";
+  // 投稿を止めた・やめた投稿者（読み込み直すまで、この画面の中で札を替える）
+  const [blockedNow, setBlockedNow] = useState<Record<string, boolean>>({});
+  const withBlocked = (img: { uploaderStats: { published: number; rejected: number; blocked: boolean } | null; uploaderId: string | null }) =>
+    img.uploaderStats && img.uploaderId && blockedNow[img.uploaderId] !== undefined ? { ...img.uploaderStats, blocked: blockedNow[img.uploaderId] } : img.uploaderStats;
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const router = useRouter();
@@ -60,8 +108,27 @@ export default function Admin({ pending, flagged, autoBlocked, pendingTotal, fla
     el?.focus();
   }, [gone, busy]);
 
-  async function act(id: string, action: Action) {
+  async function act(id: string, action: Action, uploaderId?: string | null, listed = true) {
     setConfirming(null);
+    // 投稿者を止める・やめるは、行を消さない
+    if (action === "block" || action === "unblock") {
+      setBusy(id);
+      try {
+        const res = await fetch(`/api/admin/images/${id}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action }),
+        });
+        if (!res.ok) throw new Error();
+        if (uploaderId) setBlockedNow((m) => ({ ...m, [uploaderId]: action === "block" }));
+        toast(DONE[action]);
+      } catch {
+        toast("できませんでした", "error");
+      } finally {
+        setBusy(null);
+      }
+      return;
+    }
     // 同じ欄の次の行（無ければ前の行）の最初のボタン。どちらも無ければ欄の見出し
     const inPending = pending.some((p) => p.id === id);
     const rows = (inPending ? pending : flagged).filter((p) => !gone.has(p.id));
@@ -73,14 +140,14 @@ export default function Admin({ pending, flagged, autoBlocked, pendingTotal, fla
       const res = await fetch(`/api/admin/images/${id}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
+        body: JSON.stringify(action === "reject" ? { action, reason: reasonOf(id) } : { action }),
       });
       if (!res.ok) throw new Error();
       focusAfter.current = next;
       setGone((s) => new Set(s).add(id));
       // 先読みしておいたページ（一覧・自分の投稿など）を捨てる。古い一覧を見せないため
       router.flushAll();
-      toast(DONE[action]);
+      toast(action === "approve" && !listed ? "確認済みにしました（リンクだけで共有）" : DONE[action]);
     } catch {
       // 確かめる欄は閉じたので、押したボタンの元の場所へ戻す
       focusAfter.current = action === "reject" || action === "delete" ? `#${action}-${id}` : `#row-${id} .row__actions button`;
@@ -126,12 +193,14 @@ export default function Admin({ pending, flagged, autoBlocked, pendingTotal, fla
                     {/* 確認前でも自動チェックが通ったものは、URL を知る人には見えている（PR に貼られているかもしれない。第2期 U16） */}
                     {img.shareable && " · リンクで共有中"}
                   </p>
+                  <UploaderLine stats={withBlocked(img)} busy={busy === img.id} onToggle={(b) => act(img.id, b ? "block" : "unblock", img.uploaderId)} />
+                  {!img.listed && <p className="row__note">投稿者はギャラリーに出さないことを選んでいます。確認が済むと、リンクを知る人だけが使えます。</p>}
                   <AiNote ai={img.ai} />
                   <p className="row__note">本人の写真か、人の顔・キャラクター・ロゴ・個人情報が写っていないかを見てください。</p>
                 </div>
                 <div className="row__actions">
-                  <button type="button" className="btn btn--ink btn--small" disabled={busy === img.id} onClick={() => act(img.id, "approve")}>
-                    公開する
+                  <button type="button" className="btn btn--ink btn--small" disabled={busy === img.id} onClick={() => act(img.id, "approve", null, img.listed)}>
+                    {img.listed ? "公開する" : "確認済みにする"}
                   </button>
                   {confirming?.id === img.id && confirming.action === "reject" ? (
                     <span className="row__confirm" role="group" aria-label="確かめる" aria-describedby={`confirm-${img.id}`}>
@@ -139,6 +208,7 @@ export default function Admin({ pending, flagged, autoBlocked, pendingTotal, fla
                         {CONFIRM.reject.text}
                         {img.shareable && "リンクで共有中なので、貼られた PR でも表示されなくなります。"}
                       </span>
+                      <ReasonPicker id={img.id} value={reasonOf(img.id)} onChange={(v) => setReasons((m) => ({ ...m, [img.id]: v }))} />
                       <button type="button" className="linkish linkish--danger" disabled={busy === img.id} onClick={() => act(img.id, "reject")}>
                         {CONFIRM.reject.yes}
                       </button>
@@ -190,6 +260,9 @@ export default function Admin({ pending, flagged, autoBlocked, pendingTotal, fla
                   <p className="row__meta">
                     報告{img.reportCount}件 · {img.source === "upload" ? `投稿: ${img.uploaderName ?? "不明"}` : "Wikimedia Commons"}
                   </p>
+                  {img.source === "upload" && (
+                    <UploaderLine stats={withBlocked(img)} busy={busy === img.id} onToggle={(b) => act(img.id, b ? "block" : "unblock", img.uploaderId)} />
+                  )}
                   {img.source === "upload" && <AiNote ai={img.ai} />}
                   {img.reasons.length > 0 && (
                     <ul className="row__reasons">
@@ -200,9 +273,46 @@ export default function Admin({ pending, flagged, autoBlocked, pendingTotal, fla
                   )}
                 </div>
                 <div className="row__actions">
-                  {img.status === "hidden" ? (
+                  {img.status === "hidden" && img.neverReviewed ? (
+                    // 確認前のまま報告で隠れた投稿。戻して読み込み直してから公開する 3 手を、1 手にする（第2期 U17）
+                    <>
+                      <button type="button" className="btn btn--ink btn--small" disabled={busy === img.id} onClick={() => act(img.id, "approve", null, img.listed)}>
+                        {img.listed ? "確かめて公開する" : "確かめて確認済みにする"}
+                      </button>
+                      {confirming?.id === img.id && confirming.action === "reject" ? (
+                        <span className="row__confirm" role="group" aria-label="確かめる" aria-describedby={`confirm-${img.id}`}>
+                          <span id={`confirm-${img.id}`} className="row__confirm-text">
+                            {CONFIRM.reject.text}
+                          </span>
+                          <ReasonPicker id={img.id} value={reasonOf(img.id)} onChange={(v) => setReasons((m) => ({ ...m, [img.id]: v }))} />
+                          <button type="button" className="linkish linkish--danger" disabled={busy === img.id} onClick={() => act(img.id, "reject")}>
+                            {CONFIRM.reject.yes}
+                          </button>
+                          <button
+                            type="button"
+                            className="linkish"
+                            autoFocus
+                            onClick={() => {
+                              setConfirming(null);
+                              requestAnimationFrame(() => document.getElementById(`reject-${img.id}`)?.focus());
+                            }}
+                          >
+                            やめる
+                          </button>
+                        </span>
+                      ) : (
+                        <button type="button" id={`reject-${img.id}`} className="linkish" disabled={busy === img.id} onClick={() => setConfirming({ id: img.id, action: "reject" })}>
+                          見送って削除
+                        </button>
+                      )}
+                      {/* 戻すと、自動チェックが通っていればまたリンクで見られる状態になる。そのことをボタンに書く */}
+                      <button type="button" className="linkish" disabled={busy === img.id} onClick={() => act(img.id, "restore")}>
+                        確認待ちに戻す（リンク共有も再開）
+                      </button>
+                    </>
+                  ) : img.status === "hidden" ? (
                     <button type="button" className="btn btn--small" disabled={busy === img.id} onClick={() => act(img.id, "restore")}>
-                      {img.neverReviewed ? "確認待ちに戻す" : "公開に戻す"}
+                      公開に戻す
                     </button>
                   ) : (
                     <button type="button" className="btn btn--small" disabled={busy === img.id} onClick={() => act(img.id, "hide")}>

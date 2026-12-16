@@ -12,11 +12,12 @@ export async function listImages({ sort = "random", seed, page = 1 } = {}) {
   const q = new URLSearchParams({ sort, page: String(page) });
   if (sort === "random" && seed) q.set("seed", String(seed));
   const data = await getJson(`/api/images?${q}`);
-  return { images: data.images.map(compact), nextPage: data.nextPage };
+  return { images: data.images.filter(isValid).map(compact), nextPage: data.nextPage };
 }
 
 export async function randomImage() {
   const data = await getJson("/api/images/random");
+  if (!isValid(data.image)) throw new Error("invalid image");
   return compact(data.image);
 }
 
@@ -30,7 +31,17 @@ export function compact(image) {
   return { id: image.id, caption: image.caption, title: titleOf(image) };
 }
 
+// Markdown に入れる値の形を確かめる。API や保存した値が壊れていても、
+// 「](」などで画像の書き方を抜け出して、リンクや @メンションをコメントに混ぜられないように
+const ID_RE = /^[A-HJ-NP-Za-km-z2-9]{10}$/;
+const CAPTION_RE = /^[A-Za-z0-9 !]{1,20}$/;
+
+export function isValid(image) {
+  return !!image && ID_RE.test(image.id) && CAPTION_RE.test(image.caption);
+}
+
 export function urlsOf(item) {
+  if (!isValid(item)) throw new Error("invalid image");
   const imageUrl = `${ORIGIN}/i/${item.id}.webp`;
   // 一覧に並べる用の 400x250。PR に貼るのは imageUrl
   const thumbUrl = `${ORIGIN}/i/${item.id}.thumb.webp`;
