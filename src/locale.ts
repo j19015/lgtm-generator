@@ -16,9 +16,10 @@ export const EN_PAGES = [
   "/docs/api",
   "/docs/mcp",
   "/docs/github-action",
+  "/ranking",
 ] as const;
-// 英語版のある、パスに値を含むページ（画像の詳細）。タグごとのページ（/tags/:tag）は hasEnglish で決まったタグだけ
-const EN_PATTERNS = [/^\/p\/[A-Za-z0-9_-]+$/];
+// 英語版のある、パスに値を含むページ（画像の詳細、週を指したランキング）。タグごとのページ（/tags/:tag）は hasEnglish で決まったタグだけ
+const EN_PATTERNS = [/^\/p\/[A-Za-z0-9_-]+$/, /^\/ranking\/\d{4}-\d{2}-\d{2}$/];
 
 function hasEnglish(path: string): boolean {
   const tag = path.match(/^\/tags\/([a-z-]+)$/);

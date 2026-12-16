@@ -107,6 +107,20 @@ export const copyMarks = sqliteTable(
   (t) => [uniqueIndex("copy_marks_day_client_image").on(t.day, t.clientHash, t.imageId)],
 );
 
+// 週ごとのコピー数（週間ランキング、/ranking）。images.copy_count と同じく、1 日 1 回の判定（copy_marks）を通ったコピーだけを足す。
+// week は日本時間の月曜の日付（src/week.ts）。images.copy_count は累計で時刻を持たないので、週の分はここに分けて持つ。
+// ランキングは (week, copies, image_id) の索引を上から読むので、読む行は上位の数だけ。同じ回数の並びも索引で決まり、開くたびに変わらない。
+// 古い週も見返せるよう消さない（1 週で多くて画像の数だけの小さな行）
+export const copyWeeks = sqliteTable(
+  "copy_weeks",
+  {
+    week: text("week").notNull(),
+    imageId: text("image_id").notNull(),
+    copies: integer("copies").notNull().default(0),
+  },
+  (t) => [uniqueIndex("copy_weeks_week_image").on(t.week, t.imageId), index("copy_weeks_week_copies").on(t.week, t.copies, t.imageId)],
+);
+
 // 投稿を止めた人（第2期 U18）。規約の「繰り返した人は投稿できなくすることがある」のため。管理者が審査の画面から足す
 export const blockedUploaders = sqliteTable("blocked_uploaders", {
   userId: text("user_id").primaryKey(),

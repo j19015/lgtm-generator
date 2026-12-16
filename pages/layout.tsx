@@ -155,6 +155,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         )}
         <p className="colophon__links">
           <Link href={localePath(lang, "/about")}>{en ? "How to use" : "使い方"}</Link>
+          <Link href={localePath(lang, "/ranking")}>{en ? "Weekly ranking" : "週間ランキング"}</Link>
           <Link href={localePath(lang, "/extension")}>{en ? "Chrome extension" : "Chrome 拡張"}</Link>
           <Link href={localePath(lang, "/docs/api")}>API</Link>
           <Link href={localePath(lang, "/docs/mcp")}>MCP</Link>

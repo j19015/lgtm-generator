@@ -64,6 +64,13 @@
       "when": 1797411369135,
       "tag": "20261216085609_faulty_black_cat",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797436283352,
+      "tag": "20261216155123_goofy_warbird",
+      "breakpoints": true
     }
   ]
 }
