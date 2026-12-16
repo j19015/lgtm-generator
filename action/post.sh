@@ -84,7 +84,8 @@ caption="$(tr -cd 'A-Za-z0-9 !?.' <<< "$caption" | cut -c1-40 | sed -E 's/^ +| +
 body="[![$caption]($base/i/$id.webp)]($base/p/$id)"
 # 下の1行は language で英語か日本語に。リンク先の説明もその言語のページにする
 if [ "${FOOTER:-true}" = "true" ]; then
-  if [ "${FOOTER_LANG:-en}" = "ja" ]; then
+  footer_lang="$(printf '%s' "${FOOTER_LANG:-en}" | tr '[:upper:]' '[:lower:]')"
+  if [ "${footer_lang#ja}" != "$footer_lang" ]; then
     body="$body
 <sub>画像: [lgtmkit](https://lgtmkit.com/docs/github-action) · 押すと写真のクレジットを見られます</sub>"
   else

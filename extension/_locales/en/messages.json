@@ -107,7 +107,7 @@
     "message": "Couldn’t load images. Check your connection and open it again"
   },
   "emptyFavorites": {
-    "message": "Star ☆ an image to see it here and in the right-click menu"
+    "message": "Press ☆ at the top right of an image to see it here and in the right-click menu"
   },
   "emptyRecent": {
     "message": "Images you use will show up here"
