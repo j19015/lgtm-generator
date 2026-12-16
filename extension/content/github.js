@@ -3,6 +3,10 @@
 //   右の ▾      : 画像を選ぶ画面（picker.html?embed=1）を開き、選んだものを貼る
 // GitHub の画面の作りは頻繁に変わるので、特定の要素に差し込まず、入力欄の位置に重ねて浮かべる。
 (() => {
+  // 文言（_locales）。ボタンの HTML の属性に入れるので、記号を逃がしておく
+  // 文言は _locales から。str() は要素に直接入れる用、attr() は下の HTML の中に埋める用（エスケープする）
+  const str = (key) => chrome.i18n.getMessage(key) || key;
+  const attr = (key) => str(key).replace(/[&"<>]/g, (c) => `&#${c.charCodeAt(0)};`);
   if (window.top !== window) return;
 
   const PICKER_W = 380;
@@ -47,15 +51,15 @@
     </style>
     <div class="wrap">
       <div class="btn" part="button">
-        <button type="button" class="main" title="おまかせで LGTM 画像を貼る">
+        <button type="button" class="main" title="${attr("pasteRandomTitle")}">
           <svg class="check" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 8.4l3.2 3.1L13 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           LGTM
         </button>
-        <button type="button" class="more" title="画像を選ぶ" aria-label="画像を選ぶ" aria-haspopup="dialog" aria-expanded="false">
+        <button type="button" class="more" title="${attr("pickImage")}" aria-label="${attr("pickImage")}" aria-haspopup="dialog" aria-expanded="false">
           <svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
-      <div class="panel" role="dialog" aria-label="LGTM 画像を選ぶ"></div>
+      <div class="panel" role="dialog" aria-label="${attr("pickerTitle")}"></div>
     </div>`;
 
   const btn = root.querySelector(".btn");
@@ -173,7 +177,7 @@
       iframe = document.createElement("iframe");
       iframeScheme = s;
       iframe.src = chrome.runtime.getURL(`picker/picker.html?embed=1&scheme=${s}`);
-      iframe.title = "LGTM 画像を選ぶ";
+      iframe.title = str("pickerTitle");
       iframe.allow = "clipboard-write";
       panel.append(iframe);
     }
@@ -212,7 +216,7 @@
     mainBtn.disabled = true;
     try {
       const res = await chrome.runtime.sendMessage({ type: "random" });
-      if (!res?.ok) return flash("画像を取れませんでした");
+      if (!res?.ok) return flash(str("loadImageFailed"));
       insert(res.markdown);
       chrome.runtime.sendMessage({ type: "used", item: res.item });
     } finally {
@@ -237,7 +241,7 @@
     mainBtn.title = text;
     mainBtn.style.color = "#b3261e";
     setTimeout(() => {
-      mainBtn.title = "おまかせで LGTM 画像を貼る";
+      mainBtn.title = str("pasteRandomTitle");
       mainBtn.style.color = "";
     }, 2000);
   }

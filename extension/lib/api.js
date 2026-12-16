@@ -1,4 +1,5 @@
 // lgtm の公開 API（README の「API」）を呼ぶ。拡張のページと service worker から使う
+import { t } from "./i18n.js";
 import { ORIGIN } from "./config.js";
 
 async function getJson(path) {
@@ -52,7 +53,7 @@ export function urlsOf(item) {
 // 右クリックのメニューに出す短い名前。Commons の作品名（File:Cat on a wall.jpg）から作る
 function titleOf(image) {
   const raw = image.credit?.title;
-  if (!raw) return image.uploader?.name ? `${image.uploader.name} さんの投稿` : image.caption;
+  if (!raw) return image.uploader?.name ? t("uploadedBy", [image.uploader.name]) : image.caption;
   const name = raw.replace(/^File:/i, "").replace(/\.[a-z0-9]+$/i, "").replace(/_/g, " ").trim();
   return name.length > 32 ? `${name.slice(0, 31)}…` : name;
 }

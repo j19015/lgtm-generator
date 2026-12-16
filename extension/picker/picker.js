@@ -4,6 +4,7 @@
 import { countCopy, listImages, urlsOf } from "../lib/api.js";
 import { dropCache, readCache, writeCache } from "../lib/cache.js";
 import { ORIGIN } from "../lib/config.js";
+import { localize, sitePath, t } from "../lib/i18n.js";
 import { getFavorites, getRecent, pushRecent, toggleFavorite } from "../lib/store.js";
 import { initTheme } from "../lib/theme.js";
 
@@ -35,10 +36,11 @@ const state = {
 // タブを切り替えるたびに増やす。古い読み込みの結果を、別のタブに出さないため
 let showToken = 0;
 
+localize();
 init();
 
 async function init() {
-  $("site").href = ORIGIN;
+  $("site").href = sitePath(ORIGIN, "/");
   $("settings").addEventListener("click", (e) => {
     e.preventDefault();
     chrome.runtime.openOptionsPage();
@@ -172,7 +174,7 @@ function prepareView() {
   empty.hidden = true;
   more.hidden = true;
   bar.hidden = state.tab !== "random";
-  $("bar-text").textContent = "押すと" + (mode === "embed" ? "コメント欄に貼ります" : "コピーします");
+  $("bar-text").textContent = t(mode === "embed" ? "barPaste" : "barCopy");
   $("body").scrollTop = 0;
 }
 
@@ -191,7 +193,7 @@ function render({ images, nextPage }) {
 
 function showLoadError() {
   grid.replaceChildren();
-  showEmpty("画像を読み込めませんでした。通信を確かめて、もう一度開いてください");
+  showEmpty(t("loadFailed"));
 }
 
 function sameImages(a, b) {
@@ -246,9 +248,9 @@ async function load(reset) {
 }
 
 function emptyText() {
-  if (state.tab === "favorites") return "画像の右上の ☆ を押すと、ここと右クリックのメニューに出ます";
-  if (state.tab === "recent") return "使った画像がここに並びます";
-  return "まだ画像がありません";
+  if (state.tab === "favorites") return t("emptyFavorites");
+  if (state.tab === "recent") return t("emptyRecent");
+  return t("emptyAll");
 }
 
 function showEmpty(text) {
@@ -261,7 +263,7 @@ function tile(item) {
   const li = el("li", { className: "tile" });
   li.dataset.id = item.id;
   const hit = el("button", { type: "button", className: "tile__hit", title: item.title || item.caption });
-  hit.setAttribute("aria-label", `${item.title || item.caption} を${mode === "embed" ? "貼る" : "コピー"}`);
+  hit.setAttribute("aria-label", t(mode === "embed" ? "tilePaste" : "tileCopy", [item.title || item.caption]));
   const img = el("img", { src: thumbUrl, alt: "", width: 400, height: 250, loading: "lazy", decoding: "async" });
   // サムネイルが読めなければ元の画像を試す。それも無ければ、隠された・消された画像として扱う
   img.addEventListener("error", () => {
@@ -273,7 +275,7 @@ function tile(item) {
     if (state.tab === "favorites" || state.tab === "recent") {
       li.classList.add("is-gone");
       hit.disabled = true;
-      hit.title = "この画像は表示できなくなりました";
+      hit.title = t("imageGone");
     } else {
       li.hidden = true;
     }
@@ -291,7 +293,7 @@ function tile(item) {
     if (on) state.favorites.add(item.id);
     else state.favorites.delete(item.id);
     setStar(star, on);
-    toast(on ? "お気に入りに入れました。右クリックのメニューからも使えます" : "お気に入りから外しました");
+    toast(t(on ? "favAdded" : "favRemoved"));
     if (!on && state.tab === "favorites") li.remove();
   });
 
@@ -301,7 +303,7 @@ function tile(item) {
 
 function setStar(star, on) {
   star.setAttribute("aria-pressed", String(on));
-  star.setAttribute("aria-label", on ? "お気に入りから外す" : "お気に入りに入れる");
+  star.setAttribute("aria-label", t(on ? "favRemove" : "favAdd"));
 }
 
 async function use(item, li) {
@@ -312,12 +314,12 @@ async function use(item, li) {
     try {
       await navigator.clipboard.writeText(markdown);
     } catch {
-      toast("コピーできませんでした");
+      toast(t("copyFailed"));
       return;
     }
     li.classList.add("is-done");
     setTimeout(() => li.classList.remove("is-done"), 1200);
-    toast("コピーしました。PR のコメント欄に貼ってください");
+    toast(t("copied"));
   }
   countCopy(item.id);
   await pushRecent(item);
@@ -332,11 +334,11 @@ async function renderHint() {
   const key = commands.find((c) => c.name === "insert-random")?.shortcut;
   const hint = $("hint");
   if (mode === "embed") {
-    hint.textContent = "Esc で閉じる";
+    hint.textContent = t("hintEsc");
   } else if (key) {
-    hint.innerHTML = `入力欄で <kbd>${escapeHtml(key)}</kbd> を押すと、おまかせで直接貼れます`;
+    hint.innerHTML = escapeHtml(t("hintShortcut", ["@KEY@"])).replace("@KEY@", `<kbd>${escapeHtml(key)}</kbd>`);
   } else {
-    hint.textContent = "入力欄で右クリック →「LGTM」からも貼れます";
+    hint.textContent = t("hintRightClick");
   }
 }
 

@@ -166,6 +166,9 @@ export default function GithubActionDocs({ sample }: Props) {
             <DocsRow name="footer">
               The “Image from lgtmkit” line under the image. Set to <code>false</code> to remove it
             </DocsRow>
+            <DocsRow name="language">
+              Language of that line: <code>en</code> (default) or <code>ja</code>. It links to the docs in the same language
+            </DocsRow>
             <DocsRow name="base-url">
               Where to get images from. Default <code>https://lgtmkit.com</code>
             </DocsRow>
@@ -187,6 +190,9 @@ export default function GithubActionDocs({ sample }: Props) {
             </DocsRow>
             <DocsRow name="footer">
               画像の下の「Image from lgtmkit」の1行。<code>false</code> で消せます
+            </DocsRow>
+            <DocsRow name="language">
+              その1行の言語。<code>en</code>（既定）か <code>ja</code>。<code>ja</code> にすると「画像: lgtmkit · 押すと写真のクレジットを見られます」になり、日本語の説明にリンクします
             </DocsRow>
             <DocsRow name="base-url">
               画像を取りに行く先。既定は <code>https://lgtmkit.com</code>

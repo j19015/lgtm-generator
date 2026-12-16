@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "LGTM — レビューに貼る画像",
+  "name": "__MSG_extName__",
   "short_name": "LGTM",
-  "version": "0.3.1",
-  "description": "GitHub のコメント欄や右クリックから、LGTM 画像の Markdown をすぐに貼れます。",
+  "version": "0.4.0",
+  "default_locale": "ja",
+  "description": "__MSG_extDescription__",
   "homepage_url": "https://lgtmkit.com/extension",
   "minimum_chrome_version": "127",
   "icons": {
@@ -13,7 +14,7 @@
     "128": "icons/128.png"
   },
   "action": {
-    "default_title": "LGTM 画像を選ぶ",
+    "default_title": "__MSG_actionTitle__",
     "default_popup": "picker/picker.html",
     "default_icon": {
       "16": "icons/16.png",
@@ -24,34 +25,57 @@
     "service_worker": "background.js",
     "type": "module"
   },
-  "permissions": ["contextMenus", "storage", "activeTab", "scripting"],
-  "host_permissions": ["https://lgtmkit.com/*"],
+  "permissions": [
+    "contextMenus",
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://lgtmkit.com/*"
+  ],
   "content_scripts": [
     {
-      "matches": ["https://github.com/*"],
-      "js": ["content/github.js"],
+      "matches": [
+        "https://github.com/*"
+      ],
+      "js": [
+        "content/github.js"
+      ],
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://lgtmkit.com/*"],
-      "js": ["content/site.js"],
+      "matches": [
+        "https://lgtmkit.com/*"
+      ],
+      "js": [
+        "content/site.js"
+      ],
       "run_at": "document_start"
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["picker/picker.html"],
-      "matches": ["https://github.com/*"]
+      "resources": [
+        "picker/picker.html"
+      ],
+      "matches": [
+        "https://github.com/*"
+      ]
     }
   ],
   "commands": {
     "insert-random": {
-      "suggested_key": { "default": "Alt+Shift+L" },
-      "description": "おまかせの LGTM を入力欄に貼る"
+      "suggested_key": {
+        "default": "Alt+Shift+L"
+      },
+      "description": "__MSG_commandInsertRandom__"
     },
     "_execute_action": {
-      "suggested_key": { "default": "Alt+Shift+K" },
-      "description": "画像を選ぶ画面を開く"
+      "suggested_key": {
+        "default": "Alt+Shift+K"
+      },
+      "description": "__MSG_commandOpenPicker__"
     }
   },
   "options_ui": {

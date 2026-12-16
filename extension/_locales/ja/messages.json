@@ -1,0 +1,225 @@
+{
+  "extName": {
+    "message": "LGTM — レビューに貼る画像",
+    "description": "拡張の名前（ストアにも出る。45 文字まで）"
+  },
+  "extDescription": {
+    "message": "GitHub のコメント欄や右クリックから、LGTM 画像の Markdown をすぐに貼れます。",
+    "description": "拡張の説明（ストアにも出る。132 文字まで）"
+  },
+  "siteLang": {
+    "message": "ja",
+    "description": "サイトのどの言語のページを開くか（ja は今の URL、en は /en/…）"
+  },
+  "actionTitle": {
+    "message": "LGTM 画像を選ぶ"
+  },
+  "commandInsertRandom": {
+    "message": "おまかせの LGTM を入力欄に貼る"
+  },
+  "commandOpenPicker": {
+    "message": "画像を選ぶ画面を開く"
+  },
+  "menuInsertRandom": {
+    "message": "おまかせで貼る"
+  },
+  "menuCopyRandom": {
+    "message": "おまかせでコピー"
+  },
+  "menuFavorites": {
+    "message": "お気に入り"
+  },
+  "menuFavoritesEmpty": {
+    "message": "画像を選ぶ画面で ☆ を押すと、ここに出ます"
+  },
+  "menuRecent": {
+    "message": "最近使った"
+  },
+  "menuRecentEmpty": {
+    "message": "まだありません"
+  },
+  "menuPick": {
+    "message": "画像を選ぶ…"
+  },
+  "cannotPasteHere": {
+    "message": "このページでは貼れません。アイコンから画像を選んでコピーしてください"
+  },
+  "copiedMarkdown": {
+    "message": "LGTM の Markdown をコピーしました"
+  },
+  "uploadedBy": {
+    "message": "$NAME$ さんの投稿",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "pasteRandomTitle": {
+    "message": "おまかせで LGTM 画像を貼る"
+  },
+  "pickImage": {
+    "message": "画像を選ぶ"
+  },
+  "loadImageFailed": {
+    "message": "画像を取れませんでした"
+  },
+  "pickerTitle": {
+    "message": "LGTM 画像を選ぶ"
+  },
+  "tabsLabel": {
+    "message": "並び"
+  },
+  "tabRandom": {
+    "message": "おまかせ"
+  },
+  "tabNew": {
+    "message": "新着"
+  },
+  "tabPopular": {
+    "message": "人気"
+  },
+  "tabFavorites": {
+    "message": "お気に入り"
+  },
+  "tabRecent": {
+    "message": "最近"
+  },
+  "close": {
+    "message": "閉じる"
+  },
+  "reshuffle": {
+    "message": "並べ直す"
+  },
+  "more": {
+    "message": "もっと見る"
+  },
+  "searchOnSite": {
+    "message": "サイトで探す"
+  },
+  "settings": {
+    "message": "設定"
+  },
+  "barPaste": {
+    "message": "押すとコメント欄に貼ります"
+  },
+  "barCopy": {
+    "message": "押すとコピーします"
+  },
+  "loadFailed": {
+    "message": "画像を読み込めませんでした。通信を確かめて、もう一度開いてください"
+  },
+  "emptyFavorites": {
+    "message": "画像の右上の ☆ を押すと、ここと右クリックのメニューに出ます"
+  },
+  "emptyRecent": {
+    "message": "使った画像がここに並びます"
+  },
+  "emptyAll": {
+    "message": "まだ画像がありません"
+  },
+  "tilePaste": {
+    "message": "$TITLE$ を貼る",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "tileCopy": {
+    "message": "$TITLE$ をコピー",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "imageGone": {
+    "message": "この画像は表示できなくなりました"
+  },
+  "favAdded": {
+    "message": "お気に入りに入れました。右クリックのメニューからも使えます"
+  },
+  "favRemoved": {
+    "message": "お気に入りから外しました"
+  },
+  "favAdd": {
+    "message": "お気に入りに入れる"
+  },
+  "favRemove": {
+    "message": "お気に入りから外す"
+  },
+  "copyFailed": {
+    "message": "コピーできませんでした"
+  },
+  "copied": {
+    "message": "コピーしました。PR のコメント欄に貼ってください"
+  },
+  "hintEsc": {
+    "message": "Esc で閉じる"
+  },
+  "hintShortcut": {
+    "message": "入力欄で $KEY$ を押すと、おまかせで直接貼れます",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "hintRightClick": {
+    "message": "入力欄で右クリック →「LGTM」からも貼れます"
+  },
+  "optionsTitle": {
+    "message": "LGTM の設定"
+  },
+  "optGithubButton": {
+    "message": "コメント欄にボタンを出す"
+  },
+  "optGithubButtonNote": {
+    "message": "カーソルがあるときだけ、右下に「LGTM」のボタンが出ます。"
+  },
+  "optTheme": {
+    "message": "画面の色"
+  },
+  "optThemeSystem": {
+    "message": "自動"
+  },
+  "optThemeLight": {
+    "message": "ライト"
+  },
+  "optThemeDark": {
+    "message": "ダーク"
+  },
+  "optThemeNote": {
+    "message": "自動は、GitHub の中では GitHub の画面の色に、それ以外では OS の設定に合わせます。"
+  },
+  "optShortcuts": {
+    "message": "ショートカット"
+  },
+  "optShortcutUnset": {
+    "message": "（未設定）"
+  },
+  "optChangeKeys": {
+    "message": "キーを変える"
+  },
+  "optSaved": {
+    "message": "お気に入りと最近使ったもの"
+  },
+  "optSavedNote": {
+    "message": "このブラウザの中だけに保存しています。お気に入りは、同じ Google アカウントでログインした Chrome にも同期されます。"
+  },
+  "optCounts": {
+    "message": "お気に入り $FAV$ 枚・最近使った $RECENT$ 枚",
+    "placeholders": {
+      "fav": {
+        "content": "$1"
+      },
+      "recent": {
+        "content": "$2"
+      }
+    }
+  },
+  "optClearRecent": {
+    "message": "最近使ったものを消す"
+  }
+}
