@@ -18,8 +18,11 @@ export const POST = defineHandler(async (c) => {
     .where(and(eq(images.id, id), eq(images.status, "published")))
     .get();
   if (!row) return null;
-  const who = await clientHash(c.req.header("CF-Connecting-IP"), env.HASH_SALT ?? "lgtm-generator");
-  const marked = await db.insert(copyMarks).values({ day: jstDay(new Date()), clientHash: who, imageId: id }).onConflictDoNothing().returning();
+  // ハッシュのソルトに用途と日付を混ぜる。投稿者（images.created_by）や通報（reports）のハッシュと突き合わせられず、
+  // 日をまたいで同じ人の行もつながらない（その日の重なりを見分けられれば足りるため）
+  const day = jstDay(new Date());
+  const who = await clientHash(c.req.header("CF-Connecting-IP"), `${env.HASH_SALT ?? "lgtm-generator"}:copy:${day}`);
+  const marked = await db.insert(copyMarks).values({ day, clientHash: who, imageId: id }).onConflictDoNothing().returning();
   if (marked.length === 0) return null;
   await db
     .update(images)

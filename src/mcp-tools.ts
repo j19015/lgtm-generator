@@ -61,7 +61,9 @@ export function imageSearch(origin: string): SearchDeps {
 const SEPARATOR_RE = new RegExp(`[${SEPARATORS.map((c) => `\\${c}`).join("")}]`, "g");
 
 // src/gallery.ts の HAYSTACK と同じ。作品名・作者・投稿者・文字をつなぎ、小文字にして記号を空白にする
+// DB の生成列（images.search_text）があればそれを使い、SQL と JS で比べる文字がずれないようにする
 function haystack(r: Row): string {
+  if (r.searchText) return r.searchText;
   const s = [r.sourceTitle, r.sourceCreator, r.uploaderName, r.caption].map((v) => v ?? "").join(" ");
   return ` ${foldAccents(s.replace(SEPARATOR_RE, " ")).replace(/[A-Z]/g, (c) => c.toLowerCase())} `;
 }

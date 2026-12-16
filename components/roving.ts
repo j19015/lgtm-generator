@@ -55,19 +55,24 @@ export function useRovingGrid(ref: RefObject<HTMLElement | null>, deps: unknown[
     const root = ref.current;
     if (!root) return;
     const cards = () => [...root.querySelectorAll<HTMLElement>(".card")];
-    const controls = (card: Element) => [...card.querySelectorAll<HTMLElement>("button, a")];
-    const paint = () => {
-      const list = cards();
-      if (list.length === 0) return;
-      const focused = document.activeElement instanceof HTMLElement ? document.activeElement.closest<HTMLElement>(".card") : null;
-      if (focused && list.includes(focused)) active.current = focused;
-      else if (!active.current || !active.current.isConnected || !list.includes(active.current)) active.current = list[0];
-      for (const card of list) {
-        for (const el of controls(card)) el.tabIndex = card === active.current ? 0 : -1;
-        if (describedBy) card.querySelector(".card__hit")?.setAttribute("aria-describedby", describedBy);
-      }
+    const setStops = (card: Element, on: boolean) => {
+      for (const el of card.querySelectorAll<HTMLElement>("button, a")) el.tabIndex = on ? 0 : -1;
     };
-    paint();
+    // 中身が変わったときだけ全部を塗り直す。フォーカスが動いたときは、前と今のカードだけを替える（カードが数百枚になっても軽く）
+    const list = cards();
+    if (list.length === 0) return;
+    if (!active.current || !active.current.isConnected || !list.includes(active.current)) active.current = list[0];
+    for (const card of list) {
+      setStops(card, card === active.current);
+      if (describedBy) card.querySelector(".card__hit")?.setAttribute("aria-describedby", describedBy);
+    }
+    const onFocus = (e: FocusEvent) => {
+      const card = (e.target as HTMLElement | null)?.closest<HTMLElement>(".card");
+      if (!card || card === active.current || !root.contains(card)) return;
+      if (active.current?.isConnected) setStops(active.current, false);
+      active.current = card;
+      setStops(card, true);
+    };
     // 段の中の列の数（同じ高さに並んでいるカードの数）
     const columns = (list: HTMLElement[]) => {
       const top = list[0].offsetTop;
@@ -84,9 +89,9 @@ export function useRovingGrid(ref: RefObject<HTMLElement | null>, deps: unknown[
       const cols = columns(list);
       const next =
         e.key === "ArrowRight"
-          ? i + 1
+          ? Math.min(list.length - 1, i + 1)
           : e.key === "ArrowLeft"
-            ? i - 1
+            ? Math.max(0, i - 1)
             : e.key === "ArrowDown"
               ? i + cols
               : e.key === "ArrowUp"
@@ -98,16 +103,16 @@ export function useRovingGrid(ref: RefObject<HTMLElement | null>, deps: unknown[
                     : null;
       if (next === null) return;
       e.preventDefault();
-      const target = list[Math.max(0, Math.min(list.length - 1, next))];
-      if (target === card) return;
-      const hit = target.querySelector<HTMLElement>(".card__hit");
+      // 上下に段が無ければ動かない（最後の段が短いとき、横のカードへずれないように）
+      if (next < 0 || next >= list.length || next === i) return;
+      const hit = list[next].querySelector<HTMLElement>(".card__hit");
       hit?.focus({ preventScroll: true });
       hit?.scrollIntoView({ block: "nearest" });
     };
-    root.addEventListener("focusin", paint);
+    root.addEventListener("focusin", onFocus);
     root.addEventListener("keydown", onKey);
     return () => {
-      root.removeEventListener("focusin", paint);
+      root.removeEventListener("focusin", onFocus);
       root.removeEventListener("keydown", onKey);
     };
   }, deps);

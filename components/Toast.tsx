@@ -57,7 +57,8 @@ export function Toaster() {
         ? null
         : document.elementFromPoint(window.innerWidth / 2, window.innerHeight - BOTTOM_ZONE / 2)
             ?.closest("button, a, input, select, textarea, [role='button']");
-      const covers = !!under && !under.closest(".toast-region");
+      // ギャラリーのカードや列の画像は画面いっぱいに並ぶので数えない（それで上に出すと、キーボードでのコピーがいつも上になる）
+      const covers = !!under && !under.closest(".toast-region, .card, .recent__cell");
       const top = (y !== null && y > window.innerHeight - BOTTOM_ZONE) || covers;
       cancelAnimationFrame(giveBackFrame.current);
       const keyboard = !click && Date.now() - lastKey.current < 2000;

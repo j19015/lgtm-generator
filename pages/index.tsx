@@ -10,6 +10,7 @@ import { ImageCard } from "../components/ImageCard";
 import { markFromGallery } from "../components/from-gallery";
 import { type RecentImage, clearRecent, recentFormatOf, restoreRecent, snapshotRecent, useRecent, useRecentIds } from "../components/recent";
 import { whoOf } from "../components/who";
+import { type CopyFormat, formatLabel } from "../components/copy-formats";
 import { CAPTION_GROUPS, type CaptionGroup } from "../src/captions";
 import { type Filter, JA_WORDS, filterParams, isFiltered } from "../src/filter";
 import type { PublicImage } from "../src/present";
@@ -217,25 +218,22 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
     // 先読みがまだ届いていない（遅い回線で開いてすぐ、「別の1枚」を続けて押した）とき。
     // ClipboardItem に Promise を渡すと、押した瞬間に書き込みを始め、中身は届いてから入る。Safari もこの形なら許す（第2期 S6）
     if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
-      let image: PublicImage | null = null;
-      const blob = fetchRandom().then((img) => {
+      const fetched = fetchRandom();
+      // 画像が無い・取れないときは書き込みを断らせる（クリップボードを空の文字で上書きしない）
+      const blob = fetched.then((img) => {
         if (!img) throw new Error("no image");
-        image = img;
         return new Blob([img.markdown], { type: "text/plain" });
       });
+      blob.catch(() => {});
       const ok = await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]).then(
         () => true,
         () => false,
       );
-      const got = image as PublicImage | null;
-      if (ok && got) {
-        afterCopy(got, opts);
-        pickRandom();
-        return;
-      }
-      // 画像が無い・取れなかったときは、そう伝える。書き込みだけ断られたときは、下の形でもう一度試す
-      if (!got) return toast(en ? "Couldn’t get an image. Please try again" : "画像を取れませんでした。もう一度押してください", "error");
-      await copyMarkdown(got, opts);
+      // 書き込みが先に断られても、画像は届くのを待ってから決める
+      const got = await fetched;
+      if (!got) return toast(en ? "No images yet" : "まだ画像がありません", "error");
+      if (ok) afterCopy(got, opts);
+      else await copyMarkdown(got, opts);
       pickRandom();
       return;
     }
@@ -245,27 +243,20 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
     pickRandom();
   }
 
-  // キーボードのショートカット（第2期 H11）。入力欄の外で、修飾キーなしのときだけ効く。GitHub と同じく「/」で検索。
+  // キーボードのショートカット（第2期 H11）。GitHub と同じく「/」で検索欄へ移る。入力欄の外で、修飾キーなしのときだけ効く。
+  // 1 文字のキーでコピーまでする「r」は入れない（音声入力や押し間違いで、黙ってクリップボードが替わるため。WCAG 2.1.4）。
   // 一覧は /about の「キーボードで使う」に載せている
-  const copyRandomRef = useRef(copyRandom);
-  copyRandomRef.current = copyRandom;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      if (e.key !== "/" || e.repeat || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      if (e.key === "/") {
-        e.preventDefault();
-        setFinderOpen(true);
-        requestAnimationFrame(() => {
-          inputRef.current?.focus();
-          inputRef.current?.select();
-        });
-      } else if (e.key === "r" || e.key === "R") {
-        if (e.shiftKey) return;
-        e.preventDefault();
-        void copyRandomRef.current();
-      }
+      e.preventDefault();
+      setFinderOpen(true);
+      requestAnimationFrame(() => {
+        inputRef.current?.focus();
+        inputRef.current?.select();
+      });
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -341,7 +332,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
         <section className="intro intro--compact">
           <h1 className="intro__title">{en ? "LGTM images, straight into your PR." : "LGTM 画像を、PR にそのまま。"}</h1>
           <div className="intro__actions">
-            <button type="button" className="btn btn--ink" onClick={copyRandom} aria-keyshortcuts="r">
+            <button type="button" className="btn btn--ink" onClick={copyRandom}>
               {en ? "Copy a random one" : "おまかせでコピー"}
             </button>
             <Link href="/create" className="btn btn--line">
@@ -379,7 +370,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
               </p>
             )}
             <div className="intro__actions">
-              <button type="button" className="btn btn--ink" onClick={copyRandom} aria-keyshortcuts="r">
+              <button type="button" className="btn btn--ink" onClick={copyRandom}>
                 {en ? "Copy a random one" : "おまかせでコピー"}
               </button>
               <Link href="/create" className="btn btn--line">
@@ -704,9 +695,15 @@ function RowCell({
   const by = whoOf(image, lang);
   const named = by ? (en ? `${image.caption} (${by})` : `${image.caption}（${by}）`) : image.caption;
   const on = stamped?.id === stampKey;
+  // 最後にコピーした形式（localStorage にだけあるので、開いた後に読む。サーバーの描画とずらさないため）
+  const [format, setFormat] = useState<CopyFormat | null>(null);
+  useEffect(() => {
+    if (again) setFormat(recentFormatOf(image.id));
+  }, [again, image.id]);
+  const kind = format ? formatLabel(format) : "Markdown";
   async function copy() {
-    const format = again ? (recentFormatOf(image.id) ?? undefined) : undefined;
-    if (await copyMarkdown(image, { format })) onCopied(stampKey);
+    const f = again ? (recentFormatOf(image.id) ?? undefined) : undefined;
+    if (await copyMarkdown(image, { format: f })) onCopied(stampKey);
   }
   return (
     <li className="recent__cell">
@@ -719,8 +716,8 @@ function RowCell({
         aria-label={
           again
             ? en
-              ? `Copy ${named} again`
-              : `${named} をもう一度コピー`
+              ? `Copy the ${kind} for ${named} again`
+              : `${named} の ${kind} をもう一度コピー`
             : en
               ? `Copy the Markdown for ${named}`
               : `${named} の Markdown をコピー`
@@ -728,7 +725,7 @@ function RowCell({
       >
         <img src={thumbOf(image.imageUrl)} alt="" width={160} height={100} loading="lazy" />
         <span className="card__cta recent__cta" aria-hidden="true">
-          {en ? "Copy" : "押すとコピー"}
+          {format ? (en ? `Copy ${kind}` : `${kind} をコピー`) : en ? "Copy" : "押すとコピー"}
         </span>
         {on && <CopyStamp shot={stamped.n} onDone={onStampDone} />}
       </button>

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { copyText, countCopy, toast } from "../../components/clipboard";
 import { CopyStamp } from "../../components/CopyStamp";
 import { rememberCopy } from "../../components/recent";
-import { isCopyFormat } from "../../components/copy-formats";
+import { formatText, isCopyFormat } from "../../components/copy-formats";
 import { FavoriteButton } from "../../components/FavoriteButton";
 import { ImageCard } from "../../components/ImageCard";
 import { takeFromGallery } from "../../components/from-gallery";
@@ -81,12 +81,12 @@ export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, 
       hint: en ? "Recommended. The posted image links back to this page" : "おすすめ。貼った画像からこのページに戻れます",
       value: image.markdown,
     },
-    { key: "md-img", label: en ? "Markdown (image only)" : "Markdown（画像だけ）", hint: "", value: `![${image.caption}](${image.imageUrl})` },
+    { key: "md-img", label: en ? "Markdown (image only)" : "Markdown（画像だけ）", hint: "", value: formatText("md-img", image) },
     {
       key: "html",
       label: "HTML",
       hint: en ? "To set the width" : "幅を指定したいとき",
-      value: `<img src="${image.imageUrl}" alt="${image.caption}" width="400">`,
+      value: formatText("html", image),
     },
     { key: "url", label: en ? "Image URL" : "画像の URL", hint: en ? "For Slack and other apps" : "Slack などに貼るとき", value: image.imageUrl },
   ];
