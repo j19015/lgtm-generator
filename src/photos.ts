@@ -44,7 +44,8 @@ type ImageInfo = {
   mime: string;
   extmetadata?: Meta;
 };
-type Page = { pageid: number; title: string; index?: number; imageinfo?: ImageInfo[]; categories?: { title: string }[] };
+// categoriesCut: カテゴリが上限（cllimit）で切れて、全部は届いていないページ（query() が付ける）
+type Page = { pageid: number; title: string; index?: number; imageinfo?: ImageInfo[]; categories?: { title: string }[]; categoriesCut?: boolean };
 
 export function isPhotoId(v: unknown): v is string {
   return typeof v === "string" && /^[1-9][0-9]{0,11}$/.test(v);
@@ -94,6 +95,8 @@ function toPhoto(p: Page): Photo | null {
   if (!license) return null;
   const meta = info.extmetadata ?? {};
   const title = stripHtml(meta.ObjectName?.value) ?? p.title.replace(/^File:/, "").replace(/\.[a-z]+$/i, "");
+  // カテゴリが全部届いていない写真は、題材を確かめきれないので使わない
+  if (p.categoriesCut) return null;
   const categories = (p.categories ?? []).map((c) => c.title.replace(/^Category:/, ""));
   // LGTM に向かない題材（奴隷・戦争・死骸など）は、作品名・ファイル名・カテゴリで外す
   const topic = unsuitableTopic([title, p.title, ...categories]);
@@ -128,10 +131,15 @@ async function query(params: Record<string, string>, opts: { cache?: boolean } =
     data = await request(qs, false);
   }
   if (data.error) throw new Error(`Commons API error: ${data.error.code ?? ""} ${data.error.info ?? ""}`.trim());
-  return data.query?.pages ?? [];
+  const pages = data.query?.pages ?? [];
+  // カテゴリは全ファイル分で 500 件までで、ページ ID の順に入る。切れたときは continue.clcontinue が「<ページ ID>|<カテゴリ>」になり、
+  // そのページは途中まで、それより大きい ID のページは 1 件も届いていない
+  const cut = Number.parseInt(data.continue?.clcontinue?.split("|")[0] ?? "", 10);
+  if (Number.isSafeInteger(cut)) for (const p of pages) if (p.pageid >= cut) p.categoriesCut = true;
+  return pages;
 }
 
-type ApiResponse = { query?: { pages?: Page[] }; error?: { code?: string; info?: string } };
+type ApiResponse = { query?: { pages?: Page[] }; continue?: { clcontinue?: string }; error?: { code?: string; info?: string } };
 
 async function request(qs: URLSearchParams, cache: boolean): Promise<ApiResponse> {
   const res = await fetch(`${API}?${qs}`, {
@@ -143,8 +151,7 @@ async function request(qs: URLSearchParams, cache: boolean): Promise<ApiResponse
 }
 
 // カテゴリも同じ問い合わせで取る（題材の判定に使う。問い合わせの回数は増えない）。
-// cllimit は 1 回の応答の全ファイル分の上限（500）。50 枚でふつうは収まる。収まらないと後ろのファイルにカテゴリが付かないが、
-// その分は作品名とファイル名だけで判定する
+// cllimit は 1 回の応答の全ファイル分の上限（500）。50 枚でふつうは収まる。収まらなかった分のファイルは使わない（query() の categoriesCut）
 const IMAGEINFO = {
   prop: "imageinfo|categories",
   clshow: "!hidden",

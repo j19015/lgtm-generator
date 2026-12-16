@@ -35,6 +35,12 @@
 
 ## つまずき
 
+- 最初の言葉の一覧は「単語の頭で比べる」作りでした。subagent のレビューで、動植物や地名をたくさん外してしまうと分かりました。たとえば crime で Crimea、carrion で Carrion crow（ハシボソガラス）、dead で Dead trees、death で Death cap（タマゴテングタケ）、blood で Blood moon、military で Military macaw（ミドリコンゴウインコ）、soldier で Soldier beetles が外れていました。そこで次のように直しました。
+  - 単語全体で比べ、付けてよい語尾を決める
+  - 動植物の名前に多い言葉は「dead animals」「death penalty」のような言い回しで比べる
+  - 例 290 件（外さない 211 件・外す 79 件）を `scripts/photo-topics-check.mts` に置き、言葉を変えたら流す
+- Commons のカテゴリは、1 回の応答の全ファイル分で 500 件までです。超えると、ページ ID の大きいファイルにはカテゴリが届きません。そのまま通すと判定をすり抜けるので、`continue.clcontinue` を見て、届かなかったファイルは使わないようにしました。
+
 - このクラウド環境からは Commons に届きません（プロキシで止まります）。カテゴリの実際の値は確かめられませんでした。そのため、判定の関数を作品名とカテゴリ名の例で試しました。誤検出の例（Gravel・Tombolo・Warblers・Birds of prey など）も入れています。
 
 ## ブログに使えそうな話
