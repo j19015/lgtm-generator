@@ -53,4 +53,4 @@ jobs:
           # Action のリリースを「最新」にしない（拡張の ZIP が見つからなくなる）
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
             --title "GitHub Action v$version" \
-            --notes "uses: j19015/lgtmkit/action@$tag  (or pin the commit SHA $GITHUB_SHA). Docs: https://lgtmkit.com/docs/github-action"
+            --notes "uses: j19015/lgtmkit/action@$tag  (or pin the commit SHA $GITHUB_SHA). Docs: https://lgtmkit.com/en/docs/github-action"

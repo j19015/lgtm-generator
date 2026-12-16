@@ -1,4 +1,5 @@
 import { getFavorites, getRecent, getSettings, setSettings } from "../lib/store.js";
+import { localize, t } from "../lib/i18n.js";
 import { applyTheme } from "../lib/theme.js";
 
 const githubButton = document.getElementById("githubButton");
@@ -13,14 +14,14 @@ async function render() {
   keys.replaceChildren();
   for (const c of await chrome.commands.getAll()) {
     const dt = document.createElement("dt");
-    dt.textContent = c.shortcut || "（未設定）";
+    dt.textContent = c.shortcut || t("optShortcutUnset");
     const dd = document.createElement("dd");
-    dd.textContent = c.name === "_execute_action" ? "画像を選ぶ画面を開く" : c.description;
+    dd.textContent = c.name === "_execute_action" ? t("commandOpenPicker") : c.description;
     keys.append(dt, dd);
   }
 
   const [fav, recent] = await Promise.all([getFavorites(), getRecent()]);
-  document.getElementById("counts").textContent = `お気に入り ${fav.length} 枚・最近使った ${recent.length} 枚`;
+  document.getElementById("counts").textContent = t("optCounts", [String(fav.length), String(recent.length)]);
 }
 
 githubButton.addEventListener("change", () => setSettings({ githubButton: githubButton.checked }));
@@ -38,4 +39,5 @@ document.getElementById("clear").addEventListener("click", async () => {
   render();
 });
 
+localize();
 render();

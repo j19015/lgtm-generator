@@ -1,0 +1,222 @@
+{
+  "extName": {
+    "message": "LGTM — images for code review"
+  },
+  "extDescription": {
+    "message": "Paste LGTM image Markdown from the GitHub comment box or the right-click menu."
+  },
+  "siteLang": {
+    "message": "en"
+  },
+  "actionTitle": {
+    "message": "Pick an LGTM image"
+  },
+  "commandInsertRandom": {
+    "message": "Paste a random LGTM image into the text box"
+  },
+  "commandOpenPicker": {
+    "message": "Open the image picker"
+  },
+  "menuInsertRandom": {
+    "message": "Paste a random image"
+  },
+  "menuCopyRandom": {
+    "message": "Copy a random image"
+  },
+  "menuFavorites": {
+    "message": "Favorites"
+  },
+  "menuFavoritesEmpty": {
+    "message": "Star ☆ an image in the picker to see it here"
+  },
+  "menuRecent": {
+    "message": "Recently used"
+  },
+  "menuRecentEmpty": {
+    "message": "Nothing yet"
+  },
+  "menuPick": {
+    "message": "Pick an image…"
+  },
+  "cannotPasteHere": {
+    "message": "Can’t paste on this page. Pick an image from the toolbar icon and copy it"
+  },
+  "copiedMarkdown": {
+    "message": "Copied the LGTM Markdown"
+  },
+  "uploadedBy": {
+    "message": "Uploaded by $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "pasteRandomTitle": {
+    "message": "Paste a random LGTM image"
+  },
+  "pickImage": {
+    "message": "Pick an image"
+  },
+  "loadImageFailed": {
+    "message": "Couldn’t load an image"
+  },
+  "pickerTitle": {
+    "message": "Pick an LGTM image"
+  },
+  "tabsLabel": {
+    "message": "Sort"
+  },
+  "tabRandom": {
+    "message": "Random"
+  },
+  "tabNew": {
+    "message": "New"
+  },
+  "tabPopular": {
+    "message": "Popular"
+  },
+  "tabFavorites": {
+    "message": "Favorites"
+  },
+  "tabRecent": {
+    "message": "Recent"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "reshuffle": {
+    "message": "Shuffle"
+  },
+  "more": {
+    "message": "Show more"
+  },
+  "searchOnSite": {
+    "message": "Browse the site"
+  },
+  "settings": {
+    "message": "Settings"
+  },
+  "barPaste": {
+    "message": "Click to paste into the comment"
+  },
+  "barCopy": {
+    "message": "Click to copy"
+  },
+  "loadFailed": {
+    "message": "Couldn’t load images. Check your connection and open it again"
+  },
+  "emptyFavorites": {
+    "message": "Press ☆ at the top right of an image to see it here and in the right-click menu"
+  },
+  "emptyRecent": {
+    "message": "Images you use will show up here"
+  },
+  "emptyAll": {
+    "message": "No images yet"
+  },
+  "tilePaste": {
+    "message": "Paste $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "tileCopy": {
+    "message": "Copy $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "imageGone": {
+    "message": "This image is no longer available"
+  },
+  "favAdded": {
+    "message": "Added to favorites. You can also use it from the right-click menu"
+  },
+  "favRemoved": {
+    "message": "Removed from favorites"
+  },
+  "favAdd": {
+    "message": "Add to favorites"
+  },
+  "favRemove": {
+    "message": "Remove from favorites"
+  },
+  "copyFailed": {
+    "message": "Couldn’t copy"
+  },
+  "copied": {
+    "message": "Copied. Paste it into a PR comment"
+  },
+  "hintEsc": {
+    "message": "Press Esc to close"
+  },
+  "hintShortcut": {
+    "message": "Press $KEY$ in a text box to paste a random image",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "hintRightClick": {
+    "message": "You can also right-click a text box and choose “LGTM”"
+  },
+  "optionsTitle": {
+    "message": "LGTM settings"
+  },
+  "optGithubButton": {
+    "message": "Show a button in comment boxes"
+  },
+  "optGithubButtonNote": {
+    "message": "An “LGTM” button appears at the bottom right while your cursor is in the box."
+  },
+  "optTheme": {
+    "message": "Theme"
+  },
+  "optThemeSystem": {
+    "message": "Auto"
+  },
+  "optThemeLight": {
+    "message": "Light"
+  },
+  "optThemeDark": {
+    "message": "Dark"
+  },
+  "optThemeNote": {
+    "message": "Auto follows GitHub’s theme on GitHub, and your OS setting elsewhere."
+  },
+  "optShortcuts": {
+    "message": "Keyboard shortcuts"
+  },
+  "optShortcutUnset": {
+    "message": "(not set)"
+  },
+  "optChangeKeys": {
+    "message": "Change keys"
+  },
+  "optSaved": {
+    "message": "Favorites and recently used"
+  },
+  "optSavedNote": {
+    "message": "Saved only in this browser. Favorites sync to Chrome on other devices signed in to the same Google account."
+  },
+  "optCounts": {
+    "message": "$FAV$ favorites · $RECENT$ recently used",
+    "placeholders": {
+      "fav": {
+        "content": "$1"
+      },
+      "recent": {
+        "content": "$2"
+      }
+    }
+  },
+  "optClearRecent": {
+    "message": "Clear recently used"
+  }
+}

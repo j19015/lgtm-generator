@@ -27,7 +27,7 @@ jobs:
     concurrency:
       group: lgtmkit-${{ github.event.pull_request.number }}
     steps:
-      - uses: j19015/lgtmkit/action@action-v1.0.0
+      - uses: j19015/lgtmkit/action@action-v1.1.0
 ```
 
 If your organization requires pinning to a commit SHA, use the SHA shown on the [release page](https://github.com/j19015/lgtmkit/releases?q=action-v). New versions are released as `action-v*` tags.
@@ -45,6 +45,7 @@ All optional.
 | `include-bots` | `false` | Also react when a bot approves. GitHub does not start workflows for approvals made with a workflow's `GITHUB_TOKEN`, so AI reviewers only trigger this when they approve with a GitHub App or another token. |
 | `once-per-pr` | `true` | At most one image per pull request. |
 | `footer` | `true` | A small "Image from lgtmkit" line under the image. |
+| `language` | `en` | Language of that line: `en` or `ja`. |
 | `base-url` | `https://lgtmkit.com` | Where to get images from. |
 
 If the reviewer already put an image in the review, or wrote `[skip lgtm]` in it, nothing is posted. Editing a review does not post again.

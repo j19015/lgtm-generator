@@ -8,7 +8,7 @@ branding:
 # 中身は bash・curl・jq・gh だけ（GitHub のランナーに入っているもの）。ほかの Action も npm も使わない。
 # lgtmkit へ送るのは「おまかせの1枚をください」という GET だけで、リポジトリ名・PR の中身・トークンは送らない。
 # 失敗してもジョブを赤にしない（画像はおまけなので、CI を止めない）。
-# 説明: action/README.md（英語）と https://lgtmkit.com/docs/github-action（日本語）
+# 説明: action/README.md（英語）と https://lgtmkit.com/en/docs/github-action（英語）・https://lgtmkit.com/docs/github-action（日本語）
 inputs:
   github-token:
     description: Token used to post the comment. Needs pull-requests write.
@@ -28,6 +28,9 @@ inputs:
   footer:
     description: Add a small line under the image that says where it came from.
     default: "true"
+  language:
+    description: "Language of the footer line: en (default) or ja."
+    default: en
   base-url:
     description: Where to get images from.
     default: https://lgtmkit.com
@@ -49,5 +52,6 @@ runs:
         INCLUDE_BOTS: ${{ inputs.include-bots }}
         ONCE_PER_PR: ${{ inputs.once-per-pr }}
         FOOTER: ${{ inputs.footer }}
+        FOOTER_LANG: ${{ inputs.language }}
         BASE_URL: ${{ inputs.base-url }}
       run: bash "$GITHUB_ACTION_PATH/post.sh"
