@@ -16,6 +16,7 @@ const MAJOR = `v${VERSION.split(".")[0]}`;
 const USES = `j19015/lgtmkit-action@${MAJOR}`;
 const REPO = "https://github.com/j19015/lgtmkit";
 const ACTION_REPO = "https://github.com/j19015/lgtmkit-action";
+const MARKETPLACE = "https://github.com/marketplace/actions/lgtmkit-lgtm-image-on-approve";
 
 const WORKFLOW = `name: LGTM image
 on:
@@ -133,12 +134,12 @@ export default function GithubActionDocs({ sample }: Props) {
         {en ? (
           <p>
             <code>{MAJOR}</code> follows the latest {MAJOR}.x release. If your organization requires pinning to a commit SHA, use the SHA on the{" "}
-            <a href={`${ACTION_REPO}/releases/tag/${TAG}`}>release page</a>.
+            <a href={`${ACTION_REPO}/releases/tag/${TAG}`}>release page</a>. It is also on the <a href={MARKETPLACE}>GitHub Marketplace</a>.
           </p>
         ) : (
           <p>
             <code>{MAJOR}</code> は {MAJOR}.x の最新の版を指します。社内のルールでコミット SHA での固定が必要なら、
-            <a href={`${ACTION_REPO}/releases/tag/${TAG}`}>リリースのページ</a>にある SHA を書きます。
+            <a href={`${ACTION_REPO}/releases/tag/${TAG}`}>リリースのページ</a>にある SHA を書きます。<a href={MARKETPLACE}>GitHub Marketplace</a> にも載っています。
           </p>
         )}
         <CodeBlock label={en ? "Pin to a SHA" : "SHA で固定する"} code={PIN[lang]} />

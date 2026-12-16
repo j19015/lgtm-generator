@@ -102,7 +102,7 @@ jobs:
       - uses: j19015/lgtmkit-action@v1
 ```
 
-It only needs `pull-requests: write`, sends nothing about your repository, uses only Wikimedia Commons photos by default, and never fails your CI. It is built for team repositories: on pull requests from forks GitHub gives a read-only token, so nothing is posted. Options and the security notes: [lgtmkit.com/en/docs/github-action](https://lgtmkit.com/en/docs/github-action) or [action/README.md](action/README.md).
+It only needs `pull-requests: write`, sends nothing about your repository, uses only Wikimedia Commons photos by default, and never fails your CI. It is built for team repositories: on pull requests from forks GitHub gives a read-only token, so nothing is posted. It is also on the [GitHub Marketplace](https://github.com/marketplace/actions/lgtmkit-lgtm-image-on-approve). Options and the security notes: [lgtmkit.com/en/docs/github-action](https://lgtmkit.com/en/docs/github-action) or [action/README.md](action/README.md).
 
 ### 5. API and the command line
 
