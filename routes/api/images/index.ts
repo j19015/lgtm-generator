@@ -10,6 +10,7 @@ import { whereFor } from "../../../src/gallery";
 import { isCaption } from "../../../src/captions";
 import { clientHash } from "../../../src/ids";
 import { createFromPhoto, GenerateError } from "../../../src/lgtm";
+import { LANG_HEADER, apiText, requestLang } from "../../../src/locale";
 import { orderFor, parseSeed, parseSort } from "../../../src/order";
 import { isPhotoId } from "../../../src/photos";
 import { originOf, present } from "../../../src/present";
@@ -47,9 +48,11 @@ export const GET = defineHandler(async (c) => {
 });
 
 export const POST = defineHandler(async (c) => {
+  const lang = requestLang(c.req.header(LANG_HEADER));
+  const t = apiText(lang);
   const body = (await c.req.json().catch(() => null)) as { photoId?: unknown; caption?: unknown } | null;
-  if (!body || !isPhotoId(body.photoId)) return c.json({ error: "画像を選んでください" }, 400);
-  if (!isCaption(body.caption)) return c.json({ error: "文字を選んでください" }, 400);
+  if (!body || !isPhotoId(body.photoId)) return c.json({ error: t("画像を選んでください", "Choose a photo") }, 400);
+  if (!isCaption(body.caption)) return c.json({ error: t("文字を選んでください", "Choose a caption") }, 400);
 
   const who = await clientHash(c.req.header("CF-Connecting-IP"), env.HASH_SALT ?? "lgtm-generator");
   const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
@@ -58,7 +61,7 @@ export const POST = defineHandler(async (c) => {
     .from(images)
     .where(and(eq(images.createdBy, who), gt(images.createdAt, since)));
   if (n >= CREATES_PER_HOUR) {
-    return c.json({ error: `1時間に作れるのは ${CREATES_PER_HOUR} 枚までです。少し時間をおいてから、もう一度お試しください` }, 429);
+    return c.json({ error: t(`1時間に作れるのは ${CREATES_PER_HOUR} 枚までです。少し時間をおいてから、もう一度お試しください`, `You can make up to ${CREATES_PER_HOUR} images an hour. Wait a while and try again`) }, 429);
   }
 
   try {
@@ -80,8 +83,8 @@ export const POST = defineHandler(async (c) => {
     const row = await db.select().from(images).where(eq(images.id, created.id)).get();
     return c.json({ image: present(row!, originOf(c.req.url)), existed: created.existed }, created.existed ? 200 : 201);
   } catch (err) {
-    if (err instanceof GenerateError) return c.json({ error: err.message }, err.status as 400);
+    if (err instanceof GenerateError) return c.json({ error: err.text(lang) }, err.status as 400);
     console.error("[lgtm] create failed", err instanceof Error ? err.message : err);
-    return c.json({ error: "画像を作れませんでした。別の写真で試してください" }, 500);
+    return c.json({ error: t("画像を作れませんでした。別の写真で試してください", "Couldn’t make the image. Try another photo") }, 500);
   }
 });

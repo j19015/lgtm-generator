@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { CopyButton } from "../components/CopyButton";
+import { useLang } from "../components/i18n";
 // いちばん新しい版。main の manifest の version を上げると Releases に同じ版が出るので、ここを正とする
 import { version as LATEST } from "../extension/manifest.json";
 
@@ -39,7 +40,164 @@ function useJustInstalled() {
   return yes;
 }
 
+// 英語版（/en/extension）も同じ部品。拡張そのもの（メニューやポップアップ）はまだ日本語だけなので、英語のページではそう書いておく
 export default function Extension() {
+  return useLang() === "en" ? <ExtensionEn /> : <ExtensionJa />;
+}
+
+function ExtensionEn() {
+  const version = useInstalledVersion();
+  const justInstalled = useJustInstalled();
+
+  return (
+    <article className="ext">
+      <header className="ext__head">
+        <p className="eyebrow">Chrome extension</p>
+        <h1 className="page-title">Paste LGTM without leaving GitHub.</h1>
+        <p className="lede">
+          Use it from a button in the comment box, the right-click menu, or a keyboard shortcut. No sign-in needed. Works in Chrome, Edge, and other browsers on desktop.
+        </p>
+        <div className="ext__slot">
+        {version && isOlder(version, LATEST) ? (
+          <div className="ext__status ext__status--old" role="status">
+            <span>
+              The extension in this browser is version {version}. Version {LATEST} is on its way.
+            </span>
+            <a href="#update" className="btn btn--small">
+              How to update
+            </a>
+          </div>
+        ) : version ? (
+          <p className="ext__status" role="status">
+            <CheckIcon />
+            {justInstalled
+              ? "Installed in this browser. Try the three ways to use it below"
+              : `Installed in this browser. You have the latest version, ${version}`}
+          </p>
+        ) : (
+          <div className="ext__actions">
+            <a className="btn btn--ink" href={STORE_URL}>
+              Add from Chrome Web Store
+            </a>
+            <a className="btn btn--line" href="#install">
+              How to install
+            </a>
+          </div>
+        )}
+        </div>
+      </header>
+
+      <section className="ext__uses" aria-label="Ways to use it">
+        <Use title="Comment box button">
+          <p>
+            Put your cursor in a GitHub comment box and <span className="ext__chip">✓ LGTM ▾</span> appears at the bottom right.{" "}
+            The left side pastes a random image, and ▾ lets you pick one. It’s inserted at the cursor.
+          </p>
+        </Use>
+        <Use title="Right-click">
+          <p>
+            Right-click in a text box and choose “LGTM” to paste. It also works outside GitHub, in Slack, GitLab, and other text boxes.{" "}
+            Outside a text box, it copies to the clipboard.
+          </p>
+        </Use>
+        <Use title="Keyboard shortcuts">
+          <p>
+            <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> pastes a random image. <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>K</kbd> opens the
+            picker. On a Mac, use <kbd>⌥ Option</kbd> instead of Alt. Change the keys at <code>chrome://extensions/shortcuts</code> (paste it into the address bar).{" "}
+            <CopyButton
+              text="chrome://extensions/shortcuts"
+              label="Copy chrome://extensions/shortcuts"
+              className="ext__copy"
+              done="Copied. Paste it into the address bar"
+            />
+          </p>
+        </Use>
+      </section>
+      <p className="ext__note">
+        You can also pick images from the toolbar icon. Images you star with ☆ become favorites and also show in the right-click menu. They’re saved separately from the site’s favorites. The extension’s menus are in Japanese for now.
+      </p>
+
+      <section className="prose ext__section" id="install">
+        <h2>Install</h2>
+        <ol className="ext__steps">
+          <li>
+            Open the <a href={STORE_URL}>Chrome Web Store page</a>.
+          </li>
+          <li>Click “Add to Chrome”, then “Add extension” in the dialog.</li>
+        </ol>
+        <p>
+          After installing, this page opens and shows “Installed in this browser”. You can install it from the same store in other Chromium browsers, such as Edge, Arc, and Brave.
+        </p>
+
+        <h2 id="update">How to update</h2>
+        <p>
+          The browser updates extensions from the store automatically. New versions arrive after the store’s review, so it can take a few days after release. To update right away, open <code>chrome://extensions</code>, turn on “Developer mode” at the top right, and click “Update”.
+        </p>
+        <p>
+          Extensions installed from a ZIP don’t update automatically. See <a href="#zip">If you installed from a ZIP</a>.
+        </p>
+
+        <h2 id="zip">If you installed from a ZIP</h2>
+        <p>Extensions installed from a ZIP don’t update automatically. Please switch to the store version. If both are installed, you’ll see two buttons in the comment box.</p>
+        <ol className="ext__steps">
+          <li>
+            Type <code>chrome://extensions</code> into the address bar and open it.
+            <CopyButton text="chrome://extensions" label="Copy chrome://extensions" className="ext__copy" done="Copied. Paste it into the address bar" />
+          </li>
+          <li>Find the LGTM extension marked “Unpacked extension” and click “Remove”.</li>
+          <li>
+            Install it again from the <a href={STORE_URL}>Chrome Web Store</a>.
+          </li>
+        </ol>
+        <p>Favorites and recently used images don’t carry over to the store version.</p>
+        <p>
+          If you can’t use the store, for example because of company settings, unzip <a href={ZIP_URL}>lgtm-extension.zip</a> ({LATEST}) and load it with “Load unpacked” in <code>chrome://extensions</code>.
+        </p>
+      </section>
+
+      <section className="prose ext__section" id="privacy">
+        <h2>Data it handles</h2>
+        <ul>
+          <li>Favorites and recently used images are stored only in your browser. Favorites sync to your other devices through Chrome sync on the same account.</li>
+          <li>It only talks to this site’s images and API. It sends the ID of the image you used, which counts toward “Popular”.</li>
+          <li>It doesn’t read the contents of GitHub or any other page, or send them anywhere. When pasting, it only inserts text into the text box with your cursor.</li>
+          <li>There’s no analytics or advertising.</li>
+        </ul>
+
+        <h2>Permissions</h2>
+        <table className="ext__perms">
+          <tbody>
+            <tr>
+              <th scope="row">Read and change data on github.com</th>
+              <td>To show the button in comment boxes and insert the Markdown of the image you choose</td>
+            </tr>
+            <tr>
+              <th scope="row">Access to this site</th>
+              <td>To read the image list and count uses</td>
+            </tr>
+            <tr>
+              <th scope="row">Context menus</th>
+              <td>To show the “LGTM” menu</td>
+            </tr>
+            <tr>
+              <th scope="row">Active tab (activeTab, scripting)</th>
+              <td>To paste into a text box in the current tab, only when you use the right-click menu or a shortcut</td>
+            </tr>
+            <tr>
+              <th scope="row">Storage</th>
+              <td>To keep favorites, recently used images, and settings</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          The extension’s code is public on <a href={SOURCE_URL}>GitHub</a>. Let us know about any concerns in <a href={ISSUES_URL}>GitHub Issues</a>.
+        </p>
+      </section>
+    </article>
+  );
+}
+
+function ExtensionJa() {
   const version = useInstalledVersion();
   const justInstalled = useJustInstalled();
 

@@ -36,7 +36,8 @@ export default defineMiddleware(async (c, next) => {
 
   // 言語ごとの URL を検索エンジンに伝える。日本語の外から来た人には英語を出してもらう（x-default）
   const link = [...(prev.link ?? []), { rel: "canonical", href: url }];
-  const pair = alternates(path);
+  // 検索に出さないページ（/me）には言語の組を伝えない
+  const pair = isNoindexPath(path) ? null : alternates(path);
   if (pair) {
     link.push(
       { rel: "alternate", hreflang: "ja", href: `${origin}${pair.ja}` },
