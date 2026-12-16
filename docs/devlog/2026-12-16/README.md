@@ -8,3 +8,4 @@
 - [ui-backlog-rest.md](ui-backlog-rest.md): UI 点検の残り 27 件を直す（トップの列とグリッドのキーボード操作、アクセントを区別しない検索、1 日 1 回のコピー数など）
 - [lang-switch.md](lang-switch.md): ヘッダーに日本語と英語の切り替えを置く
 - [lang-menu.md](lang-menu.md): 言語の切り替えを、地球儀のアイコンと一覧の形に作り直す
+- [environment-secrets.md](environment-secrets.md): GitHub ログインの secret と HASH_SALT を `production` Environment に移す

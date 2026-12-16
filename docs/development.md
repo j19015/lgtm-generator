@@ -105,12 +105,14 @@ npm run typecheck
 
 ## デプロイ
 
-main に入ると GitHub Actions が `void deploy` を実行します。ジョブは `production` Environment（main だけが使える）で動きます。次の2つが必要です（`CLOUDFLARE_API_TOKEN` は Environment の secret、`CLOUDFLARE_ACCOUNT_ID` はリポジトリの secret）。
+main に入ると GitHub Actions が `void deploy` を実行します。ジョブは `production` Environment（main だけが使える）で動きます。次の2つが必要です（`CLOUDFLARE_API_TOKEN` は Environment の secret、`CLOUDFLARE_ACCOUNT_ID` は秘密ではないのでリポジトリの secret に置いたまま）。
 
 - `CLOUDFLARE_API_TOKEN`: Workers Scripts Edit（初回は Workers Admin 相当）、D1 Edit、Workers R2 Storage Edit を持つトークン
 - `CLOUDFLARE_ACCOUNT_ID`
 
-Worker の Secret に入れるもの（deploy.yml が GitHub の secrets から入れる。無いものは飛ばす）:
+Worker の Secret に入れるものは、`production` Environment の secret に置きます。deploy.yml が毎回 Worker に入れます。値が無いときは警告を出して飛ばし、Worker の今の値を使います。
+
+対象:
 
 - `HASH_SALT`
 - `AUTH_GITHUB_CLIENT_ID` / `AUTH_GITHUB_CLIENT_SECRET`: GitHub の OAuth App。Redirect URI は `https://lgtmkit.com/api/auth/callback/github`（旧 workers.dev のものも残してある）。無いあいだはログインできないだけで、他は動く

@@ -20,8 +20,8 @@ jobs:
   deploy:
     # 手で動かすとき（workflow_dispatch）も main だけ。ほかのブランチのレビュー前のコードを本番に出さない
     if: github.ref == 'refs/heads/main'
-    # Cloudflare のトークン（CLOUDFLARE_API_TOKEN）は、この Environment の secret に置く。
-    # Environment は main からしか使えない設定なので、ほかのブランチの workflow からはトークンを読めない
+    # 本番の秘密の値（CLOUDFLARE_API_TOKEN・HASH_SALT・AUTH_GITHUB_CLIENT_ID/SECRET）は、この Environment の secret に置く。
+    # Environment は main からしか使えない設定なので、ほかのブランチの workflow からは読めない
     environment:
       name: production
       url: https://lgtmkit.com
@@ -48,7 +48,8 @@ jobs:
           CLOUDFLARE_WORKERS_SUBDOMAIN: koki-weben-main
         run: npx void deploy --platform cloudflare
 
-      # Worker の Secret を GitHub の secrets から入れる（未設定のものは飛ばす）。
+      # Worker の Secret を production Environment の secret から入れる。
+      # 未設定のものは飛ばして警告を出す（Worker に値があれば、それがそのまま使われる）。
       # Worker ができてから入れるので deploy の後に置く
       - name: Sync secrets
         env:
@@ -62,7 +63,11 @@ jobs:
           # void secret は .void/project.json の送り先を読む。CI では作られないので書いておく
           mkdir -p .void && echo '{"platform":"cloudflare"}' > .void/project.json
           for name in HASH_SALT AUTH_GITHUB_CLIENT_ID AUTH_GITHUB_CLIENT_SECRET; do
-            if [ -n "${!name}" ]; then printf '%s' "${!name}" | npx void secret put "$name"; fi
+            if [ -n "${!name}" ]; then
+              printf '%s' "${!name}" | npx void secret put "$name"
+            else
+              echo "::warning::$name is not set in the production environment; the Worker keeps its current value, if any"
+            fi
           done
 
       # 本番で「写真を探す → LGTM を作る → 画像を配る」が通るかを確かめる。
