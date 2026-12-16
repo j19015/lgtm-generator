@@ -37,7 +37,7 @@ Chrome 拡張からも使う JSON API です。公開している読み取りの
 | メソッドとパス | 内容 |
 | --- | --- |
 | `GET /api/images?sort=new\|popular\|random&page=1&q=cat&caption=lgtm&tag=cat` | 一覧（24件ずつ）。`q` は言葉、`caption` は `lgtm`・`ship-it`・`approved`、`tag` はタグ（`src/tags.ts`）で絞り込む |
-| `GET /api/images/random` | ランダムに1枚 |
+| `GET /api/images/random?tag=cat` | ランダムに1枚。`tag` でそのタグの中から（タグの公開中の ID を Worker のメモリに5分持って均等に選ぶ。新しく公開した画像は最大5分遅れて入る。`src/sample.ts`）、`source=commons` で写真だけ |
 | `GET /api/images/:id` | 1枚 |
 | `POST /api/images` | `{ photoId, caption }` から LGTM を作る（1時間20枚まで。Workers AI の自動チェックで性的・暴力・差別に当たれば断る） |
 | `POST /api/images/:id/copy` | コピー回数を数える |

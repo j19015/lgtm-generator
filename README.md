@@ -53,7 +53,7 @@ Open **[lgtmkit.com](https://lgtmkit.com)**, click any image, and paste into you
 [![LGTM](https://lgtmkit.com/i/WdP6FNLNVJ.webp)](https://lgtmkit.com/p/WdP6FNLNVJ)
 ```
 
-Can't decide? The おまかせでコピー button at the top copies a random one. Star the images you use often and they show up at the top next time (no account needed; saved in your browser).
+Can't decide? The おまかせでコピー button at the top copies a random one. Pick a tag such as Cats first, and it picks only from that tag. Star the images you use often and they show up at the top next time (no account needed; saved in your browser).
 
 ### 2. Chrome extension
 
@@ -109,6 +109,9 @@ It only needs `pull-requests: write`, sends nothing about your repository, uses 
 ```sh
 # a random image, copied to the clipboard (macOS; use xclip or clip elsewhere)
 curl -s https://lgtmkit.com/api/images/random | jq -r .image.markdown | pbcopy
+
+# a random cat (tags: cat, dog, bird, sky...)
+curl -s 'https://lgtmkit.com/api/images/random?tag=cat' | jq -r .image.markdown
 
 # search by keyword and caption
 curl -s 'https://lgtmkit.com/api/images?q=otter&caption=ship-it'

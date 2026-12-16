@@ -25,7 +25,7 @@ export const GET = defineHandler((c) => {
 
 ## API
 
-- [GET /api/images/random](${base}/docs/api#random): おまかせの1枚。\`{ "image": 画像 }\`。${base}/api/images/random 。\`source=commons\` で Wikimedia Commons の写真だけ（投稿を混ぜない）
+- [GET /api/images/random](${base}/docs/api#random): おまかせの1枚。\`{ "image": 画像 }\`。${base}/api/images/random 。\`source=commons\` で Wikimedia Commons の写真だけ（投稿を混ぜない）。\`tag=cat\` などでそのタグの中から（${tags}）
 - [GET /api/images](${base}/docs/api#list): 一覧（24件ずつ）。\`sort\`（new / popular / random）、\`seed\`、\`page\`、\`q\`（言葉）、\`caption\`（${captions}）、\`tag\`（${tags}）
 - [GET /api/images/:id](${base}/docs/api#one): 1枚。\`{ "image": 画像 }\`
 - 一覧の応答: \`{ "images": [画像, ...], "nextPage": 2 または null, "seed": 数 または null }\`。続きは \`page=nextPage\` で読む

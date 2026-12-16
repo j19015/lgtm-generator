@@ -14,3 +14,4 @@
 - [unsuitable-photos.md](unsuitable-photos.md): 自動で集める写真から、奴隷・戦争・死骸など LGTM に向かない題材を外し、公開中の 7 枚を隠す
 - [photo-tags.md](photo-tags.md): 写真に猫・犬・かわいい などのタグを付け、ギャラリーでタグごとに絞り込めるようにする
 - [marketplace.md](marketplace.md): GitHub Action を Marketplace に「lgtmkit - LGTM image on approve」として載せる
+- [tag-random.md](tag-random.md): タグを選ぶと「おまかせでコピー」がそのタグの中から選ぶようにする（`/api/images/random?tag=cat`）
