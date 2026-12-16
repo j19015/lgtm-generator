@@ -218,7 +218,7 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
       <DocsSection id="tools" title={en ? "Tools" : "ツール"}>
         {en ? (
           <p>
-            Both tools pick from the same public images as the <Link href="/">gallery</Link> and return Markdown in the form <code>[![LGTM](image)](detail page)</code>. Words
+            Both tools pick from the same public images as the <Link href="/en">gallery</Link> and return Markdown in the form <code>[![LGTM](image)](detail page)</code>. Words
             are matched the same way as <Link href={localePath(lang, "/docs/api#list")}>q in the API</Link>. Unknown arguments return a tool error (isError) with the
             reason. Leave out optional arguments or pass null.
           </p>
@@ -267,6 +267,22 @@ export default function McpDocs({ mcpUrl, sample }: Props) {
           <DocsRow name="caption">{en ? "Optional. Same as get_lgtm_image" : "省略可。get_lgtm_image と同じ"}</DocsRow>
           <DocsRow name="limit">{en ? "Optional. 1 to 10 (default 5)" : "省略可。1〜10（既定 5）"}</DocsRow>
         </DocsTable>
+        <h3 className="docs-mcp-client">{en ? "What the tools return" : "返す形"}</h3>
+        {en ? (
+          <p>
+            Besides the text, both tools return <code>structuredContent.images</code>. Each image has <code>id</code>, <code>caption</code>, <code>markdown</code>,{" "}
+            <code>imageUrl</code>, <code>pageUrl</code>, <code>title</code>, <code>credit</code>, <code>creditText</code>, and <code>uploader</code>. <code>credit</code> has
+            the same shape as in the <Link href={localePath(lang, "/docs/api#image")}>API</Link> (<code>{"{ title, creator, creatorUrl, sourceUrl, license, licenseUrl }"}</code>,
+            or null for uploads). <code>creditText</code> is a one-line “author, license” string.
+          </p>
+        ) : (
+          <p>
+            どちらのツールも、文のほかに <code>structuredContent.images</code> を返します。1 枚ごとに <code>id</code>・<code>caption</code>・<code>markdown</code>・
+            <code>imageUrl</code>・<code>pageUrl</code>・<code>title</code>・<code>credit</code>・<code>creditText</code>・<code>uploader</code> があります。<code>credit</code> は{" "}
+            <Link href="/docs/api#image">API</Link> と同じ形（<code>{"{ title, creator, creatorUrl, sourceUrl, license, licenseUrl }"}</code>、投稿の画像は null）です。
+            <code>creditText</code> は 1 行で出すときの「作者, ライセンス」です。
+          </p>
+        )}
       </DocsSection>
 
       <DocsSection id="prompt" title={en ? "Prompt" : "プロンプト"}>

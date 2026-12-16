@@ -3,7 +3,19 @@
 export type Lang = "ja" | "en";
 
 // 英語版のある決まったページ（日本語の URL で書く）
-export const EN_PAGES = ["/", "/docs", "/docs/api", "/docs/mcp", "/docs/github-action"] as const;
+export const EN_PAGES = [
+  "/",
+  "/create",
+  "/upload",
+  "/about",
+  "/extension",
+  "/terms",
+  "/me",
+  "/docs",
+  "/docs/api",
+  "/docs/mcp",
+  "/docs/github-action",
+] as const;
 // 英語版のある、パスに値を含むページ（画像の詳細）
 const EN_PATTERNS = [/^\/p\/[A-Za-z0-9_-]+$/];
 
@@ -38,6 +50,15 @@ export function alternates(path: string): Record<Lang, string> | null {
   return hasEnglish(base) ? { ja: base, en: toEnglish(base) } : null;
 }
 
+// 言語の切り替え（ヘッダーとフッター）の行き先。同じページの反対の言語、無ければ反対の言語のトップ（GitHub Docs と同じ）。
+// same: 同じページへ行くか（行くときだけ ?クエリ と #節 を引き継ぐ）
+export function switchTarget(path: string): { href: string; lang: Lang; same: boolean } {
+  const lang: Lang = splitLocale(path).lang === "en" ? "ja" : "en";
+  const pair = alternates(path);
+  if (pair) return { href: pair[lang], lang, same: true };
+  return { href: lang === "en" ? "/en" : "/", lang, same: false };
+}
+
 // ブラウザが日本語を読めるか（Accept-Language のどこかに q>0 の ja がある）。言語の指定が無いとき（検索エンジンの巡回など）も true。
 // 英語の OS や ブラウザで日本語も足している日本の開発者が多いので、1番目だけでは決めない
 export function prefersJapanese(acceptLanguage: string | undefined): boolean {
@@ -53,3 +74,18 @@ export function prefersJapanese(acceptLanguage: string | undefined): boolean {
 
 // 日本語のページで「English」への案内を閉じたことを覚える Cookie
 export const LANG_HINT_COOKIE = "lgtm_lang_hint";
+
+// 画面が API を呼ぶときに、いまのページの言語を伝えるヘッダー。API の失敗の文をその言語で返す。
+// 付いていないとき（拡張・MCP・ほかの道具）は今までどおり日本語
+export const LANG_HEADER = "X-Lgtm-Lang";
+
+export function requestLang(value: string | undefined | null): Lang {
+  return value === "en" ? "en" : "ja";
+}
+
+// API の中で、頼んだ画面の言語の文を選ぶ。t("日本語", "English")
+// 引数は LANG_HEADER の値か、requestLang() で読んだ言語
+export function apiText(header: string | undefined | null): <T>(ja: T, en: T) => T {
+  const lang = requestLang(header);
+  return (ja, en) => (lang === "en" ? en : ja);
+}

@@ -1,6 +1,7 @@
 import type { ToastExtra } from "./Toast";
 import { tr } from "./i18n";
-import { type RecentImage, rememberCopy } from "./recent";
+import { type CopyFormat, formatLabel, formatText } from "./copy-formats";
+import { type RecentImage, markSeen, rememberCopy } from "./recent";
 
 // クリップボードへのコピーと、画面下の通知。どのページからも使う
 export async function copyText(text: string): Promise<boolean> {
@@ -33,24 +34,29 @@ export function countCopy(id: string) {
 
 // remember: 「最近コピーした画像」に残すか。審査待ちの自分の投稿などは残さない
 // thumb: トーストに画像の見本を出す（「おまかせ」のように、何が入ったか画面で見えていないとき）
-export async function copyMarkdown(
-  image: RecentImage,
-  { remember = true, thumb = false, action }: { remember?: boolean; thumb?: boolean; action?: ToastExtra["action"] } = {},
-): Promise<boolean> {
-  const ok = await copyText(image.markdown);
-  if (ok) {
-    countCopy(image.id);
-    if (remember) rememberCopy(image);
-    // 見本を出すとき（おまかせ）は、画面では見えていない画像なので、読み上げで文字と撮った人を伝える
-    const who = thumb ? creditOf(image) : null;
-    const spoken = thumb
-      ? tr(`${image.caption}${who ? `（${who}）` : ""}の Markdown をコピーしました`, `Copied the Markdown for ${image.caption}${who ? ` (${who})` : ""}`)
-      : undefined;
-    toast(tr("Markdown をコピーしました", "Copied the Markdown"), "ok", { thumb: thumb ? thumbOf(image.imageUrl) : undefined, action, spoken });
-  } else {
-    toast(tr("コピーできませんでした", "Couldn’t copy"), "error");
-  }
+// format: Markdown 以外の形式でコピーする（最近の列で、詳細ページで選んだ形式をもう一度。第2期 H20）
+type CopyOptions = { remember?: boolean; thumb?: boolean; action?: ToastExtra["action"]; format?: CopyFormat };
+
+export async function copyMarkdown(image: RecentImage, opts: CopyOptions = {}): Promise<boolean> {
+  const ok = await copyText(formatText(opts.format ?? "md", image));
+  if (ok) afterCopy(image, opts);
+  else toast(tr("コピーできませんでした", "Couldn’t copy"), "error");
   return ok;
+}
+
+// コピーできた後の片付け（数える・最近に残す・知らせる）。先にクリップボードへ書いたとき（おまかせの Promise の形）にも使う
+export function afterCopy(image: RecentImage, { remember = true, thumb = false, action, format = "md" }: CopyOptions = {}) {
+  countCopy(image.id);
+  if (remember) rememberCopy(image, format);
+  // トップでコピーしたら、次から説明を畳む（第2期 N5）
+  if (location.pathname === "/" || location.pathname === "/en") markSeen();
+  // 見本を出すとき（おまかせ）は、画面では見えていない画像なので、読み上げで文字と撮った人を伝える
+  const who = thumb ? creditOf(image) : null;
+  const spoken = thumb
+    ? tr(`${image.caption}${who ? `（${who}）` : ""}の Markdown をコピーしました`, `Copied the Markdown for ${image.caption}${who ? ` (${who})` : ""}`)
+    : undefined;
+  const label = formatLabel(format);
+  toast(tr(`${label} をコピーしました`, format === "md" ? "Copied the Markdown" : `${label} copied`), "ok", { thumb: thumb ? thumbOf(image.imageUrl) : undefined, action, spoken });
 }
 
 // 撮った人・投稿した人（一覧の画像なら持っている。最近の列の画像は持っていない）

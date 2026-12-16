@@ -34,7 +34,7 @@ export const loader = defineHandler(async (c) => {
   const row = await db
     .select()
     .from(images)
-    .where(and(eq(images.id, id), inArray(images.status, ["published", "pending"])))
+    .where(and(eq(images.id, id), inArray(images.status, ["published", "unlisted", "pending"])))
     .get();
   // 確認待ちは、限定公開のもの（src/present.ts の linkShareable）だけ。PR に貼られた画像から来た人が、報告できるように開く
   if (!row || !linkShareable(row)) throw new HTTPException(404, { message: "見つかりません" });
@@ -53,7 +53,18 @@ export const loader = defineHandler(async (c) => {
   const cookie = c.req.header("Cookie");
   const newcomer = recentIdsFromCookie(cookie).length === 0 && favoriteIdsFromCookie(cookie).length === 0;
   // 画面（[id].tsx）でも同じ判定を Cookie で見直す。先読みしたデータが古いことがあるため
-  return { image: present(row, origin), unreviewed, newcomer, others: others.map((r) => present(r, origin)) };
+  // お気に入りの ☆ を、開いた時点の状態で描く（開いた後に塗り直すと ☆ がちらつく。第2期 H17）
+  const favoriteIds = favoriteIdsFromCookie(cookie);
+  return {
+    image: present(row, origin),
+    unreviewed,
+    // 確認は済んだが、投稿者がギャラリーに出さないことを選んだ画像（第2期 U5）
+    unlisted: row.status === "unlisted",
+    newcomer,
+    favorited: favoriteIds.includes(id),
+    others: others.map((r) => present(r, origin)),
+    otherFavorites: others.filter((r) => favoriteIds.includes(r.id)).map((r) => r.id),
+  };
 });
 
 // 画像 ID から 1〜2^31-2 の種を作る

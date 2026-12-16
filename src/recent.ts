@@ -11,3 +11,10 @@ export function recentIdsFromCookie(cookie: string | null | undefined): string[]
   const ids = m[1].split(".").filter(isImageId);
   return [...new Set(ids)].slice(0, RECENT_LIMIT);
 }
+
+// トップでコピーしたことがある印（components/recent.ts の markSeen）。トップの説明を畳むかを決める
+export const SEEN_COOKIE = "lgtm_seen";
+
+export function seenFromCookie(cookie: string | null | undefined): boolean {
+  return (cookie ?? "").split(/;\s*/).includes(`${SEEN_COOKIE}=1`);
+}

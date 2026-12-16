@@ -1,5 +1,6 @@
 import { sql } from "void/db";
 import { index, integer, sqliteTable, text, uniqueIndex } from "void/schema-d1";
+import { searchTextSql } from "../src/search-text";
 
 // LGTM 画像。本体（WebP）は R2 の images/<id>.webp に置く。
 // source が wikimedia のものは、元画像のクレジットとライセンスを必ず持つ（CC の表示義務のため）。
@@ -23,6 +24,7 @@ export const images = sqliteTable(
     // 表示用のライセンス名（CC BY 4.0 など）
     license: text("license"),
     licenseUrl: text("license_url"),
+    // unlisted: 確認は済んだが、投稿者がギャラリーに出さないことを選んだ（リンクを知る人だけ。第2期 U5）
     // pending: 投稿の審査待ち（投稿者と管理者だけが見られる）
     // published: 一覧に出る / hidden: 通報が重なった、または管理者が隠した / rejected: 審査で断った
     status: text("status").notNull().default("published"),
@@ -41,6 +43,12 @@ export const images = sqliteTable(
     // チェックの中身（確率と理由）を JSON で
     aiResult: text("ai_result"),
     createdAt: text("created_at").notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+    // 投稿者がギャラリーに出すことを選んだか（第2期 U5）。0 なら確認が済んでも「unlisted」（リンクを知る人だけ）にする
+    listed: integer("listed").notNull().default(1),
+    // 見送った・消した理由（第2期 U20）。face / others-work / other / reported（公開後に報告を受けて消した）。src/reject-reasons.ts
+    rejectReason: text("reject_reason"),
+    // 検索で比べる文字列（src/search-text.ts）。読むときに計算する生成列で、保存はしない
+    searchText: text("search_text").generatedAlwaysAs(sql.raw(searchTextSql()), { mode: "virtual" }),
   },
   (t) => [
     index("images_status_created").on(t.status, t.createdAt),
@@ -67,3 +75,22 @@ export const reports = sqliteTable(
     index("reports_created").on(t.createdAt),
   ],
 );
+
+// コピーを数えた印（第2期 H15）。同じ人（IP のソルト付きハッシュ）が同じ画像をコピーしても、1 日 1 回だけ数える。
+// 毎日同じお気に入りを貼る人や、くり返し呼んで順位を上げる人で「よく使われている」が偏らないように。
+// day は日本時間の日付（YYYY-MM-DD）。2 日より前の行は毎時の cron（crons/collect.ts）が消す
+export const copyMarks = sqliteTable(
+  "copy_marks",
+  {
+    day: text("day").notNull(),
+    clientHash: text("client_hash").notNull(),
+    imageId: text("image_id").notNull(),
+  },
+  (t) => [uniqueIndex("copy_marks_day_client_image").on(t.day, t.clientHash, t.imageId)],
+);
+
+// 投稿を止めた人（第2期 U18）。規約の「繰り返した人は投稿できなくすることがある」のため。管理者が審査の画面から足す
+export const blockedUploaders = sqliteTable("blocked_uploaders", {
+  userId: text("user_id").primaryKey(),
+  createdAt: text("created_at").notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+});

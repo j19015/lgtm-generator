@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { copyText, countCopy, toast } from "../../components/clipboard";
 import { CopyStamp } from "../../components/CopyStamp";
 import { rememberCopy } from "../../components/recent";
+import { formatText, isCopyFormat } from "../../components/copy-formats";
 import { FavoriteButton } from "../../components/FavoriteButton";
 import { ImageCard } from "../../components/ImageCard";
 import { takeFromGallery } from "../../components/from-gallery";
@@ -50,7 +51,7 @@ function rememberReported(id: string) {
   }
 }
 
-export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, others }: Props) {
+export default function Detail({ image, unreviewed, unlisted, newcomer: newcomerOnServer, favorited, others, otherFavorites }: Props) {
   const router = useRouter();
   const lang = useLang();
   const en = lang === "en";
@@ -80,12 +81,12 @@ export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, 
       hint: en ? "Recommended. The posted image links back to this page" : "おすすめ。貼った画像からこのページに戻れます",
       value: image.markdown,
     },
-    { key: "md-img", label: en ? "Markdown (image only)" : "Markdown（画像だけ）", hint: "", value: `![${image.caption}](${image.imageUrl})` },
+    { key: "md-img", label: en ? "Markdown (image only)" : "Markdown（画像だけ）", hint: "", value: formatText("md-img", image) },
     {
       key: "html",
       label: "HTML",
       hint: en ? "To set the width" : "幅を指定したいとき",
-      value: `<img src="${image.imageUrl}" alt="${image.caption}" width="400">`,
+      value: formatText("html", image),
     },
     { key: "url", label: en ? "Image URL" : "画像の URL", hint: en ? "For Slack and other apps" : "Slack などに貼るとき", value: image.imageUrl },
   ];
@@ -128,7 +129,8 @@ export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, 
       countCopy(image.id);
       setCopiedHere((n) => n + 1);
       // 確認前の画像は「最近コピーした画像」に入れない（ギャラリーに出ないものなので、枠だけ使ってしまう）
-      if (!unreviewed) rememberCopy(image);
+      // 形式も残し、トップの最近の列で押したときに同じ形式でコピーする（第2期 H20）
+      if (!unreviewed) rememberCopy(image, isCopyFormat(key) ? key : "md");
       toast(en ? `${label} copied` : `${label} をコピーしました`);
       // スマホなど指で使う端末には拡張を入れられないので、マウスのある画面だけ
       if (newcomer && !document.documentElement.dataset.lgtmExtension && matchMedia("(pointer: fine)").matches) setShowNext(true);
@@ -198,10 +200,10 @@ export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, 
         </p>
         <ul className="detail-intro__links">
           <li>
-            <Link href="/create">{en ? "Make your own from a photo" : "写真から自分で作る"}</Link>
+            <Link href={localePath(lang, "/create")}>{en ? "Make your own from a photo" : "写真から自分で作る"}</Link>
           </li>
           <li>
-            <Link href="/extension">{en ? "Chrome extension for GitHub" : "GitHub で使う Chrome 拡張"}</Link>
+            <Link href={localePath(lang, "/extension")}>{en ? "Chrome extension for GitHub" : "GitHub で使う Chrome 拡張"}</Link>
           </li>
           <li>
             <Link href={localePath(lang, "/docs/github-action")}>{en ? "Post one on every team approval" : "チームの Approve に自動で貼る"}</Link>
@@ -230,7 +232,7 @@ export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, 
         {showNext && (
           en ? (
             <p className="detail__next">
-              Next time, paste with one button in the GitHub comment box. <Link href="/extension">See the Chrome extension</Link>
+              Next time, paste with one button in the GitHub comment box. <Link href="/en/extension">See the Chrome extension</Link>
             </p>
           ) : (
             <p className="detail__next">
@@ -258,7 +260,7 @@ export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, 
           {/* PR の画像から直接来た人に、ここが何のサイトかを伝える（第2期 N6）。初めての人には上の帯で伝える（帯がある間は CSS で隠す） */}
           {en ? (
             <span className="detail__site">
-              lgtmkit copies LGTM images for your PRs in one click. You can also <Link href="/create">make your own</Link>.
+              lgtmkit copies LGTM images for your PRs in one click. You can also <Link href="/en/create">make your own</Link>.
             </span>
           ) : (
             <span className="detail__site">
@@ -282,13 +284,17 @@ export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, 
         {unreviewed ? (
           // 限定公開（確認待ち）。投稿者が PR に貼った画像から来た人向け。お気に入りはギャラリーに出るものだけ
           <p className="detail__note">
-            {en
-              ? "This image hasn’t been reviewed yet. It isn’t in the gallery; only people with the link can see it."
-              : "確認前の画像です。ギャラリーには出ず、リンクを知っている人だけが見られます。"}
+            {unlisted
+              ? en
+                ? "The uploader chose not to show this image in the gallery. Only people with the link can see it."
+                : "投稿者がギャラリーに出さないことを選んだ画像です。リンクを知っている人だけが見られます。"
+              : en
+                ? "This image hasn’t been reviewed yet. It isn’t in the gallery; only people with the link can see it."
+                : "確認前の画像です。ギャラリーには出ず、リンクを知っている人だけが見られます。"}
           </p>
         ) : (
           <div className="detail__actions">
-            <FavoriteButton image={image} variant="detail" />
+            <FavoriteButton image={image} variant="detail" initialOn={favorited} />
           </div>
         )}
 
@@ -434,7 +440,7 @@ export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, 
         </div>
         <div className="grid">
           {others.map((img) => (
-            <ImageCard key={img.id} image={img} />
+            <ImageCard key={img.id} image={img} favorited={otherFavorites.includes(img.id)} />
           ))}
         </div>
       </section>

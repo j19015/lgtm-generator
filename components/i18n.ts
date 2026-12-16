@@ -3,7 +3,7 @@
 // GitHub Docs（/en/・/ja/）・GitLab Docs（/ja-jp/）・Cloudflare Docs（/ja-jp/）の作りにならった。
 // 日本語は今までの URL のまま。どのページに英語版があるかは src/locale.ts
 import { useLinkStatus } from "@void/react";
-import { type Lang, localePath } from "../src/locale";
+import { LANG_HEADER, type Lang, localePath } from "../src/locale";
 
 export type { Lang };
 export { localePath };
@@ -28,4 +28,9 @@ export function pageLang(): Lang {
 // pageLang() で選ぶ版。tr("日本語", "English")
 export function tr<T>(ja: T, en: T): T {
   return pageLang() === "en" ? en : ja;
+}
+
+// API に付けるヘッダー。失敗の文をいまのページの言語で返してもらう
+export function langHeaders(): Record<string, string> {
+  return { [LANG_HEADER]: pageLang() };
 }

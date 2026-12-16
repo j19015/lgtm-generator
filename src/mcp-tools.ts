@@ -9,7 +9,7 @@
 import { images } from "@schema";
 import { db, desc, eq } from "void/db";
 import { CAPTION_GROUPS, isCaptionGroup } from "./captions";
-import { altsFor, MAX_TERMS, parseFilter, SEPARATORS } from "./filter";
+import { altsFor, foldAccents, MAX_TERMS, parseFilter, SEPARATORS } from "./filter";
 import type { SearchDeps } from "./mcp";
 import { present } from "./present";
 
@@ -61,14 +61,17 @@ export function imageSearch(origin: string): SearchDeps {
 const SEPARATOR_RE = new RegExp(`[${SEPARATORS.map((c) => `\\${c}`).join("")}]`, "g");
 
 // src/gallery.ts の HAYSTACK と同じ。作品名・作者・投稿者・文字をつなぎ、小文字にして記号を空白にする
+// DB の生成列（images.search_text）があればそれを使い、SQL と JS で比べる文字がずれないようにする
 function haystack(r: Row): string {
+  if (r.searchText) return r.searchText;
   const s = [r.sourceTitle, r.sourceCreator, r.uploaderName, r.caption].map((v) => v ?? "").join(" ");
-  return ` ${s.replace(/[A-Z]/g, (c) => c.toLowerCase()).replace(SEPARATOR_RE, " ")} `;
+  return ` ${foldAccents(s.replace(SEPARATOR_RE, " ")).replace(/[A-Z]/g, (c) => c.toLowerCase())} `;
 }
 
 // 英数字の語は語の頭から、日本語などは部分一致。よく使う日本語は英語にも広げる。
 // SQLite の LIKE は ASCII の大文字と小文字を区別しないので、ここでも ASCII だけ小文字にそろえて比べる
-function termMatches(hay: string, term: string): boolean {
+function termMatches(hay: string, typed: string): boolean {
+  const term = foldAccents(typed);
   const words = altsFor(term).flatMap((alt, i) => (i > 0 && /^[a-z ]+$/i.test(alt) ? [alt, `${alt}s`] : [alt]));
   return words.some((alt, i) => {
     const a = alt.replace(/[A-Z]/g, (c) => c.toLowerCase());

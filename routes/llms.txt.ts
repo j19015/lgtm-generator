@@ -36,6 +36,7 @@ export const GET = defineHandler((c) => {
 - [MCP サーバー](${base}/docs/mcp#install): ${base}/mcp（Streamable HTTP、認証なし、読み取りのみ）。Claude Code なら \`claude mcp add --transport http --scope user lgtm ${base}/mcp\`
 - [get_lgtm_image](${base}/docs/mcp#tools): おまかせの1枚の Markdown。\`query\`（言葉）、\`caption\`（${captions}）で絞り込める
 - [search_lgtm_images](${base}/docs/mcp#tools): 言葉に合う画像を最大10枚。\`query\`（必須）、\`caption\`、\`limit\`（1〜10、既定 5）
+- ツールの \`structuredContent.images\`: \`id\`・\`caption\`・\`markdown\`・\`imageUrl\`・\`pageUrl\`・\`title\`・\`credit\`（API と同じ形、投稿なら null）・\`creditText\`（「作者, ライセンス」）・\`uploader\`
 - [approve_with_lgtm](${base}/docs/mcp#prompt): レビューして問題が無ければ LGTM 画像つきで承認するプロンプト。引数 \`pr\`（省略可）
 
 ## Optional

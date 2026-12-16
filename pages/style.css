@@ -3,10 +3,13 @@
  * 紙とインクの2色を基本に、承認の緑だけを差し色に使う。グラデーションや大きな影は使わない。
  */
 
+/* 画面で使うのはロゴと文字の見本の英字だけなので、ラテン文字だけに絞った woff2（約 10KB）を読む（第2期 S8）。
+   元の TTF（170KB）は画像に文字を焼き込むサーバー（src/lgtm.ts）と拡張が使う。頭で preload している（middleware/03.seo.ts） */
 @font-face {
   font-family: "Anton";
-  src: url("/fonts/Anton-Regular.ttf") format("truetype");
+  src: url("/fonts/Anton-latin.woff2") format("woff2");
   font-display: swap;
+  unicode-range: U+0020-007E, U+2014, U+2019, U+201C-201D;
 }
 
 :root {

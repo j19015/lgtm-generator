@@ -1,0 +1,160 @@
+/* ヘッダーの言語の切り替え（components/LangMenu.tsx）。画面の色の切り替えと同じ丸い枠にして、ナビの項目と見分けが付くようにする */
+
+/* 隣との間はヘッダーの .account の gap（pages/polish.css）で空ける */
+.lang-menu {
+  position: relative;
+}
+
+.lang-menu__button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+}
+
+.lang-menu__button:hover,
+.lang-menu__button[aria-expanded="true"] {
+  border-color: var(--line-strong);
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+
+.lang-menu__globe {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lang-menu__chevron {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+
+.lang-menu__button[aria-expanded="true"] .lang-menu__chevron {
+  transform: rotate(180deg);
+}
+
+.lang-menu__short {
+  display: none;
+}
+
+.lang-menu__list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  min-width: 148px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--paper-raised);
+}
+
+.lang-menu__list[hidden] {
+  display: none;
+}
+
+.lang-menu__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+a.lang-menu__item:hover,
+a.lang-menu__item:focus-visible {
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+
+.lang-menu__item[aria-current="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.lang-menu__item[aria-current="true"] svg {
+  color: var(--accent);
+}
+
+/* 指で押す画面では、見た目は変えずに押せる範囲を上下に広げる（ほかのヘッダーのボタンと同じ） */
+@media (pointer: coarse) {
+  .lang-menu__button::before {
+    content: "";
+    position: absolute;
+    inset: -6px -2px;
+  }
+}
+
+/* Windows のハイコントラストでは背景色が消えるので、開いているときと選んだ言語を枠で示す */
+@media (forced-colors: active) {
+  .lang-menu__button[aria-expanded="true"],
+  .lang-menu__item[aria-current="true"] {
+    outline: 1px solid CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lang-menu__chevron {
+    transition: none;
+  }
+}
+
+/* 狭い画面では言語名を略称（JA / EN）にして、ロゴ・画面の色・ログインと同じ1行に収める */
+@media (max-width: 560px) {
+  .lang-menu__button {
+    gap: 4px;
+    padding: 0 8px 0 7px;
+    font-size: 13px;
+  }
+
+  .lang-menu__name {
+    display: none;
+  }
+
+  .lang-menu__short {
+    display: inline;
+  }
+}
+
+/* スマホの幅では地球儀だけにする（VitePress などと同じ）。読み上げと声の操作はボタンの名前で届く */
+@media (max-width: 400px) {
+  .lang-menu__button {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .lang-menu__short,
+  .lang-menu__chevron {
+    display: none;
+  }
+}
+
+/* 幅 360px 未満では収まらないので外す（フッターの切り替えは残る） */
+@media (max-width: 359px) {
+  .lang-menu {
+    display: none;
+  }
+}

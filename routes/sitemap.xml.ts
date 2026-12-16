@@ -3,7 +3,7 @@ import { images } from "@schema";
 import { defineHandler } from "void";
 import { db, desc, eq } from "void/db";
 import { EN_PAGES, localePath } from "../src/locale";
-import { siteUrl } from "../src/site";
+import { isNoindexPath, siteUrl } from "../src/site";
 
 // サイトマップ1つに入れられる URL は 50,000 件まで。画像は日本語と英語の2つずつ載せるので、その半分弱。超えそうになったら分割する
 const MAX_URLS = 22_000;
@@ -20,7 +20,8 @@ const STATIC_PAGES = [
   "/docs/mcp",
   "/docs/github-action",
   "/terms",
-  ...EN_PAGES.map((p) => localePath("en", p)),
+  // 自分の投稿（/en/me）のような検索に出さないページは載せない
+  ...EN_PAGES.filter((p) => !isNoindexPath(p)).map((p) => localePath("en", p)),
 ];
 
 function esc(s: string): string {

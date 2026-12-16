@@ -3,15 +3,19 @@
 // 画面に出た後で一覧を差し込むと、リロードのたびに下の画像が押し下げられて動くため
 import { useEffect, useState } from "react";
 import { isImageId } from "../src/ids";
-import { RECENT_COOKIE, RECENT_LIMIT, recentIdsFromCookie } from "../src/recent";
+import { RECENT_COOKIE, RECENT_LIMIT, SEEN_COOKIE, recentIdsFromCookie } from "../src/recent";
+import { type CopyFormat, isCopyFormat } from "./copy-formats";
+import type { Credited } from "./who";
 
-export type RecentImage = { id: string; caption: string; imageUrl: string; markdown: string };
+export type RecentImage = { id: string; caption: string; imageUrl: string; markdown: string } & Credited;
+// localStorage に残す 1 件。format は最後にコピーした形式（詳細ページで「画像の URL」などを選んだとき。第2期 H20）
+type Stored = RecentImage & { format?: CopyFormat };
 
 const KEY = "lgtm:recent";
 const LIMIT = RECENT_LIMIT;
 const EVENT = "lgtm:recent";
 
-export function readRecent(): RecentImage[] {
+export function readRecent(): Stored[] {
   try {
     const list = JSON.parse(localStorage.getItem(KEY) ?? "[]");
     return Array.isArray(list) ? list.filter((x) => x && isImageId(x.id) && typeof x.markdown === "string") : [];
@@ -36,7 +40,7 @@ function writeCookie(list: { id: string }[], keepOld = true) {
     : `${RECENT_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
 }
 
-function write(list: RecentImage[], keepOld = true) {
+function write(list: Stored[], keepOld = true) {
   writeCookie(list, keepOld);
   try {
     localStorage.setItem(KEY, JSON.stringify(list.slice(0, LIMIT)));
@@ -46,13 +50,43 @@ function write(list: RecentImage[], keepOld = true) {
   }
 }
 
-export function rememberCopy(image: RecentImage) {
+export function rememberCopy(image: RecentImage, format: CopyFormat = "md") {
   const { id, caption, imageUrl, markdown } = image;
-  write([{ id, caption, imageUrl, markdown }, ...readRecent().filter((x) => x.id !== id)]);
+  // 列の読み上げで誰の画像かを言えるよう、撮った人・投稿した人の名前だけを残す（第2期 H10）
+  const credit = image.credit?.creator ? { creator: image.credit.creator } : undefined;
+  const uploader = image.uploader ? { name: image.uploader.name ?? null } : undefined;
+  const entry: Stored = { id, caption, imageUrl, markdown, credit, uploader, format: format === "md" ? undefined : format };
+  write([entry, ...readRecent().filter((x) => x.id !== id)]);
+}
+
+// 最後にコピーした形式（Markdown 以外のときだけ）。最近の列で押したときに、同じ形式でコピーし直す
+export function recentFormatOf(id: string): CopyFormat | null {
+  const f = readRecent().find((x) => x.id === id)?.format;
+  return isCopyFormat(f) && f !== "md" ? f : null;
+}
+
+// トップでコピーしたことがある印。最近の履歴を消しても、初めての人向けの大きな説明に戻さない（第2期 N5・H21）。
+// 詳細ページで 1 回コピーしただけでは付けない（トップの「画像を押すとコピー」の説明をまだ見ていないため）
+export function markSeen() {
+  if (document.cookie.split(/;\s*/).includes(`${SEEN_COOKIE}=1`)) return;
+  const secure = location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${SEEN_COOKIE}=1; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+}
+
+// いま最近の履歴に入っている ID（ギャラリーのカードに「最近コピーした」印を付ける。第2期 H14）。
+// 最初はサーバーが Cookie から読んだもの（initial）を使い、この画面でコピーしたら足す
+export function useRecentIds(initial: string[]): ReadonlySet<string> {
+  const [ids, setIds] = useState<ReadonlySet<string>>(() => new Set(initial));
+  useEffect(() => {
+    const update = () => setIds(new Set(cookieIds()));
+    window.addEventListener(EVENT, update);
+    return () => window.removeEventListener(EVENT, update);
+  }, []);
+  return ids;
 }
 
 // 消す前の中身（localStorage と Cookie の ID）。「元に戻す」で、そのまま書き戻す
-export type RecentSnapshot = { list: RecentImage[]; ids: string[] };
+export type RecentSnapshot = { list: Stored[]; ids: string[] };
 export function snapshotRecent(): RecentSnapshot {
   return { list: readRecent(), ids: cookieIds() };
 }

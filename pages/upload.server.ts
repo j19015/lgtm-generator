@@ -1,4 +1,16 @@
-import { defineHead } from "void";
+import { defineHandler, defineHead } from "void";
+import type { InferProps } from "void";
+import { getUser } from "void/auth";
+import { uploadQuota } from "../src/upload-quota";
+
+export type Props = InferProps<typeof loader>;
+
+// ログインしている人の、投稿の残り枚数（第2期 U7）。上限のときは送る前に止め、いつから送れるかを出す。
+// 投稿を止めた人（第2期 U18）には、フォームの代わりにそのことを出す
+export const loader = defineHandler(async () => {
+  const user = getUser();
+  return { quota: user ? await uploadQuota(user.id) : null };
+});
 
 const description = "自分で撮った写真や描いた絵から LGTM 画像を作り、みんなが使えるギャラリーに投稿できます。GitHub でログインして使います。";
 

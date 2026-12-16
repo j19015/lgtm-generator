@@ -28,7 +28,7 @@ export default function NotFound() {
         <Link href={localePath(lang, "/")} className="btn btn--ink">
           {en ? "Browse the gallery" : "ギャラリーを見る"}
         </Link>
-        <Link href="/create" className="btn btn--line">
+        <Link href={localePath(lang, "/create")} className="btn btn--line">
           {en ? "Make one from a photo" : "ネットの写真から作る"}
         </Link>
       </div>

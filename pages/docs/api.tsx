@@ -100,7 +100,7 @@ export default function ApiDocs() {
         lede={
           en ? (
             <>
-              Returns the gallery’s images as JSON. No API key or sign-in needed. The <Link href="/extension">Chrome extension</Link> runs on this API alone.
+              Returns the gallery’s images as JSON. No API key or sign-in needed. The <Link href="/en/extension">Chrome extension</Link> runs on this API alone.
             </>
           ) : (
             <>
@@ -193,7 +193,7 @@ export default function ApiDocs() {
         )}
         {en ? (
           <DocsNote>
-            Use of the images follows the <Link href="/terms">terms of use</Link> (in Japanese). Images whose photographers ask for removal, or that are hidden after a
+            Use of the images follows the <Link href="/en/terms">terms of use</Link>. Images whose photographers ask for removal, or that are hidden after a
             report, stop being returned without notice.
           </DocsNote>
         ) : (
