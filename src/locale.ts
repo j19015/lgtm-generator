@@ -50,6 +50,15 @@ export function alternates(path: string): Record<Lang, string> | null {
   return hasEnglish(base) ? { ja: base, en: toEnglish(base) } : null;
 }
 
+// 言語の切り替え（ヘッダーとフッター）の行き先。同じページの反対の言語、無ければ反対の言語のトップ（GitHub Docs と同じ）。
+// same: 同じページへ行くか（行くときだけ ?クエリ と #節 を引き継ぐ）
+export function switchTarget(path: string): { href: string; lang: Lang; same: boolean } {
+  const lang: Lang = splitLocale(path).lang === "en" ? "ja" : "en";
+  const pair = alternates(path);
+  if (pair) return { href: pair[lang], lang, same: true };
+  return { href: lang === "en" ? "/en" : "/", lang, same: false };
+}
+
 // ブラウザが日本語を読めるか（Accept-Language のどこかに q>0 の ja がある）。言語の指定が無いとき（検索エンジンの巡回など）も true。
 // 英語の OS や ブラウザで日本語も足している日本の開発者が多いので、1番目だけでは決めない
 export function prefersJapanese(acceptLanguage: string | undefined): boolean {
