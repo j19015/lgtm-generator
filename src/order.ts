@@ -1,6 +1,7 @@
 // ギャラリーの並び順。新着・よく使われている・シャッフルの3つ
 import { images } from "@schema";
 import { desc, sql } from "void/db";
+import { GALLERY_DEFAULT_SORT } from "./gallery-sort";
 
 export type Sort = "new" | "popular" | "random";
 
@@ -9,6 +10,11 @@ const PRIME = 2147483647;
 
 export function parseSort(value: string | undefined): Sort {
   return value === "popular" || value === "random" ? value : "new";
+}
+
+// ギャラリーの画面（/ と /en）の並び順。何も指定がなければ GALLERY_DEFAULT_SORT（src/gallery-sort.ts）
+export function parseGallerySort(value: string | undefined): Sort {
+  return value === "new" || value === "random" ? value : GALLERY_DEFAULT_SORT;
 }
 
 // シャッフルの種。1〜PRIME-1 の整数。無いか不正なら新しく作る

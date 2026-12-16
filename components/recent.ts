@@ -67,6 +67,11 @@ export function recentFormatOf(id: string): CopyFormat | null {
 
 // トップでコピーしたことがある印。最近の履歴を消しても、初めての人向けの大きな説明に戻さない（第2期 N5・H21）。
 // 詳細ページで 1 回コピーしただけでは付けない（トップの「画像を押すとコピー」の説明をまだ見ていないため）
+// トップでコピーしたことがあるか（Cookie を見るだけ）
+export function hasSeen(): boolean {
+  return document.cookie.split(/;\s*/).includes(`${SEEN_COOKIE}=1`);
+}
+
 export function markSeen() {
   if (document.cookie.split(/;\s*/).includes(`${SEEN_COOKIE}=1`)) return;
   const secure = location.protocol === "https:" ? "; Secure" : "";

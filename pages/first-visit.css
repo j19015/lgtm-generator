@@ -1,0 +1,18 @@
+/* 初めて来た人向けの説明（pages/index.tsx の .intro）に添える 1 行 */
+.intro .intro__body .intro__later {
+  margin: 14px 0 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.intro__later a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (hover: none) {
+  .intro .intro__body .intro__later {
+    display: none;
+  }
+}
