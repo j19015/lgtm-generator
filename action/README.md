@@ -27,10 +27,12 @@ jobs:
     concurrency:
       group: lgtmkit-${{ github.event.pull_request.number }}
     steps:
-      - uses: j19015/lgtmkit/action@action-v1.1.0
+      - uses: j19015/lgtmkit-action@v1
 ```
 
-If your organization requires pinning to a commit SHA, use the SHA shown on the [release page](https://github.com/j19015/lgtmkit/releases?q=action-v). New versions are released as `action-v*` tags.
+`v1` moves to the latest 1.x release. If your organization requires pinning to a commit SHA, use the SHA shown on the [releases page](https://github.com/j19015/lgtmkit-action/releases) (for example `j19015/lgtmkit-action@<sha> # v1.1.1`).
+
+The source lives in [j19015/lgtmkit](https://github.com/j19015/lgtmkit/tree/main/action) and is copied to [j19015/lgtmkit-action](https://github.com/j19015/lgtmkit-action) for the GitHub Marketplace. Both run the same files; `j19015/lgtmkit/action@action-v*` keeps working.
 
 **Works for teams, not for fork-based open source.** On pull requests from forks GitHub gives the workflow a read-only token, so nothing can be posted.
 
@@ -53,7 +55,7 @@ If the reviewer already put an image in the review, or wrote `[skip lgtm]` in it
 ## Before you allow it in your organization
 
 - **Permissions**: `pull-requests: write` only. It does not check out the pull request's code and does not use `pull_request_target`.
-- **What runs**: a composite action of about 100 lines of bash using `curl`, `jq` and `gh` ([post.sh](post.sh)). No other actions, no npm packages.
+- **What runs**: a composite action of about 100 lines of bash using `curl`, `jq` and `gh` ([post.sh](https://github.com/j19015/lgtmkit-action/blob/main/post.sh)). No other actions, no npm packages.
 - **Network**: one `GET https://lgtmkit.com/api/images/random?source=commons`. Your repository name, pull request content and token are never sent; lgtmkit only sees the runner's IP address and the `lgtmkit-action` User-Agent.
 - **What lgtmkit stores**: nothing. IP addresses are not stored (rate limiting uses a salted hash).
 - **Images in the pull request**: GitHub shows them through its image proxy (camo), so viewers' IP addresses and referrers do not reach lgtmkit. Every image links to its credit page.

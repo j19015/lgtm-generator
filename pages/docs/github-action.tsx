@@ -8,8 +8,14 @@ import "./mcp.css";
 // GitHub Action（action/）の使い方。チームで入れる人と、社内で許可する人（セキュリティの窓口）の両方に向ける。
 // 構成と中身は、ペルソナでの検証の結果から決めた（docs/devlog/2026-12-15/activation-personas.md）。
 // 入力や動きを変えたら、このページ（日本語と英語の両方。英語版は /en/docs/github-action）・action/README.md・/llms.txt・README もそろえる
-const TAG = `action-v${rawVersion.trim()}`;
+// 使う人には Marketplace 用の写し j19015/lgtmkit-action（v<版> と動く v<メジャー> のタグ）を案内する。
+// 正本は j19015/lgtmkit の action/ で、action-v<版> のリリースが出ると写しのワークフローが追いかける。
+const VERSION = rawVersion.trim();
+const TAG = `v${VERSION}`;
+const MAJOR = `v${VERSION.split(".")[0]}`;
+const USES = `j19015/lgtmkit-action@${MAJOR}`;
 const REPO = "https://github.com/j19015/lgtmkit";
+const ACTION_REPO = "https://github.com/j19015/lgtmkit-action";
 
 const WORKFLOW = `name: LGTM image
 on:
@@ -27,23 +33,23 @@ jobs:
     concurrency:
       group: lgtmkit-\${{ github.event.pull_request.number }}
     steps:
-      - uses: j19015/lgtmkit/action@${TAG}
+      - uses: ${USES}
 `;
 
 const WITH: Record<Lang, string> = {
-  ja: `      - uses: j19015/lgtmkit/action@${TAG}
+  ja: `      - uses: ${USES}
         with:
           include-bots: true   # AI レビュアーの Approve にも貼る
           skip-label: quiet    # このラベルの PR には貼らない`,
-  en: `      - uses: j19015/lgtmkit/action@${TAG}
+  en: `      - uses: ${USES}
         with:
           include-bots: true   # also post on approvals by AI reviewers
           skip-label: quiet    # don't post on PRs with this label`,
 };
 
 const PIN: Record<Lang, string> = {
-  ja: `      - uses: j19015/lgtmkit/action@<コミット SHA> # ${TAG}`,
-  en: `      - uses: j19015/lgtmkit/action@<commit SHA> # ${TAG}`,
+  ja: `      - uses: j19015/lgtmkit-action@<コミット SHA> # ${TAG}`,
+  en: `      - uses: j19015/lgtmkit-action@<commit SHA> # ${TAG}`,
 };
 
 export default function GithubActionDocs({ sample }: Props) {
@@ -126,13 +132,13 @@ export default function GithubActionDocs({ sample }: Props) {
         <CodeBlock label=".github/workflows/lgtm.yml" code={WORKFLOW} />
         {en ? (
           <p>
-            If your organization requires pinning to a commit SHA, use the SHA on the <a href={`${REPO}/releases/tag/${TAG}`}>release page</a>. New versions are
-            published as <a href={`${REPO}/releases?q=action-v`}>releases starting with action-v</a>.
+            <code>{MAJOR}</code> follows the latest {MAJOR}.x release. If your organization requires pinning to a commit SHA, use the SHA on the{" "}
+            <a href={`${ACTION_REPO}/releases/tag/${TAG}`}>release page</a>.
           </p>
         ) : (
           <p>
-            社内のルールでコミット SHA での固定が必要なら、<a href={`${REPO}/releases/tag/${TAG}`}>リリースのページ</a>
-            にある SHA を書きます。新しい版は <a href={`${REPO}/releases?q=action-v`}>action-v で始まるリリース</a>で出します。
+            <code>{MAJOR}</code> は {MAJOR}.x の最新の版を指します。社内のルールでコミット SHA での固定が必要なら、
+            <a href={`${ACTION_REPO}/releases/tag/${TAG}`}>リリースのページ</a>にある SHA を書きます。
           </p>
         )}
         <CodeBlock label={en ? "Pin to a SHA" : "SHA で固定する"} code={PIN[lang]} />

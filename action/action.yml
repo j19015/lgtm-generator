@@ -1,4 +1,4 @@
-name: lgtmkit
+name: lgtmkit - LGTM image on approve
 description: Add an LGTM image to the pull request when someone approves it. No API key, no extra permissions beyond pull-requests write.
 author: j19015
 branding:
@@ -8,7 +8,9 @@ branding:
 # 中身は bash・curl・jq・gh だけ（GitHub のランナーに入っているもの）。ほかの Action も npm も使わない。
 # lgtmkit へ送るのは「おまかせの1枚をください」という GET だけで、リポジトリ名・PR の中身・トークンは送らない。
 # 失敗してもジョブを赤にしない（画像はおまけなので、CI を止めない）。
-# 説明: action/README.md（英語）と https://lgtmkit.com/en/docs/github-action（英語）・https://lgtmkit.com/docs/github-action（日本語）
+# この action/ は Marketplace 用の j19015/lgtmkit-action に、そのまま写される（そちらの .github/workflows/sync.yml）。
+# 中で action/ のパスを前提にしない。name は Marketplace の表示名で、ほかの Action やユーザー名と重ならないもの。
+# 説明: README.md（英語）と https://lgtmkit.com/en/docs/github-action（英語）・https://lgtmkit.com/docs/github-action（日本語）
 inputs:
   github-token:
     description: Token used to post the comment. Needs pull-requests write.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# post.sh の動きを、gh と curl を差し替えて確かめる（.github/workflows/action.yml から呼ぶ。手元でも bash action/test.sh）
+# post.sh の動きを、gh と curl を差し替えて確かめる（.github/workflows/action.yml から呼ぶ。手元でも bash action/test.sh。j19015/lgtmkit-action では直下で bash test.sh）
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 work="$(mktemp -d)"
