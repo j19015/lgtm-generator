@@ -200,10 +200,10 @@ export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, 
         </p>
         <ul className="detail-intro__links">
           <li>
-            <Link href="/create">{en ? "Make your own from a photo" : "写真から自分で作る"}</Link>
+            <Link href={localePath(lang, "/create")}>{en ? "Make your own from a photo" : "写真から自分で作る"}</Link>
           </li>
           <li>
-            <Link href="/extension">{en ? "Chrome extension for GitHub" : "GitHub で使う Chrome 拡張"}</Link>
+            <Link href={localePath(lang, "/extension")}>{en ? "Chrome extension for GitHub" : "GitHub で使う Chrome 拡張"}</Link>
           </li>
           <li>
             <Link href={localePath(lang, "/docs/github-action")}>{en ? "Post one on every team approval" : "チームの Approve に自動で貼る"}</Link>
@@ -232,7 +232,7 @@ export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, 
         {showNext && (
           en ? (
             <p className="detail__next">
-              Next time, paste with one button in the GitHub comment box. <Link href="/extension">See the Chrome extension</Link>
+              Next time, paste with one button in the GitHub comment box. <Link href="/en/extension">See the Chrome extension</Link>
             </p>
           ) : (
             <p className="detail__next">
@@ -260,7 +260,7 @@ export default function Detail({ image, unreviewed, newcomer: newcomerOnServer, 
           {/* PR の画像から直接来た人に、ここが何のサイトかを伝える（第2期 N6）。初めての人には上の帯で伝える（帯がある間は CSS で隠す） */}
           {en ? (
             <span className="detail__site">
-              lgtmkit copies LGTM images for your PRs in one click. You can also <Link href="/create">make your own</Link>.
+              lgtmkit copies LGTM images for your PRs in one click. You can also <Link href="/en/create">make your own</Link>.
             </span>
           ) : (
             <span className="detail__site">

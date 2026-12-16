@@ -15,6 +15,14 @@ export function jstDate(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso.slice(0, 10) : DATE.format(d);
 }
 
+const DATE_EN = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Tokyo", year: "numeric", month: "short", day: "numeric" });
+
+// 英語のページ用。"Dec 14, 2026"（日付は日本時間で、jstDate と同じ日になる）
+export function jstDateEn(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso.slice(0, 10) : DATE_EN.format(d);
+}
+
 // "2026/12/14 09:30"
 export function jstDateTime(iso: string): string {
   const d = new Date(iso);

@@ -335,7 +335,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
             <button type="button" className="btn btn--ink" onClick={copyRandom}>
               {en ? "Copy a random one" : "おまかせでコピー"}
             </button>
-            <Link href="/create" className="btn btn--line">
+            <Link href={localePath(lang, "/create")} className="btn btn--line">
               {en ? "Make one from a photo" : "写真から作る"}
             </Link>
           </div>
@@ -373,7 +373,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
               <button type="button" className="btn btn--ink" onClick={copyRandom}>
                 {en ? "Copy a random one" : "おまかせでコピー"}
               </button>
-              <Link href="/create" className="btn btn--line">
+              <Link href={localePath(lang, "/create")} className="btn btn--line">
                 {en ? "Make one from a photo" : "写真から作る"}
               </Link>
             </div>
@@ -586,11 +586,11 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
             </Link>
           )}
           {filter.q ? (
-            <Link href={`/create?q=${encodeURIComponent(filter.q)}`} className="btn btn--ink">
+            <Link href={localePath(lang, `/create?q=${encodeURIComponent(filter.q)}`)} className="btn btn--ink">
               {en ? `Find “${filter.q}” photos online and make one` : `ネットで「${filter.q}」の写真を探して作る`}
             </Link>
           ) : (
-            <Link href="/create" className="btn btn--ink">
+            <Link href={localePath(lang, "/create")} className="btn btn--ink">
               {en ? "Make one from a photo online" : "ネットの写真から作る"}
             </Link>
           )}
@@ -598,7 +598,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
       ) : list.length === 0 ? (
         <div className="empty">
           <p>{en ? "No images yet." : "まだ1枚もありません。"}</p>
-          <Link href="/create" className="btn btn--ink">
+          <Link href={localePath(lang, "/create")} className="btn btn--ink">
             {en ? "Make the first one" : "最初の1枚を作る"}
           </Link>
         </div>
@@ -647,7 +647,7 @@ export default function Gallery({ sort, seed, filter, total, images, hasMore, re
         // 最後まで見たことを伝え、次の一手（作る）を置く
         (en ? (
           <p className="list-end">
-            That’s all ({total ?? list.length} images). Didn’t find one you like? <Link href="/create">Make one from a photo</Link>.
+            That’s all ({total ?? list.length} images). Didn’t find one you like? <Link href="/en/create">Make one from a photo</Link>.
           </p>
         ) : (
           <p className="list-end">

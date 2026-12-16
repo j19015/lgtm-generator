@@ -41,7 +41,8 @@ export default defineMiddleware(async (c, next) => {
     // ロゴの字体。読み終わる前は代わりの字体で出て幅が変わるので、CSS より先に読み始める（第2期 S8）
     { rel: "preload", href: "/fonts/Anton-latin.woff2", as: "font", type: "font/woff2", crossorigin: "anonymous" },
   ];
-  const pair = alternates(path);
+  // 検索に出さないページ（/me）には言語の組を伝えない
+  const pair = isNoindexPath(path) ? null : alternates(path);
   if (pair) {
     link.push(
       { rel: "alternate", hreflang: "ja", href: `${origin}${pair.ja}` },

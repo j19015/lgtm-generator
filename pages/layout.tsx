@@ -21,8 +21,8 @@ export default function Layout({ children }: { children: ReactNode }) {
   // いまのページのほかの言語の URL（フッターの「English / 日本語」）。英語版の無いページでは出さない
   const pair = alternates(useRouter().path);
   // 「作る」は写真から作る画面と投稿の画面の両方を受け持つ
-  const onCreate = useLinkStatus("/create").current;
-  const onUpload = useLinkStatus("/upload").current;
+  const onCreate = useLinkStatus(localePath(lang, "/create")).current;
+  const onUpload = useLinkStatus(localePath(lang, "/upload")).current;
   // 「API・MCP」は /docs 以下のどのページでも選ばれた見た目にする
   const onDocs = useLinkStatus(localePath(lang, "/docs"), { activeMatch: "prefix" }).active;
   // 画像の詳細（/p/…）はギャラリーの中の 1 枚なので、「ギャラリー」を選ばれた見た目にする
@@ -65,8 +65,8 @@ export default function Layout({ children }: { children: ReactNode }) {
     if (main && active && active !== document.body && main.contains(active)) return;
     main?.focus({ preventScroll: true });
   });
-  const onExtension = useLinkStatus("/extension").current;
-  const onAbout = useLinkStatus("/about").current;
+  const onExtension = useLinkStatus(localePath(lang, "/extension")).current;
+  const onAbout = useLinkStatus(localePath(lang, "/about")).current;
   const here = [onGallery, onCreate || onUpload, onExtension, onDocs, onAbout].join();
   useEffect(() => {
     const nav = navRef.current;
@@ -94,15 +94,15 @@ export default function Layout({ children }: { children: ReactNode }) {
           <Link href={localePath(lang, "/")} aria-current={onGallery ? "page" : undefined}>
             {en ? "Gallery" : "ギャラリー"}
           </Link>
-          <Link href="/create" aria-current={onCreate || onUpload ? "page" : undefined}>
+          <Link href={localePath(lang, "/create")} aria-current={onCreate || onUpload ? "page" : undefined}>
             {en ? "Create" : "作る"}
           </Link>
-          <Link href="/extension">{en ? "Chrome extension" : "Chrome 拡張"}</Link>
+          <Link href={localePath(lang, "/extension")}>{en ? "Chrome extension" : "Chrome 拡張"}</Link>
           {/* MCP（AI のレビュー）と API の入口。「開発者向け」だと何があるか分からないので、中身の名前で出す */}
           <Link href={localePath(lang, "/docs")} aria-current={onDocs ? "page" : undefined}>
             {en ? "API & MCP" : "API・MCP"}
           </Link>
-          <Link href="/about">{en ? "How to use" : "使い方"}</Link>
+          <Link href={localePath(lang, "/about")}>{en ? "How to use" : "使い方"}</Link>
           {viewer?.isAdmin && (
             <Link
               href="/admin"
@@ -116,7 +116,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <div className="account">
           <ThemeSwitch />
           {viewer ? (
-            <Link href="/me" className="nav__me" aria-label={en ? "My uploads" : "自分の投稿"}>
+            <Link href={localePath(lang, "/me")} className="nav__me" aria-label={en ? "My uploads" : "自分の投稿"}>
               {viewer.image ? <img src={viewer.image} alt="" width={24} height={24} /> : null}
               <span>{viewer.name}</span>
             </Link>
@@ -148,11 +148,11 @@ export default function Layout({ children }: { children: ReactNode }) {
           </p>
         )}
         <p className="colophon__links">
-          <Link href="/about">{en ? "How to use" : "使い方"}</Link>
-          <Link href="/extension">{en ? "Chrome extension" : "Chrome 拡張"}</Link>
+          <Link href={localePath(lang, "/about")}>{en ? "How to use" : "使い方"}</Link>
+          <Link href={localePath(lang, "/extension")}>{en ? "Chrome extension" : "Chrome 拡張"}</Link>
           <Link href={localePath(lang, "/docs/api")}>API</Link>
           <Link href={localePath(lang, "/docs/mcp")}>MCP</Link>
-          <Link href="/terms">{en ? "Terms" : "利用規約"}</Link>
+          <Link href={localePath(lang, "/terms")}>{en ? "Terms" : "利用規約"}</Link>
           <a href="https://github.com/j19015/lgtmkit" rel="noopener">GitHub</a>
           {/* ほかの言語の同じページ。<html lang> を変えるため、ページごと読み直す */}
           {pair && (

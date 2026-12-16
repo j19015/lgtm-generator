@@ -26,7 +26,7 @@ export default function DocsIndex() {
           </li>
         ))}
         <li>
-          <Link href="/extension" className="docs-card">
+          <Link href={localePath(lang, "/extension")} className="docs-card">
             <h2 className="docs-card__title">{en ? "Chrome extension" : "Chrome 拡張"}</h2>
             <span className="docs-card__summary">
               {en ? "Paste from the GitHub comment box with a button or the right-click menu." : "GitHub のコメント欄から、ボタンや右クリックで貼れます。"}
@@ -40,7 +40,7 @@ export default function DocsIndex() {
           <a href="https://github.com/j19015/lgtmkit/issues" rel="noopener">
             GitHub Issues
           </a>
-          . Use of the images follows the <Link href="/terms">terms of use</Link> (in Japanese).
+          . Use of the images follows the <Link href="/en/terms">terms of use</Link>.
         </p>
       ) : (
         <p className="docs-foot">
