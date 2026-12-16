@@ -3,6 +3,7 @@ import { SignInButton } from "../components/SignInButton";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { LANG_HINT_COOKIE, switchTarget } from "../src/locale";
 import "../components/lang-hint.css";
+import { LangMenu } from "../components/LangMenu";
 import { ThemeSwitch } from "../components/ThemeSwitch";
 import { localePath, useLang } from "../components/i18n";
 import "../components/skip-link.css";
@@ -114,7 +115,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           )}
         </nav>
         <div className="account">
-          <LangSwitch target={other} className="nav__lang" />
+          <LangMenu lang={lang} target={other} />
           <ThemeSwitch />
           {viewer ? (
             <Link href={localePath(lang, "/me")} className="nav__me" aria-label={en ? "My uploads" : "自分の投稿"}>
@@ -168,32 +169,15 @@ export default function Layout({ children }: { children: ReactNode }) {
   );
 }
 
-// 反対の言語へのリンク。名前はその言語で書く（「English」「日本語」。国旗は使わない）。
+// フッターの反対の言語へのリンク（ヘッダーは components/LangMenu.tsx）。名前はその言語で書く。
 // <html lang> を変えるため、ページごと読み直す
-function LangSwitch({ target, className }: { target: ReturnType<typeof switchTarget>; className?: string }) {
+function LangSwitch({ target }: { target: ReturnType<typeof switchTarget> }) {
   const carry = (e: { currentTarget: HTMLAnchorElement }) => {
     if (target.same) e.currentTarget.href = target.href + location.search + location.hash;
   };
   return (
-    <a
-      href={target.href}
-      hrefLang={target.lang}
-      lang={target.lang}
-      className={className}
-      // 見えている略称（EN / JA）も名前に含める。声で「JA を押す」と言っても届くように（WCAG 2.5.3）
-      aria-label={className ? (target.lang === "en" ? "English (EN)" : "日本語 (JA)") : undefined}
-      // ?クエリ と #節 は押す直前に足す（中クリックや新しいタブで開くときも、押す前にフォーカスかポインターが来る）
-      onFocus={carry}
-      onPointerDown={carry}
-      onClick={carry}
-    >
-      {/* 狭い画面では短く（EN / JA）。ロゴ・画面の色・ログインと同じ1行に収めるため */}
-      <span className={className ? "nav__lang-full" : undefined}>{target.lang === "en" ? "English" : "日本語"}</span>
-      {className && (
-        <span className="nav__lang-short" aria-hidden="true">
-          {target.lang === "en" ? "EN" : "JA"}
-        </span>
-      )}
+    <a href={target.href} hrefLang={target.lang} lang={target.lang} onFocus={carry} onPointerDown={carry} onClick={carry}>
+      {target.lang === "en" ? "English" : "日本語"}
     </a>
   );
 }
