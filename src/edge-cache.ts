@@ -50,7 +50,7 @@ const RULES: readonly Rule[] = [
   // 一覧。新しい画像やコピー数の変化は 1 分おくれて出る
   {
     match: (p) => p === "/api/images",
-    query: ["sort", "seed", "page", "q", "caption"],
+    query: ["sort", "seed", "page", "q", "caption", "tag"],
     ttl: 60,
     skip: (q) => q.get("sort") === "random" && normalizeListQuery("seed", q.get("seed") ?? "") === "",
     normalize: normalizeListQuery,

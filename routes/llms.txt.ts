@@ -2,11 +2,13 @@
 // /docs のページや API・MCP を変えたら、ここもそろえる
 import { defineHandler } from "void";
 import { CAPTION_GROUPS } from "../src/captions";
+import { TAGS } from "../src/tags";
 import { siteUrl } from "../src/site";
 
 export const GET = defineHandler((c) => {
   const base = siteUrl(new URL(c.req.url).origin);
   const captions = Object.keys(CAPTION_GROUPS).join(" / ");
+  const tags = TAGS.map((t) => t.key).join(" / ");
   const body = `# lgtmkit
 
 > GitHub のプルリクエストに貼る LGTM 画像のギャラリー（${base}）。画像を押すと Markdown がコピーされる。写真は Wikimedia Commons の CC0・パブリックドメイン・CC BY の作品と、審査を通った利用者の投稿。公開 API はキーもログインもいらない。
@@ -24,10 +26,10 @@ export const GET = defineHandler((c) => {
 ## API
 
 - [GET /api/images/random](${base}/docs/api#random): おまかせの1枚。\`{ "image": 画像 }\`。${base}/api/images/random 。\`source=commons\` で Wikimedia Commons の写真だけ（投稿を混ぜない）
-- [GET /api/images](${base}/docs/api#list): 一覧（24件ずつ）。\`sort\`（new / popular / random）、\`seed\`、\`page\`、\`q\`（言葉）、\`caption\`（${captions}）
+- [GET /api/images](${base}/docs/api#list): 一覧（24件ずつ）。\`sort\`（new / popular / random）、\`seed\`、\`page\`、\`q\`（言葉）、\`caption\`（${captions}）、\`tag\`（${tags}）
 - [GET /api/images/:id](${base}/docs/api#one): 1枚。\`{ "image": 画像 }\`
 - 一覧の応答: \`{ "images": [画像, ...], "nextPage": 2 または null, "seed": 数 または null }\`。続きは \`page=nextPage\` で読む
-- 画像の形: \`id\`、\`caption\`（焼き込んだ文字）、\`markdown\`（貼る文字列）、\`imageUrl\`（800×500 の WebP、\`${base}/i/:id.webp\`）、\`thumbUrl\`、\`pageUrl\`、\`width\`、\`height\`、\`credit\`（写真なら \`{ title, creator, creatorUrl, sourceUrl, license, licenseUrl }\`、投稿なら null）、\`uploader\`（投稿なら \`{ name }\`）、\`copyCount\`、\`createdAt\`
+- 画像の形: \`id\`、\`caption\`（焼き込んだ文字）、\`markdown\`（貼る文字列）、\`imageUrl\`（800×500 の WebP、\`${base}/i/:id.webp\`）、\`thumbUrl\`、\`pageUrl\`、\`width\`、\`height\`、\`credit\`（写真なら \`{ title, creator, creatorUrl, sourceUrl, license, licenseUrl }\`、投稿なら null）、\`uploader\`（投稿なら \`{ name }\`）、\`tags\`（cat・dog などのタグの配列）、\`copyCount\`、\`createdAt\`
 - エラー: \`{ "error": "理由" }\` と 4xx。どのサイトからでも読める（\`Access-Control-Allow-Origin: *\`）
 - 回数の制限: API の読み取りと MCP を合わせて、1つの IP あたり1分に120回。超えると 429 と \`Retry-After\`（秒）
 

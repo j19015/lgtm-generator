@@ -196,3 +196,22 @@ export async function getPhoto(id: string): Promise<Photo | null> {
   if (!p || (p as { missing?: boolean }).missing) return null;
   return toPhoto(p);
 }
+
+/**
+ * 写真ごとの Commons のカテゴリ名（"Category:" を外した形）。タグを後から決めるとき用（src/image-tags.ts）。
+ * 隠しカテゴリ（ライセンス・撮影機材・保守用など）は外す。1 回に 20 枚まで
+ */
+export async function photoCategories(ids: readonly string[]): Promise<Map<string, string[]>> {
+  const valid = ids.filter(isPhotoId).slice(0, 20);
+  const out = new Map<string, string[]>();
+  if (valid.length === 0) return out;
+  const pages = (await query({ pageids: valid.join("|"), prop: "categories", clshow: "!hidden", cllimit: "max" })) as (Page & {
+    categories?: { title: string }[];
+    missing?: boolean;
+  })[];
+  for (const p of pages) {
+    if (p.missing) continue;
+    out.set(String(p.pageid), (p.categories ?? []).map((c) => c.title.replace(/^Category:/, "")));
+  }
+  return out;
+}

@@ -112,6 +112,9 @@ curl -s https://lgtmkit.com/api/images/random | jq -r .image.markdown | pbcopy
 
 # 言葉と文字で探す
 curl -s 'https://lgtmkit.com/api/images?q=otter&caption=ship-it'
+
+# タグで探す（cat・dog・cute・bird など）
+curl -s 'https://lgtmkit.com/api/images?tag=cat&sort=popular'
 ```
 
 読み取りの JSON API はキーなしで使え、ほかのサイトからも呼べます（CORS）。詳しくは [lgtmkit.com/docs/api](https://lgtmkit.com/docs/api) に、AI エージェント向けの目次は [/llms.txt](https://lgtmkit.com/llms.txt) にあります。API・MCP・GitHub Action の説明には英語版（[lgtmkit.com/en/docs](https://lgtmkit.com/en/docs)）もあります。

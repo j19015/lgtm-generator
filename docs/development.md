@@ -36,7 +36,7 @@ Chrome 拡張からも使う JSON API です。公開している読み取りの
 
 | メソッドとパス | 内容 |
 | --- | --- |
-| `GET /api/images?sort=new\|popular\|random&page=1&q=cat&caption=lgtm` | 一覧（24件ずつ）。`q` は言葉、`caption` は `lgtm`・`ship-it`・`approved` で絞り込む |
+| `GET /api/images?sort=new\|popular\|random&page=1&q=cat&caption=lgtm&tag=cat` | 一覧（24件ずつ）。`q` は言葉、`caption` は `lgtm`・`ship-it`・`approved`、`tag` はタグ（`src/tags.ts`）で絞り込む |
 | `GET /api/images/random` | ランダムに1枚 |
 | `GET /api/images/:id` | 1枚 |
 | `POST /api/images` | `{ photoId, caption }` から LGTM を作る（1時間20枚まで。Workers AI の自動チェックで性的・暴力・差別に当たれば断る） |
@@ -46,7 +46,7 @@ Chrome 拡張からも使う JSON API です。公開している読み取りの
 | `GET /api/uploads` | 自分の投稿（要ログイン） |
 | `POST /api/uploads` | 画像を投稿（multipart: `file`, `caption`, `agree`。審査待ちで保存、1日10枚まで） |
 | `DELETE /api/uploads/:id` | 自分の投稿を消す（通報で隠れ、管理者がまだ確かめていないあいだは 409） |
-| `POST /api/admin/images/:id` | 審査（`{ action: approve\|reject\|hide\|restore\|delete }`、管理者だけ） |
+| `POST /api/admin/images/:id` | 審査（`{ action: approve\|reject\|hide\|restore\|delete }`、管理者だけ）。`{ action: "tags", tags: [...] }` でタグを直す |
 | `GET /i/:id.webp` | 画像（公開中以外は投稿者と管理者だけ） |
 
 各画像には `markdown`（`[![LGTM](画像)](詳細ページ)`）が付いています。
@@ -131,6 +131,18 @@ Worker の Secret に入れるものは、`production` Environment の secret �
 - 利用規約は `pages/terms.tsx`。中身を変えたら `src/terms.ts` の `TERMS_VERSION` を上げる。
 
 秘密の値は Worker の Secret に入れます（`npx void secret put HASH_SALT`）。
+
+## タグ
+
+ギャラリーのタグの列（猫・犬・かわいい など）と `?tag=` の絞り込みの仕組みです。
+
+- 語彙は `src/tags.ts` の `TAGS` で決まっている。誰でも足せる自由なタグにはしない（荒らしの言葉が一覧に並ぶため）。
+- Commons の写真は、作品名とカテゴリ名（隠しカテゴリを除く）に決まった語が「語として」入っているかで自動に付ける（`tagsFor()`）。猫・犬と小さな動物は「かわいい」、猫・犬・鳥・海の生き物は「動物」にもまとめる。
+- 保存は `images.tags`（`" cat cute animal "` の形。表示と検索欄の言葉に使う）と、絞り込み用の `image_tags`（1 タグ 1 行、索引 `(tag, image_id)`）の 2 か所。書くのは `src/image-tags.ts` の `setImageTags()` だけで、1 回の batch で両方をそろえる。
+- `images.tags` が null の画像（タグを入れる前の画像など）は、毎時の cron（`crons/collect.ts`）が 40 枚ずつ付ける。null の行だけを持つ部分索引 `images_tags_pending` で探すので、付け終わった画像は読まない。投稿の画像は空（タグなし）にする。
+- 間違いは、管理者が詳細ページの「タグを直す」から直す（`POST /api/admin/images/:id` の `action: "tags"`）。cron は null の行しか触らないので、直したタグは上書きされない。
+- 検索欄の言葉がタグの名前（「猫」「cat」「かわいい」など、`tagForTerm()`）なら、そのタグの付いた画像にも当てる。作品名が英語でない猫の写真も出せる。
+- 語を足す・決め方を変えたら、付け直したい画像の `images.tags` を null に戻せば次の cron で付け直る（管理者が直した分も消えるので、範囲に注意）。
 
 ## コミットとマージ
 

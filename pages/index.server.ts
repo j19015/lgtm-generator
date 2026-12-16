@@ -20,7 +20,7 @@ export const loader = defineHandler(async (c) => {
   const sort = parseGallerySort(c.req.query("sort"));
   // シャッフルのときだけ種を使う。「もっと見る」でも同じ並びを続けるため画面に渡す
   const seed = sort === "random" ? parseSeed(c.req.query("seed")) : null;
-  const filter = parseFilter(c.req.query("q"), c.req.query("caption"));
+  const filter = parseFilter(c.req.query("q"), c.req.query("caption"), c.req.query("tag"));
   const where = whereFor(filter);
   // 最近コピーした画像（Cookie の ID）。サーバーで描いておけば、開いた後に一覧が差し込まれて画面が動くことがない。
   // 主キーで引くので、読む行は ID の数（12 行）まで。消えた・非公開の画像は出さない
@@ -82,7 +82,7 @@ export function galleryHead(c: { req: { url: string; query: (name: string) => st
   const title = lang === "en" ? SITE_TITLE_EN : SITE_TITLE;
   const description = lang === "en" ? SITE_DESCRIPTION_EN : SITE_DESCRIPTION;
   // 絞り込んだ一覧は題も説明も同じなので、検索結果に出さない
-  const filtered = isFiltered(parseFilter(c.req.query("q"), c.req.query("caption")));
+  const filtered = isFiltered(parseFilter(c.req.query("q"), c.req.query("caption"), c.req.query("tag")));
   return {
     // ホームはサイト名を含めた題にするので、末尾の「— lgtmkit」を付けない
     title,

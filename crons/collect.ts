@@ -18,6 +18,7 @@ import { jstDay } from "../src/jst";
 import { createFromPhoto } from "../src/lgtm";
 import { categoryPhotos, type PhotoResult, searchPhotos } from "../src/photos";
 import { fillMissingThumbs } from "../src/thumbs";
+import { fillMissingTags } from "../src/image-tags";
 
 export const cron = "0 * * * *";
 
@@ -83,6 +84,15 @@ export default defineScheduled(async (controller) => {
     return 0;
   });
   if (thumbs > 0) console.log(`[cron] made ${thumbs} thumbnails`);
+  // タグをまだ決めていない画像（タグを入れる前の画像や、作ったときに決められなかったもの）に、毎時 40 枚まで付ける。
+  // Commons への問い合わせは 1 回（20 枚ずつ 2 回）
+  const tagged = await fillMissingTags(20)
+    .then(async (n) => n + (n === 20 ? await fillMissingTags(20) : 0))
+    .catch((err) => {
+      console.error("[cron] tags failed", err);
+      return 0;
+    });
+  if (tagged > 0) console.log(`[cron] tagged ${tagged} images`);
   // この 1 時間に公開された画像（作成の API と、前回のこの cron で作ったもの）を検索エンジンに知らせる。
   // 審査で公開した投稿は、審査の API（routes/api/admin/images/[id].ts）がその場で送る
   await announceNewImages(time).catch((err) => console.error("[cron] indexnow failed", err));

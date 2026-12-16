@@ -57,6 +57,13 @@
       "when": 1797407459415,
       "tag": "20261216075059_aromatic_prowler",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797411369135,
+      "tag": "20261216085609_faulty_black_cat",
+      "breakpoints": true
     }
   ]
 }

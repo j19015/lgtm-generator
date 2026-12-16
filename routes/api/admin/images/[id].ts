@@ -2,6 +2,7 @@
 //   approve: 公開する（投稿者がギャラリーに出さないことを選んだものは unlisted に。第2期 U5）
 //   reject: 断る（画像は消す。reason で理由を残す。第2期 U20） / hide: 隠す / restore: 公開に戻し、通報を数え直す / delete: 消す
 //   block / unblock: この画像の投稿者の投稿を止める・止めるのをやめる（第2期 U18）
+//   tags: タグを直す（{ action: "tags", tags: ["cat", "cute"] }。src/tags.ts の決まった語だけ）。画像の状態は変えない
 import { blockedUploaders, images, reports } from "@schema";
 import { HTTPException } from "hono/http-exception";
 import { defineHandler } from "void";
@@ -16,8 +17,10 @@ import { siteUrl } from "../../../../src/site";
 import { deleteImageFiles } from "../../../../src/thumbs";
 import { forgetReviewCount, isAdminUser } from "../../../../src/viewer";
 import { isRejectReason } from "../../../../src/reject-reasons";
+import { setImageTags } from "../../../../src/image-tags";
+import { isTag } from "../../../../src/tags";
 
-const ACTIONS = ["approve", "reject", "hide", "restore", "delete", "block", "unblock"] as const;
+const ACTIONS = ["approve", "reject", "hide", "restore", "delete", "block", "unblock", "tags"] as const;
 type Action = (typeof ACTIONS)[number];
 
 export const POST = defineHandler(async (c) => {
@@ -26,7 +29,7 @@ export const POST = defineHandler(async (c) => {
 
   const id = c.req.param("id");
   if (!isImageId(id)) return c.json({ error: "見つかりません" }, 404);
-  const body = (await c.req.json().catch(() => null)) as { action?: unknown; reason?: unknown } | null;
+  const body = (await c.req.json().catch(() => null)) as { action?: unknown; reason?: unknown; tags?: unknown } | null;
   const action = body?.action as Action;
   if (!ACTIONS.includes(action)) return c.json({ error: "操作が正しくありません" }, 400);
 
@@ -44,6 +47,14 @@ export const POST = defineHandler(async (c) => {
     .where(eq(images.id, id))
     .get();
   if (!row) return c.json({ error: "見つかりません" }, 404);
+  // タグを直す。知らない語が 1 つでもあれば断る（黙って捨てると、直したつもりの語が消える）
+  if (action === "tags") {
+    const tags = body?.tags;
+    if (!Array.isArray(tags) || tags.length > 13 || !tags.every(isTag)) return c.json({ error: "タグが正しくありません" }, 400);
+    if (row.status === "deleted" || row.status === "rejected") return c.json({ error: "見つかりません" }, 404);
+    await setImageTags(id, tags);
+    return { ok: true };
+  }
   // 投稿者を止める・止めるのをやめる。画像の状態は変えない
   if (action === "block" || action === "unblock") {
     if (!row.uploaderId) return c.json({ error: "投稿者がいない画像です" }, 400);

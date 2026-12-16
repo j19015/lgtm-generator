@@ -1,5 +1,6 @@
 // ギャラリーの絞り込みの条件。画面からも読むので、DB に触るもの（src/gallery.ts）と分けておく
 import { type CaptionGroup, isCaptionGroup } from "./captions";
+import { isTag, type Tag } from "./tags";
 
 // 言葉は5つ、全体で60文字まで。長い検索は D1 の LIKE を重くするだけなので切る
 export const MAX_TERMS = 5;
@@ -9,7 +10,7 @@ const MAX_QUERY = 60;
 export const SEPARATORS = ["_", "-", "(", ")", ",", ".", "'", "/"] as const;
 const SEPARATOR_RE = /[_\-(),.'\/]/g;
 
-export type Filter = { q: string; caption: CaptionGroup | null };
+export type Filter = { q: string; caption: CaptionGroup | null; tag: Tag | null };
 
 // 作者名などの、アクセントの付いたラテン文字を素の文字にそろえる表（第2期 N9）。
 // 「halun」で「Hałun」に当たるようにする。打たれた言葉（JS）と探す対象（images.search_text、src/search-text.ts）の両方に同じ表を使う。
@@ -32,7 +33,7 @@ export function foldAccents(s: string): string {
   return out;
 }
 
-export function parseFilter(q: string | undefined, caption: string | undefined): Filter {
+export function parseFilter(q: string | undefined, caption: string | undefined, tag?: string | undefined): Filter {
   return {
     // 全角の英数字は半角にそろえる（ｃａｔ → cat）。絵文字の途中で切らないよう、文字単位で切る
     q: Array.from((q ?? "").normalize("NFKC").replace(SEPARATOR_RE, " ").replace(/\s+/g, " ").trim())
@@ -40,11 +41,12 @@ export function parseFilter(q: string | undefined, caption: string | undefined):
       .join("")
       .trim(),
     caption: isCaptionGroup(caption) ? caption : null,
+    tag: isTag(tag) ? tag : null,
   };
 }
 
 export function isFiltered(f: Filter): boolean {
-  return f.q !== "" || f.caption !== null;
+  return f.q !== "" || f.caption !== null || f.tag !== null;
 }
 
 // 画面の URL と「もっと見る」の API に付けるクエリ（空のものは付けない）
@@ -52,6 +54,7 @@ export function filterParams(f: Filter): string {
   const p = new URLSearchParams();
   if (f.q) p.set("q", f.q);
   if (f.caption) p.set("caption", f.caption);
+  if (f.tag) p.set("tag", f.tag);
   return p.toString();
 }
 
