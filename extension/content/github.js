@@ -18,7 +18,8 @@
   let pickerOpen = false;
   let rafId = 0;
 
-  const host = document.createElement("div");
+  // div にすると GitHub の CSS（「textarea + div」など）が当たることがあるので、独自のタグ名にする
+  const host = document.createElement("lgtmkit-button");
   host.setAttribute("data-lgtm-extension", "");
   host.style.cssText = "position:fixed;top:0;left:0;z-index:2147483646;display:none";
   const root = host.attachShadow({ mode: "closed" });
@@ -70,8 +71,16 @@
   let iframe = null;
   let iframeScheme = null;
 
-  // ボタンを押してもコメント欄からカーソルが外れないように
-  btn.addEventListener("mousedown", (e) => e.preventDefault());
+  // ボタンを押しても、コメント欄からカーソルが外れず、GitHub のダイアログも閉じないように。
+  // GitHub（Primer）のダイアログは document の capture で mousedown を受け、外側なら閉じる。
+  // それより先に動く window の capture で既定動作を止めると、Primer は「処理済み」として閉じない
+  window.addEventListener(
+    "mousedown",
+    (e) => {
+      if (e.composedPath().includes(host)) e.preventDefault();
+    },
+    true,
+  );
   mainBtn.addEventListener("click", insertRandom);
   moreBtn.addEventListener("click", () => (pickerOpen ? closePicker(true) : openPicker()));
 
@@ -101,8 +110,19 @@
 
   document.addEventListener("focusin", (e) => {
     const el = e.composedPath()[0];
-    if (enabled && isCommentField(el)) show(el);
+    if (!enabled || !(el instanceof HTMLTextAreaElement)) return;
+    if (isCommentField(el)) return show(el);
+    // 1 行の入力欄が、フォーカスを受けてから広がることがある（返信欄など）。少し待ってもう一度見る
+    setTimeout(() => recheck(el), 250);
   });
+  // 打っているうちに広がる欄もあるので、入力のたびにも見る
+  document.addEventListener("input", (e) => recheck(e.composedPath()[0]));
+  function recheck(el) {
+    if (!enabled || el === target || !(el instanceof HTMLTextAreaElement)) return;
+    let active = document.activeElement;
+    while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+    if (active === el && isCommentField(el)) show(el);
+  }
   document.addEventListener("focusout", () => {
     // ボタンやピッカーに移ったときは消さない
     setTimeout(() => {
@@ -121,14 +141,32 @@
     return r.width >= 200 && r.height >= 36;
   }
 
+  // コメント欄がダイアログやポップアップの中にあるときは、ボタンをコメント欄のすぐ隣に置く。
+  // 外に置くと、<dialog>（showModal）や popover の下に隠れて押せず、
+  // 「外側を押したら閉じる」ダイアログが閉じ、フォーカスを閉じ込めるダイアログではピッカーにフォーカスを移せない。
+  // Primer の Overlay は role を持たないことがあるので、ポータルの中や position: fixed の祖先でも見分ける
+  const FLOATING = 'dialog, [popover], [role="dialog"], [aria-modal="true"], [id^="__primerPortalRoot__"]';
+  function isFloating(el) {
+    if (el.closest(FLOATING)) return true;
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      if (getComputedStyle(p).position === "fixed") return true;
+    }
+    return false;
+  }
+  function mount() {
+    const parent = isFloating(target) ? target.parentElement : document.documentElement;
+    if (host.parentNode !== parent) parent.appendChild(host);
+  }
+
   function show(el) {
     target = el;
     wrap.dataset.theme = scheme();
-    if (!host.isConnected) document.documentElement.appendChild(host);
+    mount();
     host.style.display = "block";
     cancelAnimationFrame(rafId);
     const follow = () => {
       if (!target?.isConnected) return hide();
+      if (!host.isConnected) mount(); // GitHub の画面が描き直して外したとき
       place();
       rafId = requestAnimationFrame(follow);
     };
@@ -140,17 +178,21 @@
     closePicker(false);
     host.style.display = "none";
     target = null;
+    // ダイアログの中に置いたままにすると、GitHub の CSS（:last-child など）に影響しうるので外に戻す
+    if (host.parentNode !== document.documentElement) document.documentElement.appendChild(host);
   }
 
   // コメント欄の右下の内側に置く。ピッカーはボタンの上（入らなければ下）に開く
   function place() {
     const r = target.getBoundingClientRect();
     const b = btn.getBoundingClientRect();
+    // ダイアログに transform などがあると position: fixed の基準が画面の左上からずれるので、その分を引く
+    const o = host.getBoundingClientRect();
     const visible = r.bottom > 0 && r.top < innerHeight;
     btn.style.visibility = visible ? "visible" : "hidden";
     const x = Math.min(r.right, innerWidth) - b.width - 8;
     const y = Math.min(r.bottom, innerHeight) - b.height - 8;
-    btn.style.transform = `translate(${Math.round(x)}px, ${Math.round(Math.max(y, r.top + 6))}px)`;
+    btn.style.transform = `translate(${Math.round(x - o.left)}px, ${Math.round(Math.max(y, r.top + 6) - o.top)}px)`;
     btn.style.position = "fixed";
     btn.style.top = "0";
     btn.style.left = "0";
@@ -158,8 +200,8 @@
       const px = Math.max(8, Math.min(x + b.width - PICKER_W, innerWidth - PICKER_W - 8));
       const above = y - PICKER_H - 6;
       const py = above >= 8 ? above : Math.min(y + b.height + 6, innerHeight - PICKER_H - 8);
-      panel.style.left = `${Math.round(px)}px`;
-      panel.style.top = `${Math.round(Math.max(8, py))}px`;
+      panel.style.left = `${Math.round(px - o.left)}px`;
+      panel.style.top = `${Math.round(Math.max(8, py) - o.top)}px`;
     }
   }
 
