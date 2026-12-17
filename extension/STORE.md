@@ -10,6 +10,7 @@
 - 名前と概要は manifest の文言なので、変えるときは `version` を上げる（ストアの審査に出る）。
 - `default_locale` は `en`（0.5.1 から）。日本語と英語以外のブラウザの人にも、ストアと拡張の中で英語が出る。
 - 説明文・スクリーンショット・プロモーション タイルはダッシュボードで言語ごとに入れる。
+- 順番に注意: `default_locale` が英語なので、英語の説明文とスクリーンショットをダッシュボードに入れて「下書きを保存」してから、版を上げた PR を main に入れる。Actions の提出（publish）は、保存した下書きの掲載情報もまとめて審査に出す。逆にすると、英語の掲載が空のまま審査に出る。
 
 ## 基本情報
 
@@ -39,16 +40,18 @@ GitHub のプルリクエストのレビューに、LGTM 画像を1クリック�
 ・ショートカット: Alt+Shift+L でおまかせの1枚を貼り、Alt+Shift+K で選ぶ画面を開きます
 ・タグで絞る: おまかせを「猫」「犬」などのタグの画像だけにできます
 ・お気に入り: ☆ を押した画像は、右クリックのメニューにも並びます
-・画面の色: GitHub のライト・ダークに合わせます
+・画面の色: GitHub の中では、GitHub のライト・ダークに合わせます
 
 画像について
 画像は lgtmkit.com のものです。Wikimedia Commons の CC0・CC BY・パブリックドメインの写真から作った画像と、確認を通った利用者の投稿です。貼られる Markdown は画像の詳細ページにリンクしていて、写真の作者とライセンスを確かめられます。
 
 プライバシー
-ログインはいりません。アクセス解析や広告の仕組みは入れていません。サーバーに送るのは、人気の順に数えるための画像の ID だけです。すべてのサイトを読む権限は使いません。
+ログインはいりません。アクセス解析や広告の仕組みは入れていません。個人を特定する情報は送りません。画像を使ったときは、人気の順に数えるために画像の ID だけを送ります。すべてのサイトを読む権限は使いません。
 
 無料です。コードは MIT ライセンスで公開しています。
 https://github.com/j19015/lgtmkit
+
+GitHub の公式の拡張ではありません。
 ```
 
 ## 説明（英語）
@@ -63,18 +66,20 @@ What it does
 - Shortcuts: Alt+Shift+L pastes a random image, Alt+Shift+K opens the picker
 - Tags: narrow the random picks to a tag such as Cats or Dogs
 - Favorites: star an image to keep it handy, also in the right-click menu
-- Theme: follows GitHub's light or dark theme
+- Theme: on GitHub, follows GitHub's light or dark theme
 
 About the images
 The images come from lgtmkit.com. They are made from CC0, CC BY and public-domain photos on Wikimedia Commons, plus uploads that passed review. The pasted Markdown links to the image's page, where you can see the photographer and the license.
 
 Privacy
-No sign-in. No analytics or ads. The only thing sent to the server is the ID of the image you used, to count popular images. It does not ask to read all websites.
+No sign-in. No analytics or ads. No personal data is sent. When you use an image, only its ID is sent, to count popular images. It does not ask to read all websites.
 
 The menus follow your browser's language (English or Japanese).
 
 Free, and the code is open source under the MIT License.
 https://github.com/j19015/lgtmkit
+
+Not affiliated with or endorsed by GitHub.
 ```
 
 ## 単一用途の説明
