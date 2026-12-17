@@ -2,52 +2,80 @@
 
 デベロッパー登録（初回のみ 5 米ドル）と提出は Koki さんの手元で行う。お金がかかるので、登録の前に Koki さんの OK を取る。
 
+## 検索で見つかるように（2026-12-18 に見直し）
+
+ストア内の検索は、名前と概要（manifest の `extName`・`extDescription`）が一番効き、次に評価と「入れた数と外した数」が効く（[公式: Discovery](https://developer.chrome.com/docs/webstore/discovery)）。説明文は検索の語よりも、入れるかどうかを決める材料として書く。同じ語を並べると Keyword Spam の規約で止められる（[公式: Creating a great listing page](https://developer.chrome.com/docs/webstore/best-listing)）。
+
+- 名前にサイトの名前 `lgtmkit` と、探す人が打つ `LGTM`・`GitHub`・`code review`（日本語は「レビュー」「LGTM 画像」）を入れる。競合の LGTM 拡張は「LGTM」「GitHub LGTM」「Copy LGTM」のような名前が多く、`LGTM` だけでは埋もれる。
+- 名前と概要は manifest の文言なので、変えるときは `version` を上げる（ストアの審査に出る）。
+- `default_locale` は `en`（0.5.1 から）。日本語と英語以外のブラウザの人にも、ストアと拡張の中で英語が出る。
+- 説明文・スクリーンショット・プロモーション タイルはダッシュボードで言語ごとに入れる。
+
 ## 基本情報
 
-- 名前: LGTM — レビューに貼る画像
+- 名前（`_locales/*/messages.json` の `extName`）
+  - 英語: lgtmkit — LGTM images for GitHub code review
+  - 日本語: lgtmkit — GitHub のレビューに LGTM 画像を貼る
 - カテゴリ: デベロッパー ツール
-- 言語: 日本語（既定）と英語。拡張の中の文言は `_locales/` にあり、0.4.0 から英語にも対応。ダッシュボードの「ストアの掲載情報」で英語を選び、下の「英語の掲載情報」を貼る
+- 言語: 英語（既定）と日本語。ダッシュボードの「ストアの掲載情報」で言語を切り替えて、それぞれの説明文と画像を入れる
 - ホームページ: https://lgtmkit.com/extension
 - サポート: https://github.com/j19015/lgtmkit/issues
 - プライバシー ポリシー: https://lgtmkit.com/extension#privacy
 
-## 概要（132 文字まで）
+## 概要（132 文字まで。manifest の `extDescription`）
 
-GitHub のコメント欄のボタン、右クリック、ショートカットから、LGTM 画像の Markdown をすぐに貼れます。
+- 英語: Paste an LGTM image into a GitHub pull request review in one click, from the comment box button, right-click menu or Alt+Shift+L.
+- 日本語: GitHub のプルリクエストのレビューに、LGTM 画像を1クリックで貼れます。コメント欄のボタン、右クリック、Alt+Shift+L から使えます。
 
-## 説明
+## 説明（日本語）
 
-プルリクエストのレビューに貼る LGTM 画像を、GitHub を離れずに入れられる拡張です。
+```
+GitHub のプルリクエストのレビューに、LGTM 画像を1クリックで貼れる拡張です。コメント欄の右下に出る「LGTM」ボタンを押すと、画像の Markdown がカーソルの位置に入ります。Approve するときのレビューの欄でも使えます。
 
-・コメント欄にカーソルを置くと、右下に「LGTM」のボタンが出ます。押すとおまかせの1枚を、▾ から選んだ1枚を貼ります。
-・入力欄で右クリックして「LGTM」から貼れます。GitHub 以外の入力欄でも使えます。
-・Alt+Shift+L でおまかせの1枚を貼ります。
-・おまかせは「猫」「犬」などのタグで絞れます（設定か、おまかせのタブで選びます）。
-・☆ を押した画像はお気に入りになり、右クリックのメニューにも並びます。
+できること
+・コメント欄のボタン: 押すとおまかせの1枚を、▾ から選んだ1枚を貼ります
+・選ぶ画面: おまかせ・新着・人気・お気に入り・最近使った画像から選べます
+・右クリック: 入力欄で右クリックして「LGTM」から貼れます。GitHub 以外の入力欄でも使えます
+・ショートカット: Alt+Shift+L でおまかせの1枚を貼り、Alt+Shift+K で選ぶ画面を開きます
+・タグで絞る: おまかせを「猫」「犬」などのタグの画像だけにできます
+・お気に入り: ☆ を押した画像は、右クリックのメニューにも並びます
+・画面の色: GitHub のライト・ダークに合わせます
 
-画像は Wikimedia Commons の CC0・CC BY・パブリックドメインの写真から作ったものと、確認を通った利用者の投稿です。貼られる Markdown は画像の詳細ページにリンクしていて、元の写真のクレジットを確かめられます。
+画像について
+画像は lgtmkit.com のものです。Wikimedia Commons の CC0・CC BY・パブリックドメインの写真から作った画像と、確認を通った利用者の投稿です。貼られる Markdown は画像の詳細ページにリンクしていて、写真の作者とライセンスを確かめられます。
 
-ログインはいりません。アクセス解析や広告の仕組みは入れていません。
+プライバシー
+ログインはいりません。アクセス解析や広告の仕組みは入れていません。サーバーに送るのは、人気の順に数えるための画像の ID だけです。すべてのサイトを読む権限は使いません。
 
-## 英語の掲載情報
+無料です。コードは MIT ライセンスで公開しています。
+https://github.com/j19015/lgtmkit
+```
 
-ダッシュボードで言語に English を足して貼る。名前と概要は `_locales/en/messages.json` の `extName` と `extDescription` から自動で入る。
+## 説明（英語）
 
-### Description
+```
+Paste an LGTM image into a GitHub pull request review in one click. An "LGTM" button appears at the bottom right of the comment box, and clicking it puts the image Markdown at your cursor. It also works in the review box when you approve.
 
-Paste an LGTM image into a pull request review without leaving GitHub.
+What it does
+- Comment box button: click for a random image, or pick one from ▾
+- Picker: Random, New, Popular, Favorites and Recent
+- Right-click: choose "LGTM" in any text box, on GitHub or elsewhere
+- Shortcuts: Alt+Shift+L pastes a random image, Alt+Shift+K opens the picker
+- Tags: narrow the random picks to a tag such as Cats or Dogs
+- Favorites: star an image to keep it handy, also in the right-click menu
+- Theme: follows GitHub's light or dark theme
 
-- Put your cursor in a comment box and an "LGTM" button appears at the bottom right. Click it for a random image, or pick one from ▾.
-- Right-click any text box and choose "LGTM". It works outside GitHub too.
-- Alt+Shift+L pastes a random image.
-- Narrow the random picks to a tag such as Cats or Dogs (in Settings or on the Random tab).
-- Star an image to keep it in Favorites. Favorites also show up in the right-click menu.
+About the images
+The images come from lgtmkit.com. They are made from CC0, CC BY and public-domain photos on Wikimedia Commons, plus uploads that passed review. The pasted Markdown links to the image's page, where you can see the photographer and the license.
 
-The images are made from CC0, CC BY and public-domain photos on Wikimedia Commons, and from uploads that passed review. The pasted Markdown links to the image's page on lgtmkit.com, where you can see the photo credit.
-
-No sign-in. No analytics or ads.
+Privacy
+No sign-in. No analytics or ads. The only thing sent to the server is the ID of the image you used, to count popular images. It does not ask to read all websites.
 
 The menus follow your browser's language (English or Japanese).
+
+Free, and the code is open source under the MIT License.
+https://github.com/j19015/lgtmkit
+```
 
 ## 単一用途の説明
 
@@ -74,5 +102,5 @@ The menus follow your browser's language (English or Japanese).
 ## 画像
 
 - アイコン 128×128: `icons/128.png`
-- スクリーンショット 1280×800: GitHub のコメント欄のボタン、▾ で開いた画面、右クリックのメニュー、ポップアップ（公開前に本番で撮る）
-- 小さいプロモーション タイル 440×280: 任意
+- スクリーンショット 1280×800（5 枚、言語ごと）と小さいプロモーション タイル 440×280: リポジトリの `docs/store/` の `ja-*.png`・`en-*.png`。ダッシュボードで言語を切り替えて、それぞれの 5 枚とタイルを入れる
+- 作り方: `scripts/store-screenshots/`（README あり）。Playwright で拡張を読み込み、GitHub の画面を偽のページに、lgtmkit.com の API と画像を `context.route` で差し替えて撮る。写真は本番の画像（CC BY を含む）なので、写っている写真のクレジットを画像の下に入れている。撮り直すときも、CC BY の写真を使ったらクレジットを入れる

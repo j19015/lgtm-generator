@@ -1,4 +1,4 @@
-// 拡張の文言。_locales/<言語>/messages.json から、ブラウザの言語に合うものを読む（日本語と英語。ほかは既定の日本語）
+// 拡張の文言。_locales/<言語>/messages.json から、ブラウザの言語に合うものを読む（日本語と英語。ほかは既定の英語）
 // t("tabRandom")、t("tilePaste", [title])
 export function t(key, subs) {
   return chrome.i18n.getMessage(key, subs) || key;

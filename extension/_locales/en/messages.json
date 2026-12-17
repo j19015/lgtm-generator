@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "LGTM — images for code review"
+    "message": "lgtmkit — LGTM images for GitHub code review"
   },
   "extDescription": {
-    "message": "Paste LGTM image Markdown from the GitHub comment box or the right-click menu."
+    "message": "Paste an LGTM image into a GitHub pull request review in one click, from the comment box button, right-click menu or Alt+Shift+L."
   },
   "siteLang": {
     "message": "en"
