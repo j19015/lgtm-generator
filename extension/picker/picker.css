@@ -86,11 +86,13 @@ button { font: inherit; color: inherit; }
   padding-bottom: 9px;
 }
 
-.tabs { display: flex; gap: 2px; flex: 1; min-width: 0; }
+.tabs { display: flex; gap: 0; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
 
 .tabs button {
   position: relative;
-  padding: 6px 7px 10px;
+  /* 英語の5つのタブが閉じるボタンに重ならない幅（380px の枠で確かめた） */
+  padding: 6px 4px 10px;
   border: 0;
   font-size: 12.5px;
   background: none;
@@ -106,14 +108,15 @@ button { font: inherit; color: inherit; }
 .tabs button[aria-selected="true"]::after {
   content: "";
   position: absolute;
-  left: 7px;
-  right: 7px;
-  bottom: -1px;
+  left: 4px;
+  right: 4px;
+  bottom: 0; /* .tabs が overflow-x: auto で下にはみ出す分を切るため */
   height: 2px;
   background: var(--ink);
 }
 
 .icon-btn {
+  flex: none;
   display: grid;
   place-items: center;
   width: 26px;

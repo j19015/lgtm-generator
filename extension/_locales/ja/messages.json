@@ -1,10 +1,10 @@
 {
   "extName": {
-    "message": "LGTM — レビューに貼る画像",
-    "description": "拡張の名前（ストアにも出る。45 文字まで）"
+    "message": "lgtmkit — GitHub のレビューに LGTM 画像を貼る",
+    "description": "拡張の名前（ストアにも出て、ストア内検索で一番効く。75 文字まで。lgtmkit・LGTM・GitHub・レビューを入れる）"
   },
   "extDescription": {
-    "message": "GitHub のコメント欄や右クリックから、LGTM 画像の Markdown をすぐに貼れます。",
+    "message": "GitHub のプルリクエストのレビューに、LGTM 画像を1クリックで貼れます。コメント欄のボタン、右クリック、Alt+Shift+L から使えます。",
     "description": "拡張の説明（ストアにも出る。132 文字まで）"
   },
   "siteLang": {

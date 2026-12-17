@@ -11,3 +11,4 @@ dist
 *.tsbuildinfo
 .DS_Store
 __pycache__/
+scripts/store-screenshots/raw/

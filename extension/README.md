@@ -19,7 +19,7 @@ GitHub のコメント欄・右クリック・ショートカットから LGTM �
 
 ## 決めていること
 
-- 文言は `_locales/ja` と `_locales/en` の `messages.json`。ブラウザの言語で選ばれ、どちらでもない言語では既定（`default_locale`）の日本語になる。文言を足すときは両方に同じ鍵を足し、JS では `lib/i18n.js` の `t()`、HTML では `data-i18n` 属性で引く。
+- 文言は `_locales/ja` と `_locales/en` の `messages.json`。ブラウザの言語で選ばれ、どちらでもない言語では既定（`default_locale`）の英語になる（0.5.1 から。ストアでも日本と英語圏以外の人に英語の掲載が出る）。文言を足すときは両方に同じ鍵を足し、JS では `lib/i18n.js` の `t()`、HTML では `data-i18n` 属性で引く。
 - 接続先は `lib/config.js` の `ORIGIN`。変えるときは `manifest.json` の `host_permissions`・`content_scripts`・`homepage_url` も合わせる（CI の `extension.yml` が確かめる）。
 - 権限は最小にする。GitHub 以外のページには、右クリックかショートカットを押したときだけ `activeTab` で入る。`<all_urls>` は使わない。
 - GitHub の画面の作りは頻繁に変わるので、ボタンを特定の要素に差し込まず、入力欄の位置に重ねて浮かべる。
