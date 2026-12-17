@@ -68,6 +68,8 @@ Install it from the **[Chrome Web Store](https://chromewebstore.google.com/detai
 | Right-click a text field → **LGTM** | The same, on any site |
 | `Alt+Shift+L` | A random image, no mouse needed |
 
+To get only cats (or dogs, birds…) from the random picks, choose a tag in the extension's settings or on the Random tab.
+
 It only runs on its own on GitHub (and lgtmkit.com). Elsewhere it does nothing until you right-click or press the shortcut.
 
 ### 3. MCP server for AI reviewers

@@ -218,5 +218,75 @@
   },
   "optClearRecent": {
     "message": "Clear recently used"
+  },
+  "tagAll": {
+    "message": "All"
+  },
+  "randomTagLabel": {
+    "message": "Random picks from"
+  },
+  "optRandom": {
+    "message": "Random picks"
+  },
+  "optRandomNote": {
+    "message": "The LGTM button, the shortcut, the right-click menu and the Random tab pick only from images with this tag."
+  },
+  "menuInsertRandomTag": {
+    "message": "Paste a random one from $TAG$",
+    "placeholders": {
+      "tag": {
+        "content": "$1"
+      }
+    }
+  },
+  "menuCopyRandomTag": {
+    "message": "Copy a random one from $TAG$",
+    "placeholders": {
+      "tag": {
+        "content": "$1"
+      }
+    }
+  },
+  "emptyTag": {
+    "message": "No images with this tag yet."
+  },
+  "tag_cat": {
+    "message": "Cats"
+  },
+  "tag_dog": {
+    "message": "Dogs"
+  },
+  "tag_cute": {
+    "message": "Cute"
+  },
+  "tag_bird": {
+    "message": "Birds"
+  },
+  "tag_animal": {
+    "message": "Animals"
+  },
+  "tag_sea_life": {
+    "message": "Sea life"
+  },
+  "tag_plant": {
+    "message": "Plants"
+  },
+  "tag_mushroom": {
+    "message": "Mushrooms"
+  },
+  "tag_landscape": {
+    "message": "Landscapes"
+  },
+  "tag_sky": {
+    "message": "Sky & space"
+  },
+  "tag_food": {
+    "message": "Food"
+  },
+  "tag_vehicle": {
+    "message": "Vehicles"
+  },
+  "tag_city": {
+    "message": "Cities"
   }
 }

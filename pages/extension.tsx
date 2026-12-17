@@ -114,7 +114,7 @@ function ExtensionEn() {
         </Use>
       </section>
       <p className="ext__note">
-        You can also pick images from the toolbar icon. Images you star with ☆ become favorites and also show in the right-click menu. They’re saved separately from the site’s favorites. The extension’s menus follow your browser’s language (English or Japanese, from version 0.4.0).
+        You can also pick images from the toolbar icon. Images you star with ☆ become favorites and also show in the right-click menu. They’re saved separately from the site’s favorites. Random picks can be narrowed to a tag such as Cats in the extension’s settings or on the Random tab (from version 0.5.0). The extension’s menus follow your browser’s language (English or Japanese, from version 0.4.0).
       </p>
 
       <section className="prose ext__section" id="install">
@@ -268,7 +268,7 @@ function ExtensionJa() {
         </Use>
       </section>
       <p className="ext__note">
-        ツールバーのアイコンからも画像を選べます。☆ を押した画像はお気に入りになり、右クリックのメニューにも並びます。サイトのお気に入りとは別々に保存されます。
+        ツールバーのアイコンからも画像を選べます。☆ を押した画像はお気に入りになり、右クリックのメニューにも並びます。サイトのお気に入りとは別々に保存されます。おまかせは、拡張の設定か「おまかせ」のタブで「猫」などのタグに絞れます（0.5.0 から）。
       </p>
 
       <section className="prose ext__section" id="install">

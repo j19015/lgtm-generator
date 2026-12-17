@@ -13,6 +13,8 @@ GitHub のコメント欄・右クリック・ショートカットから LGTM �
 | `Alt+Shift+L` | おまかせの1枚を、カーソルのある入力欄に貼る（無ければコピー） | `background.js` |
 | ツールバーのアイコン（`Alt+Shift+K`） | 画像を選んでコピー。☆ でお気に入り | `picker/` |
 
+おまかせ（ボタン・`Alt+Shift+L`・右クリック・選択画面の「おまかせ」タブ）は、設定の `randomTag`（`lib/tags.js`、サイトの `src/tags.ts` と同じ語）で絞れる。設定画面と「おまかせ」タブのどちらで替えても同じ値になり、`/api/images/random?tag=` と `/api/images?tag=` に渡す。
+
 ポップアップと、GitHub の ▾ で開く画面は同じ `picker/picker.html` です（`?embed=1` のときは選んだものを親の GitHub の画面に送って貼る）。
 
 ## 決めていること

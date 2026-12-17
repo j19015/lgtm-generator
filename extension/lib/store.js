@@ -1,6 +1,7 @@
 // お気に入りと最近使ったもの。ログインなしで、ブラウザの中だけに保存する。
 // お気に入りは同じ Google アカウントの Chrome に同期する（storage.sync）。最近使ったものはこの端末だけ。
 import { isValid } from "./api.js";
+import { isTag } from "./tags.js";
 
 const FAVORITES = "favorites";
 const RECENT = "recent";
@@ -9,7 +10,8 @@ const MAX_FAVORITES = 60;
 const MAX_RECENT = 12;
 
 // theme: 画面の色。system（OS に合わせる、GitHub の中では GitHub の画面に合わせる）・light・dark
-export const DEFAULT_SETTINGS = { githubButton: true, theme: "system" };
+// randomTag: おまかせで選ぶ画像のタグ（lib/tags.js。null ならすべて）。ボタン・ショートカット・右クリック・選択画面のおまかせで共通
+export const DEFAULT_SETTINGS = { githubButton: true, theme: "system", randomTag: null };
 
 export async function getFavorites() {
   const { [FAVORITES]: list = [] } = await chrome.storage.sync.get(FAVORITES);
@@ -39,7 +41,10 @@ export async function pushRecent(item) {
 
 export async function getSettings() {
   const { [SETTINGS]: s = {} } = await chrome.storage.sync.get(SETTINGS);
-  return { ...DEFAULT_SETTINGS, ...s };
+  const merged = { ...DEFAULT_SETTINGS, ...s };
+  // 知らないタグ（サイトから消した語など）は「すべて」に戻す
+  if (!isTag(merged.randomTag)) merged.randomTag = null;
+  return merged;
 }
 
 export async function setSettings(patch) {

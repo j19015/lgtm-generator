@@ -22,6 +22,7 @@ GitHub のコメント欄のボタン、右クリック、ショートカット�
 ・コメント欄にカーソルを置くと、右下に「LGTM」のボタンが出ます。押すとおまかせの1枚を、▾ から選んだ1枚を貼ります。
 ・入力欄で右クリックして「LGTM」から貼れます。GitHub 以外の入力欄でも使えます。
 ・Alt+Shift+L でおまかせの1枚を貼ります。
+・おまかせは「猫」「犬」などのタグで絞れます（設定か、おまかせのタブで選びます）。
 ・☆ を押した画像はお気に入りになり、右クリックのメニューにも並びます。
 
 画像は Wikimedia Commons の CC0・CC BY・パブリックドメインの写真から作ったものと、確認を通った利用者の投稿です。貼られる Markdown は画像の詳細ページにリンクしていて、元の写真のクレジットを確かめられます。
@@ -39,6 +40,7 @@ Paste an LGTM image into a pull request review without leaving GitHub.
 - Put your cursor in a comment box and an "LGTM" button appears at the bottom right. Click it for a random image, or pick one from ▾.
 - Right-click any text box and choose "LGTM". It works outside GitHub too.
 - Alt+Shift+L pastes a random image.
+- Narrow the random picks to a tag such as Cats or Dogs (in Settings or on the Random tab).
 - Star an image to keep it in Favorites. Favorites also show up in the right-click menu.
 
 The images are made from CC0, CC BY and public-domain photos on Wikimedia Commons, and from uploads that passed review. The pasted Markdown links to the image's page on lgtmkit.com, where you can see the photo credit.

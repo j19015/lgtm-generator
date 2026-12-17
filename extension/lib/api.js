@@ -9,15 +9,17 @@ async function getJson(path) {
 }
 
 // sort: random | new | popular。random は seed ごとに決まった並び（ページ送りしても崩れない）
-export async function listImages({ sort = "random", seed, page = 1 } = {}) {
+// tag: そのタグの画像だけ（lib/tags.js。設定の「おまかせで選ぶ画像」）
+export async function listImages({ sort = "random", seed, page = 1, tag = null } = {}) {
   const q = new URLSearchParams({ sort, page: String(page) });
   if (sort === "random" && seed) q.set("seed", String(seed));
+  if (tag) q.set("tag", tag);
   const data = await getJson(`/api/images?${q}`);
   return { images: data.images.filter(isValid).map(compact), nextPage: data.nextPage };
 }
 
-export async function randomImage() {
-  const data = await getJson("/api/images/random");
+export async function randomImage(tag = null) {
+  const data = await getJson(tag ? `/api/images/random?tag=${encodeURIComponent(tag)}` : "/api/images/random");
   if (!isValid(data.image)) throw new Error("invalid image");
   return compact(data.image);
 }
