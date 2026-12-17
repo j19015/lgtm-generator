@@ -3,7 +3,8 @@ import { env } from "cloudflare:workers";
 import { accountTable } from "@auth-schema";
 import { images } from "@schema";
 import { getUser } from "void/auth";
-import { and, count, db, eq, inArray } from "void/db";
+import { and, count, db, eq, inArray, isNull, ne, or } from "void/db";
+import { TOPIC_REASON } from "./reject-reasons";
 
 // reviewCount: 管理者がページを開いたときだけ。確認待ちと非公開（報告が重なったもの）の件数。ナビの「審査」に添える（M10）
 export type Viewer = { id: string; name: string; image: string | null; isAdmin: boolean; reviewCount?: number };
@@ -67,6 +68,11 @@ async function queryReviewCount(): Promise<number> {
   const [{ n }] = await db
     .select({ n: count() })
     .from(images)
-    .where(inArray(images.status, ["pending", "hidden"]));
+    .where(reviewWhere());
   return n;
+}
+
+// 審査で人が見るもの: 確認待ちと、報告などで隠れたもの。題材で自動的に隠したもの（TOPIC_REASON）は数えない
+export function reviewWhere() {
+  return or(eq(images.status, "pending"), and(eq(images.status, "hidden"), or(isNull(images.rejectReason), ne(images.rejectReason, TOPIC_REASON))));
 }

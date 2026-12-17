@@ -47,16 +47,6 @@ dd {
 
 /* ---- 指で押す所の大きさ（L10・G21） ---- */
 @media (pointer: coarse) {
-  .colophon__links {
-    gap: 4px 20px;
-  }
-
-  .colophon__links a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
-
   /* 見た目の位置は変えずに、押せる範囲だけ広げる */
   .card__more {
     position: relative;

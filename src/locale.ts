@@ -1,5 +1,6 @@
 // 言語ごとの URL。日本語は今までの URL、英語は先頭に /en を付ける（トップは /en）。
 // 英語版のあるページを足したら EN_PAGES か EN_PATTERNS に足す（ヘッダーの言語の切り替え、hreflang、sitemap がそろう）
+import { isTag } from "./tags";
 export type Lang = "ja" | "en";
 
 // 英語版のある決まったページ（日本語の URL で書く）
@@ -15,11 +16,14 @@ export const EN_PAGES = [
   "/docs/api",
   "/docs/mcp",
   "/docs/github-action",
+  "/ranking",
 ] as const;
-// 英語版のある、パスに値を含むページ（画像の詳細）
-const EN_PATTERNS = [/^\/p\/[A-Za-z0-9_-]+$/];
+// 英語版のある、パスに値を含むページ（画像の詳細、週を指したランキング）。タグごとのページ（/tags/:tag）は hasEnglish で決まったタグだけ
+const EN_PATTERNS = [/^\/p\/[A-Za-z0-9_-]+$/, /^\/ranking\/\d{4}-\d{2}-\d{2}$/];
 
 function hasEnglish(path: string): boolean {
+  const tag = path.match(/^\/tags\/([a-z-]+)$/);
+  if (tag) return isTag(tag[1]);
   return (EN_PAGES as readonly string[]).includes(path) || EN_PATTERNS.some((re) => re.test(path));
 }
 

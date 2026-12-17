@@ -3,9 +3,10 @@ import { HTTPException } from "hono/http-exception";
 import { defineHandler, defineHead } from "void";
 import type { InferProps } from "void";
 import { getUser } from "void/auth";
-import { and, asc, count, db, desc, eq, gt, inArray, or, sql } from "void/db";
+import { and, asc, count, db, desc, eq, gt, inArray, isNull, ne, or, sql } from "void/db";
 import type { Moderation } from "../src/moderation-labels";
 import { originOf, presentOwn } from "../src/present";
+import { TOPIC_REASON } from "../src/reject-reasons";
 import { isAdminUser } from "../src/viewer";
 
 export type Props = InferProps<typeof loader>;
@@ -20,8 +21,13 @@ export const loader = defineHandler(async (c) => {
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   // 互いに関係しない読み取りは同時に投げる
   // 一覧は 100 件で切るので、見出しには全体の件数も出す（第2期 U25）
-  const flaggedWhere = or(eq(images.status, "hidden"), and(inArray(images.status, ["published", "unlisted"]), gt(images.reportCount, 0)));
-  const [pending, [{ n: autoBlocked }], flagged, [{ n: pendingTotal }], [{ n: flaggedTotal }]] = await Promise.all([
+  // 題材で自動的に隠したもの（TOPIC_REASON）は報告とは別の欄に出す。報告の欄とナビの件数には入れない
+  const topicWhere = and(eq(images.status, "hidden"), eq(images.rejectReason, TOPIC_REASON));
+  const flaggedWhere = or(
+    and(eq(images.status, "hidden"), or(isNull(images.rejectReason), ne(images.rejectReason, TOPIC_REASON))),
+    and(inArray(images.status, ["published", "unlisted"]), gt(images.reportCount, 0)),
+  );
+  const [pending, [{ n: autoBlocked }], flagged, [{ n: pendingTotal }], [{ n: flaggedTotal }], topic] = await Promise.all([
     db
       .select()
       .from(images)
@@ -41,6 +47,7 @@ export const loader = defineHandler(async (c) => {
       .limit(100),
     db.select({ n: count() }).from(images).where(eq(images.status, "pending")),
     db.select({ n: count() }).from(images).where(flaggedWhere),
+    db.select().from(images).where(topicWhere).orderBy(desc(images.createdAt)).limit(100),
   ]);
   const reasons = flagged.length
     ? await db
@@ -70,6 +77,7 @@ export const loader = defineHandler(async (c) => {
     return { published: n("published", "unlisted"), rejected: n("rejected"), blocked: blockedSet.has(id) };
   };
   return {
+    topic: topic.map((r) => ({ ...presentOwn(r, origin), sourceTitle: r.sourceTitle })),
     autoBlocked,
     pendingTotal,
     flaggedTotal,

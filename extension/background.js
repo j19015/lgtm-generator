@@ -205,6 +205,8 @@ async function insertOrCopy(markdown, copiedText) {
     return "inserted";
   }
 
+  // <dialog>（showModal）が開いていると、その外に足した要素は下に隠れて操作もできないので、一番上のダイアログの中に足す
+  const layer = [...document.querySelectorAll("dialog:modal")].at(-1) ?? document.documentElement;
   let copied = false;
   try {
     await navigator.clipboard.writeText(markdown);
@@ -213,7 +215,7 @@ async function insertOrCopy(markdown, copiedText) {
     const ta = document.createElement("textarea");
     ta.value = markdown;
     ta.style.cssText = "position:fixed;opacity:0;pointer-events:none";
-    document.documentElement.appendChild(ta);
+    layer.appendChild(ta);
     ta.select();
     copied = document.execCommand("copy");
     ta.remove();
@@ -228,7 +230,7 @@ async function insertOrCopy(markdown, copiedText) {
     "padding:10px 16px", "border-radius:6px", "background:#141413", "color:#f4f2ec",
     "font:13px/1.5 system-ui,sans-serif", "pointer-events:none", "transition:opacity .2s",
   ].join(";");
-  document.documentElement.appendChild(note);
+  layer.appendChild(note);
   setTimeout(() => (note.style.opacity = "0"), 1800);
   setTimeout(() => note.remove(), 2100);
   return "copied";

@@ -2,6 +2,7 @@ import type { ToastExtra } from "./Toast";
 import { tr } from "./i18n";
 import { type CopyFormat, formatLabel, formatText } from "./copy-formats";
 import { type RecentImage, hasSeen, markSeen, readRecent, rememberCopy } from "./recent";
+import { isGalleryPath } from "../src/gallery-sort";
 
 // クリップボードへのコピーと、画面下の通知。どのページからも使う
 export async function copyText(text: string): Promise<boolean> {
@@ -52,7 +53,7 @@ export function afterCopy(image: RecentImage, { remember = true, thumb = false, 
   const first = format === "md" && !hasSeen() && readRecent().length === 0;
   if (remember) rememberCopy(image, format);
   // トップでコピーしたら、次から説明を畳む（第2期 N5）
-  if (location.pathname === "/" || location.pathname === "/en") markSeen();
+  if (isGalleryPath(location.pathname)) markSeen();
   // 見本を出すとき（おまかせ）は、画面では見えていない画像なので、読み上げで文字と撮った人を伝える
   const who = thumb ? creditOf(image) : null;
   const spoken = thumb

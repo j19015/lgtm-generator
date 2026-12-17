@@ -55,6 +55,8 @@
 
 迷ったら、ページ上部の「おまかせでコピー」で1枚選べます。先に「猫」などのタグを選ぶと、そのタグの中から選びます。よく使う画像は ☆ でお気に入りに入れると、次からページ上部に並びます（登録なしで、このブラウザに保存します）。
 
+[週間ランキング](https://lgtmkit.com/ranking) では、週ごと（日本時間の月曜〜日曜）によくコピーされた画像を見られます。
+
 ### 2. Chrome 拡張
 
 **[Chrome ウェブストア](https://chromewebstore.google.com/detail/dpdgjmleoojebcenannplkihhcekijbc)** から入れられます（説明は [lgtmkit.com/extension](https://lgtmkit.com/extension)）。GitHub ではこう使います。
