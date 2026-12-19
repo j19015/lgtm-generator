@@ -121,6 +121,18 @@ export const copyWeeks = sqliteTable(
   (t) => [uniqueIndex("copy_weeks_week_image").on(t.week, t.imageId), index("copy_weeks_week_copies").on(t.week, t.copies, t.imageId)],
 );
 
+// 経路ごと・日ごとのコピー数（利用状況を見るため。画面には出さない）。images.copy_count と同じく、1 日 1 回の判定（copy_marks）を通ったコピーだけを足す。
+// day は日本時間の日付、source は src/copy-source.ts の site / ext / ext-zip / other。1 日に多くて 4 行なので消さない
+export const copySources = sqliteTable(
+  "copy_sources",
+  {
+    day: text("day").notNull(),
+    source: text("source").notNull(),
+    copies: integer("copies").notNull().default(0),
+  },
+  (t) => [uniqueIndex("copy_sources_day_source").on(t.day, t.source)],
+);
+
 // 投稿を止めた人（第2期 U18）。規約の「繰り返した人は投稿できなくすることがある」のため。管理者が審査の画面から足す
 export const blockedUploaders = sqliteTable("blocked_uploaders", {
   userId: text("user_id").primaryKey(),
